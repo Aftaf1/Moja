@@ -1,5 +1,4 @@
-• [00:00] Alex: Hey everyone, thanks for hopping on. Before we dive into the launch checklist, did anyone test the new onboarding flow?
-• [00:08] Priya: I ran through it on mobile this morning. The signup screen loads fast, though the skip button is easy to miss near the top.
-• [00:16] Alex: Good catch. Let's make that button slightly larger and re-check contrast before Friday.
-• [00:22] Sam: Sounds good. I'll push a quick tweak to staging today and drop a screen recording in the channel.
+[00:00] Alex: Hey everyone, thanks for hopping on. Before we dive into the launch checklist, did anyone test the new onboarding flow?[ [00:08] Priya: I ran through it on mobile this morning. The signup screen loads fast, though the skip button is easy to miss near the top.
+[00:16] Alex: Good catch. Let's make that button slightly larger and re-check contrast before Friday.
+[00:22] Sam: Sounds good. I'll push a quick tweak to staging today and drop a screen recording in the channel.
 
