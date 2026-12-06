@@ -1,4 +1,3400 @@
-[00:00] Alex: Hey everyone, thanks for hopping on. Before we dive into the launch checklist, did anyone test the new onboarding flow?[ [00:08] Priya: I ran through it on mobile this morning. The signup screen loads fast, though the skip button is easy to miss near the top.
-[00:16] Alex: Good catch. Let's make that button slightly larger and re-check contrast before Friday.
-[00:22] Sam: Sounds good. I'll push a quick tweak to staging today and drop a screen recording in the channel.
-
+[00:00] ​​​ ​For the next 100 hours,​ ​​
+[00:00] ​​​ ​For the next 100 hours,​ ​​
+[00:01] ​​​ ​whatever my friend Darius ​ ​​
+​​ ​makes in GTA VI,​ ​​
+[00:01] ​​​ ​whatever my friend Darius ​ ​​
+​​ ​makes in GTA VI,​ ​​
+[00:03] ​​​ ​I give him in real life.​ ​​
+[00:03] ​​​ ​I give him in real life.​ ​​
+[00:05] ​​​ ​BUT… you can't break any laws.​ ​​
+[00:05] ​​​ ​BUT… you can't break any laws.​ ​​
+[00:07] ​​​ ​So as you see,​ ​​
+[00:07] ​​​ ​So as you see,​ ​​
+[00:08] ​​​ ​that crosswalk has a hand up, ​ ​​
+​​ ​so you have to WAIT.​ ​​
+[00:08] ​​​ ​that crosswalk has a hand up, ​ ​​
+​​ ​so you have to WAIT.​ ​​
+[00:07] ​​​ ​Whaat?!​ ​​
+[00:07] ​​​ ​Whaat?!​ ​​
+[00:11] ​​​ ​You're not allowed to break a law.​ ​​
+[00:11] ​​​ ​You're not allowed to break a law.​ ​​
+[00:12] ​​​ ​So if you get a job​ ​​
+[00:12] ​​​ ​So if you get a job​ ​​
+[00:14] ​​​ ​and somehow legally make ​ ​​
+​​ ​a million dollars​ ​​
+[00:14] ​​​ ​and somehow legally make ​ ​​
+​​ ​a million dollars​ ​​
+[00:16] ​​​ ​in the next 100 hours...​ ​​
+[00:16] ​​​ ​in the next 100 hours...​ ​​
+[00:17] ​​​ ​wooOOO!​ ​​
+[00:17] ​​​ ​wooOOO!​ ​​
+[00:17] ​​​ ​GOSHH!​ ​​
+[00:17] ​​​ ​GOSHH!​ ​​
+[00:18] ​​​ ​We DID IT!!​ ​​
+[00:18] ​​​ ​We DID IT!!​ ​​
+[00:19] ​​​ ​I'll give you a million dollars ​ ​​
+​​ ​in real life.​ ​​
+[00:19] ​​​ ​I'll give you a million dollars ​ ​​
+​​ ​in real life.​ ​​
+[00:21] ​​​ ​All right, it's time to walk.​ ​​
+[00:21] ​​​ ​All right, it's time to walk.​ ​​
+[00:22] ​​​ ​Okay.​ ​​
+[00:22] ​​​ ​Okay.​ ​​
+[00:23] ​​​ ​All right, but I know I can run. ​ ​​
+​​ ​It's not illegal to run?​ ​​
+[00:23] ​​​ ​All right, but I know I can run. ​ ​​
+​​ ​It's not illegal to run?​ ​​
+[00:25] ​​​ ​It is not illegal to run.​ ​​
+[00:25] ​​​ ​It is not illegal to run.​ ​​
+[00:26] ​​​ ​All right, all right, ​ ​​
+​​ ​all right, soo…​ ​​
+[00:26] ​​​ ​All right, all right, ​ ​​
+​​ ​all right, soo…​ ​​
+[00:28] ​​​ ​I mean, there's a bank-- ​ ​​
+​​ ​Awhh, I can't.​ ​​
+[00:28] ​​​ ​I mean, there's a bank-- ​ ​​
+​​ ​Awhh, I can't.​ ​​
+[00:29] ​​​ ​And what are you gonna do ​ ​​
+​​ ​in the bank, Darius?​ ​​
+[00:29] ​​​ ​And what are you gonna do ​ ​​
+​​ ​in the bank, Darius?​ ​​
+[00:31] ​​​ ​ROB it?? ​ ​​
+​​ ​STEAL the money?!​ ​​
+[00:31] ​​​ ​ROB it?? ​ ​​
+​​ ​STEAL the money?!​ ​​
+[00:33] ​​​ ​That's ILLEGAL.​ ​​
+[00:33] ​​​ ​That's ILLEGAL.​ ​​
+[00:34] ​​​ ​And to make sure Darius doesn't break ​ ​​
+​​ ​ANY laws in this next 100 hours,​ ​​
+[00:34] ​​​ ​And to make sure Darius doesn't break ​ ​​
+​​ ​ANY laws in this next 100 hours,​ ​​
+[00:37] ​​​ ​we literally have a security camera ​ ​​
+​​ ​monitoring him. Turn around.​ ​​
+[00:37] ​​​ ​we literally have a security camera ​ ​​
+​​ ​monitoring him. Turn around.​ ​​
+[00:39] ​​​ ​Wait, whaat? ​ ​​
+​​ ​Are you serious??​ ​​
+[00:39] ​​​ ​Wait, whaat? ​ ​​
+​​ ​Are you serious??​ ​​
+[00:40] ​​​ ​Right up there.​ ​​
+[00:40] ​​​ ​Right up there.​ ​​
+[00:41] ​​​ ​NO wayyy!​ ​​
+[00:41] ​​​ ​NO wayyy!​ ​​
+[00:42] ​​​ ​Yup!​ ​​
+[00:42] ​​​ ​Yup!​ ​​
+[00:42] ​​​ ​Are you kidding me?​ ​​
+[00:42] ​​​ ​Are you kidding me?​ ​​
+[00:42] ​​​ ​So if he breaks a law, ​ ​​
+​​ ​we will know.​ ​​
+[00:42] ​​​ ​So if he breaks a law, ​ ​​
+​​ ​we will know.​ ​​
+[00:44] ​​​ ​Ohh, ho! Waaait!!​ ​​
+[00:44] ​​​ ​Ohh, ho! Waaait!!​ ​​
+[00:45] ​​​ ​Part of me is nervous that Darius is ​ ​​
+​​ ​gonna somehow get, like, a job​ ​​
+[00:45] ​​​ ​Part of me is nervous that Darius is ​ ​​
+​​ ​gonna somehow get, like, a job​ ​​
+[00:48] ​​​ ​that pays, like, $100,000 ​ ​​
+​​ ​or something crazy.​ ​​
+[00:48] ​​​ ​that pays, like, $100,000 ​ ​​
+​​ ​or something crazy.​ ​​
+[00:52] ​​​ ​Uhh, but the other part of me is, ​ ​​
+​​ ​like, very excited,​ ​​
+[00:52] ​​​ ​Uhh, but the other part of me is, ​ ​​
+​​ ​like, very excited,​ ​​
+[00:54] ​​​ ​'cuz, like, how do you legally ​ ​​
+​​ ​make money in GTA?​ ​​
+[00:54] ​​​ ​'cuz, like, how do you legally ​ ​​
+​​ ​make money in GTA?​ ​​
+[00:56] ​​​ ​You're now one GTA hour in ​ ​​
+​​ ​and you've made… $0.​ ​​
+[00:56] ​​​ ​You're now one GTA hour in ​ ​​
+​​ ​and you've made… $0.​ ​​
+[01:00] ​​​ ​Dude, I gotta really start thinking ​ ​​
+​​ ​outside of the box.​ ​​
+[01:00] ​​​ ​Dude, I gotta really start thinking ​ ​​
+​​ ​outside of the box.​ ​​
+[01:01] ​​​ ​Like, I can't take a car and sell it.​ ​​
+[01:01] ​​​ ​Like, I can't take a car and sell it.​ ​​
+[01:04] ​​​ ​Like, what do I-- ​ ​​
+​​ ​What do I do??​ ​​
+[01:04] ​​​ ​Like, what do I-- ​ ​​
+​​ ​What do I do??​ ​​
+[01:06] ​​​ ​I truly don't know.​ ​​
+[01:06] ​​​ ​I truly don't know.​ ​​
+[01:07] ​​​ ​Well, you have 100 hours ​ ​​
+​​ ​to figure it out.​ ​​
+[01:07] ​​​ ​Well, you have 100 hours ​ ​​
+​​ ​to figure it out.​ ​​
+[01:09] ​​​ ​I wanna go downtown. ​ ​​
+​​ ​I wanna-- I feel like-- Oh!​ ​​
+[01:09] ​​​ ​I wanna go downtown. ​ ​​
+​​ ​I wanna-- I feel like-- Oh!​ ​​
+[01:11] ​​​ ​Oh, whoaaa, whoa! ​ ​​
+​​ ​You almost jaywalked.​ ​​
+[01:11] ​​​ ​Oh, whoaaa, whoa! ​ ​​
+​​ ​You almost jaywalked.​ ​​
+[01:14] ​​​ ​Uhh, okay.​ ​​
+[01:14] ​​​ ​Uhh, okay.​ ​​
+[01:15] ​​​ ​I never realized how hard it is ​ ​​
+​​ ​to follow the law.​ ​​
+[01:15] ​​​ ​I never realized how hard it is ​ ​​
+​​ ​to follow the law.​ ​​
+[01:17] ​​​ ​So how much money ​ ​​
+​​ ​do you wanna make,​ ​​
+[01:17] ​​​ ​So how much money ​ ​​
+​​ ​do you wanna make,​ ​​
+[01:19] ​​​ ​and what do you wanna do ​ ​​
+​​ ​with the money you make this video?​ ​​
+[01:19] ​​​ ​and what do you wanna do ​ ​​
+​​ ​with the money you make this video?​ ​​
+[01:22] ​​​ ​I mean, to be completely honest ​ ​​
+​​ ​with you, man,​ ​​
+[01:22] ​​​ ​I mean, to be completely honest ​ ​​
+​​ ​with you, man,​ ​​
+[01:24] ​​​ ​my mom has a cake business that ​ ​​
+​​ ​she's been doing since I was a little kid.​ ​​
+[01:24] ​​​ ​my mom has a cake business that ​ ​​
+​​ ​she's been doing since I was a little kid.​ ​​
+[01:28] ​​​ ​Uhh, I remember she made a cake ​ ​​
+​​ ​when I was in first grade​ ​​
+[01:28] ​​​ ​Uhh, I remember she made a cake ​ ​​
+​​ ​when I was in first grade​ ​​
+[01:31] ​​​ ​and brought it to my class.​ ​​
+[01:31] ​​​ ​and brought it to my class.​ ​​
+[01:32] ​​​ ​Really?​ ​​
+[01:32] ​​​ ​Really?​ ​​
+[01:32] ​​​ ​And-- Yeaah!​ ​​
+[01:32] ​​​ ​And-- Yeaah!​ ​​
+[01:33] ​​​ ​And now she-- ​ ​​
+​​ ​She had the cake business, but​ ​​
+[01:33] ​​​ ​And now she-- ​ ​​
+​​ ​She had the cake business, but​ ​​
+[01:35] ​​​ ​she's having a really hard time scaling.​ ​​
+[01:35] ​​​ ​she's having a really hard time scaling.​ ​​
+[01:37] ​​​ ​So you're doing this for your mom?​ ​​
+[01:37] ​​​ ​So you're doing this for your mom?​ ​​
+[01:39] ​​​ ​Yeah, for sure.​ ​​
+[01:39] ​​​ ​Yeah, for sure.​ ​​
+[01:39] ​​​ ​Which means you need to lock in, ​ ​​
+​​ ​'cuz as of right now,​ ​​
+[01:39] ​​​ ​Which means you need to lock in, ​ ​​
+​​ ​'cuz as of right now,​ ​​
+[01:41] ​​​ ​your mom's cake business ​ ​​
+​​ ​isn't getting much help.​ ​​
+[01:41] ​​​ ​your mom's cake business ​ ​​
+​​ ​isn't getting much help.​ ​​
+[01:43] ​​​ ​heeee HAHAA!​ ​​
+[01:43] ​​​ ​heeee HAHAA!​ ​​
+[01:46] ​​​ ​Umm…​ ​​
+[01:46] ​​​ ​Umm…​ ​​
+[01:47] ​​​ ​Wait, what's-- ​ ​​
+​​ ​What's that?​ ​​
+[01:47] ​​​ ​Wait, what's-- ​ ​​
+​​ ​What's that?​ ​​
+[01:48] ​​​ ​Wait, what is THAT?!​ ​​
+[01:48] ​​​ ​Wait, what is THAT?!​ ​​
+[01:49] ​​​ ​What is thaaat?!​ ​​
+[01:49] ​​​ ​What is thaaat?!​ ​​
+[01:50] ​​​ ​He found a bag on the ground!​ ​​
+[01:50] ​​​ ​He found a bag on the ground!​ ​​
+[01:51] ​​​ ​Pick it up.​ ​​
+[01:51] ​​​ ​Pick it up.​ ​​
+[01:52] ​​​ ​How much is it?​ ​​
+[01:52] ​​​ ​How much is it?​ ​​
+[01:53] ​​​ ​$116!!!​ ​​
+[01:53] ​​​ ​$116!!!​ ​​
+[01:54] ​​​ ​WhoOAA!​ ​​
+[01:54] ​​​ ​WhoOAA!​ ​​
+[01:54] ​​​ ​All right, well… ​ ​​
+​​ ​He found $116 on the ground.​ ​​
+[01:54] ​​​ ​All right, well… ​ ​​
+​​ ​He found $116 on the ground.​ ​​
+[01:57] ​​​ ​Let's GO!​ ​​
+[01:57] ​​​ ​Let's GO!​ ​​
+[01:59] ​​​ ​Dude, wait, I'm really tryna think.​ ​​
+[01:59] ​​​ ​Dude, wait, I'm really tryna think.​ ​​
+[02:00] ​​​ ​Is there a legal way ​ ​​
+​​ ​to get a car?​ ​​
+[02:00] ​​​ ​Is there a legal way ​ ​​
+​​ ​to get a car?​ ​​
+[02:02] ​​​ ​But you only have $116.​ ​​
+[02:02] ​​​ ​But you only have $116.​ ​​
+[02:04] ​​​ ​So Darius used the money he found ​ ​​
+​​ ​to rent a nearby scooter.​ ​​
+[02:04] ​​​ ​So Darius used the money he found ​ ​​
+​​ ​to rent a nearby scooter.​ ​​
+[02:08] ​​​ ​All right, what is the rules for this?​ ​​
+[02:08] ​​​ ​All right, what is the rules for this?​ ​​
+[02:09] ​​​ ​I can drive in the street, right-- ​ ​​
+​​ ​WHOA, ohh!​ ​​
+[02:09] ​​​ ​I can drive in the street, right-- ​ ​​
+​​ ​WHOA, ohh!​ ​​
+[02:11] ​​​ ​WHOOOAAA!​ ​​
+[02:11] ​​​ ​WHOOOAAA!​ ​​
+[02:11] ​​​ ​Whoaaaa!​ ​​
+[02:11] ​​​ ​Whoaaaa!​ ​​
+[02:11] ​​​ ​Whoaaa, whoa, WHOA! ​ ​​
+​​ ​That's was--​ ​​
+[02:11] ​​​ ​Whoaaa, whoa, WHOA! ​ ​​
+​​ ​That's was--​ ​​
+[02:12] ​​​ ​That's borderline ASSAULT, bro!​ ​​
+[02:12] ​​​ ​That's borderline ASSAULT, bro!​ ​​
+[02:13] ​​​ ​She JUMPED in front of my scooter!​ ​​
+[02:13] ​​​ ​She JUMPED in front of my scooter!​ ​​
+[02:15] ​​​ ​Wait, what do I do? ​ ​​
+​​ ​I can't fight her!!​ ​​
+[02:15] ​​​ ​Wait, what do I do? ​ ​​
+​​ ​I can't fight her!!​ ​​
+[02:16] ​​​ ​Let her beat you up. ​ ​​
+​​ ​Let her beat you up!​ ​​
+[02:16] ​​​ ​Let her beat you up. ​ ​​
+​​ ​Let her beat you up!​ ​​
+[02:18] ​​​ ​If you fight back, that's assault.​ ​​
+[02:18] ​​​ ​If you fight back, that's assault.​ ​​
+[02:20] ​​​ ​TAKE IT! ​ ​​
+​​ ​Just take it.​ ​​
+[02:20] ​​​ ​TAKE IT! ​ ​​
+​​ ​Just take it.​ ​​
+[02:23] ​​​ ​Take it.​ ​​
+[02:23] ​​​ ​Take it.​ ​​
+[02:24] ​​​ ​Whaaat?​ ​​
+[02:24] ​​​ ​Whaaat?​ ​​
+[02:25] ​​​ ​Oh, you know what? ​ ​​
+​​ ​Yeah, I'm running, I'm running.​ ​​
+[02:25] ​​​ ​Oh, you know what? ​ ​​
+​​ ​Yeah, I'm running, I'm running.​ ​​
+[02:26] ​​​ ​Run, RUN! ​ ​​
+​​ ​They're gonna kill you.​ ​​
+[02:26] ​​​ ​Run, RUN! ​ ​​
+​​ ​They're gonna kill you.​ ​​
+[02:27] ​​​ ​Ohhh my God. ​ ​​
+​​ ​Oh my GOD!​ ​​
+[02:27] ​​​ ​Ohhh my God. ​ ​​
+​​ ​Oh my GOD!​ ​​
+[02:28] ​​​ ​This is TERRIBLE!​ ​​
+[02:28] ​​​ ​This is TERRIBLE!​ ​​
+[02:30] ​​​ ​Yo, this game plays SO differently ​ ​​
+​​ ​when I can't break laws.​ ​​
+[02:30] ​​​ ​Yo, this game plays SO differently ​ ​​
+​​ ​when I can't break laws.​ ​​
+[02:33] ​​​ ​Like, I genuinely don't even ​ ​​
+​​ ​understand how this is playable.​ ​​
+[02:33] ​​​ ​Like, I genuinely don't even ​ ​​
+​​ ​understand how this is playable.​ ​​
+[02:36] ​​​ ​According to Google, ​ ​​
+​​ ​driving a scooter on the road's legal,​ ​​
+[02:36] ​​​ ​According to Google, ​ ​​
+​​ ​driving a scooter on the road's legal,​ ​​
+[02:39] ​​​ ​so we're gonna allow it.​ ​​
+[02:39] ​​​ ​so we're gonna allow it.​ ​​
+[02:40] ​​​ ​Everything is already so realistic,​ ​​
+[02:40] ​​​ ​Everything is already so realistic,​ ​​
+[02:42] ​​​ ​it just doesn’t even make ​ ​​
+​​ ​sense, okay…​ ​​
+[02:42] ​​​ ​it just doesn’t even make ​ ​​
+​​ ​sense, okay…​ ​​
+[02:44] ​​​ ​I'm stressing!​ ​​
+[02:44] ​​​ ​I'm stressing!​ ​​
+[02:45] ​​​ ​Darius, to make this interesting,​ ​​
+[02:45] ​​​ ​Darius, to make this interesting,​ ​​
+[02:46] ​​​ ​there's one more thing you have to do ​ ​​
+​​ ​to lock in your prize.​ ​​
+[02:46] ​​​ ​there's one more thing you have to do ​ ​​
+​​ ​to lock in your prize.​ ​​
+[02:50] ​​​ ​On the final hour, I will give you ​ ​​
+​​ ​permission to break the law,​ ​​
+[02:50] ​​​ ​On the final hour, I will give you ​ ​​
+​​ ​permission to break the law,​ ​​
+[02:53] ​​​ ​and you must get six stars ​ ​​
+​​ ​in GTA without dying,​ ​​
+[02:53] ​​​ ​and you must get six stars ​ ​​
+​​ ​in GTA without dying,​ ​​
+[02:47] ​​​ ​Okay.​ ​​
+[02:47] ​​​ ​Okay.​ ​​
+[02:57] ​​​ ​or your mom gets NOTHING.​ ​​
+[02:57] ​​​ ​or your mom gets NOTHING.​ ​​
+[03:02] ​​​ ​Bro, you have to be joking, bro.​ ​​
+[03:02] ​​​ ​Bro, you have to be joking, bro.​ ​​
+[03:04] ​​​ ​I've gotta go film a main channel video.​ ​​
+[03:04] ​​​ ​I've gotta go film a main channel video.​ ​​
+[03:05] ​​​ ​I'll check back in a few hours.​ ​​
+[03:05] ​​​ ​I'll check back in a few hours.​ ​​
+[03:06] ​​​ ​Waaait?!​ ​​
+[03:06] ​​​ ​Waaait?!​ ​​
+[03:07] ​​​ ​You're leaving??​ ​​
+[03:07] ​​​ ​You're leaving??​ ​​
+[03:07] ​​​ ​Hey, you better figure out ​ ​​
+​​ ​how to make some money.​ ​​
+[03:07] ​​​ ​Hey, you better figure out ​ ​​
+​​ ​how to make some money.​ ​​
+[03:09] ​​​ ​Oh my God…​ ​​
+[03:09] ​​​ ​Oh my God…​ ​​
+[03:11] ​​​ ​I don't know. I'm trying my best ​ ​​
+​​ ​to think outside the box,​ ​​
+[03:11] ​​​ ​I don't know. I'm trying my best ​ ​​
+​​ ​to think outside the box,​ ​​
+[03:12] ​​​ ​but right now ​ ​​
+​​ ​I'm really having a hard time.​ ​​
+[03:12] ​​​ ​but right now ​ ​​
+​​ ​I'm really having a hard time.​ ​​
+[03:14] ​​​ ​I really wish I could afford ​ ​​
+​​ ​a taxi right now, but​ ​​
+[03:14] ​​​ ​I really wish I could afford ​ ​​
+​​ ​a taxi right now, but​ ​​
+[03:16] ​​​ ​this is ALL I have available to me.​ ​​
+[03:16] ​​​ ​this is ALL I have available to me.​ ​​
+[03:21] ​​​ ​It's already been six hours, and ​ ​​
+​​ ​I haven't found a single dollar​ ​​
+[03:21] ​​​ ​It's already been six hours, and ​ ​​
+​​ ​I haven't found a single dollar​ ​​
+[03:24] ​​​ ​outside of the initial $100 ​ ​​
+​​ ​that I found,​ ​​
+[03:24] ​​​ ​outside of the initial $100 ​ ​​
+​​ ​that I found,​ ​​
+[03:26] ​​​ ​and I still don't have a plan at all ​ ​​
+​​ ​for what I should do.​ ​​
+[03:26] ​​​ ​and I still don't have a plan at all ​ ​​
+​​ ​for what I should do.​ ​​
+[03:30] ​​​ ​There's got to be some clues ​ ​​
+​​ ​somewhere on this map.​ ​​
+[03:30] ​​​ ​There's got to be some clues ​ ​​
+​​ ​somewhere on this map.​ ​​
+[03:33] ​​​ ​Water wheel meditation??​ ​​
+[03:33] ​​​ ​Water wheel meditation??​ ​​
+[03:35] ​​​ ​You're not gonna get paid ​ ​​
+​​ ​for doing meditation!​ ​​
+[03:35] ​​​ ​You're not gonna get paid ​ ​​
+​​ ​for doing meditation!​ ​​
+[03:37] ​​​ ​There's just no way.​ ​​
+[03:37] ​​​ ​There's just no way.​ ​​
+[03:38] ​​​ ​Wait…​ ​​
+[03:38] ​​​ ​Wait…​ ​​
+[03:39] ​​​ ​Ohhh, hold on.​ ​​
+[03:39] ​​​ ​Ohhh, hold on.​ ​​
+[03:40] ​​​ ​Hunt the animals on ​ ​​
+​​ ​Bret's target deck.​ ​​
+[03:40] ​​​ ​Hunt the animals on ​ ​​
+​​ ​Bret's target deck.​ ​​
+[03:43] ​​​ ​That's a potential! ​ ​​
+​​ ​We can write that down.​ ​​
+[03:43] ​​​ ​That's a potential! ​ ​​
+​​ ​We can write that down.​ ​​
+[03:45] ​​​ ​Let's keep scrolling…​ ​​
+[03:45] ​​​ ​Let's keep scrolling…​ ​​
+[03:46] ​​​ ​Let's…​ ​​
+[03:46] ​​​ ​Let's…​ ​​
+[03:47] ​​​ ​That's-- That's definitely, uhh…​ ​​
+[03:47] ​​​ ​That's-- That's definitely, uhh…​ ​​
+[03:49] ​​​ ​not-- not, uhh-- ​ ​​
+​​ ​not a legal thing.​ ​​
+[03:49] ​​​ ​not-- not, uhh-- ​ ​​
+​​ ​not a legal thing.​ ​​
+[03:51] ​​​ ​Wait, search a shipwreck ​ ​​
+​​ ​with a hoard of relics​ ​​
+[03:51] ​​​ ​Wait, search a shipwreck ​ ​​
+​​ ​with a hoard of relics​ ​​
+[03:53] ​​​ ​from across the world.​ ​​
+[03:53] ​​​ ​from across the world.​ ​​
+[03:55] ​​​ ​Whoaaa, hold on!​ ​​
+[03:55] ​​​ ​Whoaaa, hold on!​ ​​
+[03:57] ​​​ ​Okay, guys, ​ ​​
+​​ ​this could REALLY be good.​ ​​
+[03:57] ​​​ ​Okay, guys, ​ ​​
+​​ ​this could REALLY be good.​ ​​
+[03:58] ​​​ ​This could easily be able to ​ ​​
+​​ ​make me some money,​ ​​
+[03:58] ​​​ ​This could easily be able to ​ ​​
+​​ ​make me some money,​ ​​
+[04:00] ​​​ ​because there's treasure ​ ​​
+​​ ​that you can find​ ​​
+[04:00] ​​​ ​because there's treasure ​ ​​
+​​ ​that you can find​ ​​
+[04:02] ​​​ ​and I could probably sell it.​ ​​
+[04:02] ​​​ ​and I could probably sell it.​ ​​
+[04:04] ​​​ ​So, uhh…​ ​​
+[04:04] ​​​ ​So, uhh…​ ​​
+[04:05] ​​​ ​I think, uh, me and my scooter ​ ​​
+​​ ​have a veryyy long trip.​ ​​
+[04:05] ​​​ ​I think, uh, me and my scooter ​ ​​
+​​ ​have a veryyy long trip.​ ​​
+[04:10] ​​​ ​I can't believe I'm really about to ride ​ ​​
+​​ ​a scooter on the HIGHWAY.​ ​​
+[04:10] ​​​ ​I can't believe I'm really about to ride ​ ​​
+​​ ​a scooter on the HIGHWAY.​ ​​
+[04:13] ​​​ ​If I was able to afford a taxi, that ​ ​​
+​​ ​would make SO much more sense,​ ​​
+[04:13] ​​​ ​If I was able to afford a taxi, that ​ ​​
+​​ ​would make SO much more sense,​ ​​
+[04:16] ​​​ ​but this is ALL I have ​ ​​
+​​ ​available to me.​ ​​
+[04:16] ​​​ ​but this is ALL I have ​ ​​
+​​ ​available to me.​ ​​
+[04:19] ​​​ ​And I'm already in hour 8! ​ ​​
+​​ ​Oh my GOD.​ ​​
+[04:19] ​​​ ​And I'm already in hour 8! ​ ​​
+​​ ​Oh my GOD.​ ​​
+[04:25] ​​​ ​I just realized the treasure ​ ​​
+​​ ​is 4.7 miles away,​ ​​
+[04:25] ​​​ ​I just realized the treasure ​ ​​
+​​ ​is 4.7 miles away,​ ​​
+[04:29] ​​​ ​so there's just no way. ​ ​​
+​​ ​I HAVE to get an Uber.​ ​​
+[04:29] ​​​ ​so there's just no way. ​ ​​
+​​ ​I HAVE to get an Uber.​ ​​
+[04:31] ​​​ ​So I'm gonna do what I can ​ ​​
+​​ ​to find money before going there.​ ​​
+[04:31] ​​​ ​So I'm gonna do what I can ​ ​​
+​​ ​to find money before going there.​ ​​
+[04:34] ​​​ ​Darius decided to look around​ ​​
+[04:34] ​​​ ​Darius decided to look around​ ​​
+[04:35] ​​​ ​to see if he could find more money ​ ​​
+​​ ​lying on the ground.​ ​​
+[04:35] ​​​ ​to see if he could find more money ​ ​​
+​​ ​lying on the ground.​ ​​
+[04:38] ​​​ ​Nothing in there, okaaay.​ ​​
+[04:38] ​​​ ​Nothing in there, okaaay.​ ​​
+[04:40] ​​​ ​Come onnn!​ ​​
+[04:40] ​​​ ​Come onnn!​ ​​
+[04:42] ​​​ ​Anything?!​ ​​
+[04:42] ​​​ ​Anything?!​ ​​
+[04:42] ​​​ ​Anything, PLEASE. ​ ​​
+​​ ​Anything!​ ​​
+[04:42] ​​​ ​Anything, PLEASE. ​ ​​
+​​ ​Anything!​ ​​
+[04:44] ​​​ ​Ughhh, okay, no.​ ​​
+[04:44] ​​​ ​Ughhh, okay, no.​ ​​
+[04:47] ​​​ ​Dude, it's hour 9. ​ ​​
+​​ ​I still haven't found anything else!​ ​​
+[04:47] ​​​ ​Dude, it's hour 9. ​ ​​
+​​ ​I still haven't found anything else!​ ​​
+[04:49] ​​​ ​This is soo BAD!​ ​​
+[04:49] ​​​ ​This is soo BAD!​ ​​
+[04:52] ​​​ ​Wasting my time once again.​ ​​
+[04:52] ​​​ ​Wasting my time once again.​ ​​
+[04:57] ​​​ ​Whoaa, what was this?​ ​​
+[04:57] ​​​ ​Whoaa, what was this?​ ​​
+[05:00] ​​​ ​Whoa, whoaaa. ​ ​​
+​​ ​HOLD on!​ ​​
+[05:00] ​​​ ​Whoa, whoaaa. ​ ​​
+​​ ​HOLD on!​ ​​
+[05:02] ​​​ ​WHOAAA, hold on!​ ​​
+[05:02] ​​​ ​WHOAAA, hold on!​ ​​
+[05:04] ​​​ ​What is it--​ ​​
+[05:04] ​​​ ​What is it--​ ​​
+[05:06] ​​​ ​Okay!​ ​​
+[05:06] ​​​ ​Okay!​ ​​
+[05:07] ​​​ ​I can't show you what ​ ​​
+​​ ​this card is, ahah!​ ​​
+[05:07] ​​​ ​I can't show you what ​ ​​
+​​ ​this card is, ahah!​ ​​
+[05:09] ​​​ ​But just know that it seems ​ ​​
+​​ ​like it's VERY valuable.​ ​​
+[05:09] ​​​ ​But just know that it seems ​ ​​
+​​ ​like it's VERY valuable.​ ​​
+[05:11] ​​​ ​So, I'm going to see if I can go ​ ​​
+​​ ​somewhere and sell it,​ ​​
+[05:11] ​​​ ​So, I'm going to see if I can go ​ ​​
+​​ ​somewhere and sell it,​ ​​
+[05:13] ​​​ ​and hopefully make some ​ ​​
+​​ ​money from it.​ ​​
+[05:13] ​​​ ​and hopefully make some ​ ​​
+​​ ​money from it.​ ​​
+[05:15] ​​​ ​In two previous videos ​ ​​
+​​ ​I could've won my mom money,​ ​​
+[05:15] ​​​ ​In two previous videos ​ ​​
+​​ ​I could've won my mom money,​ ​​
+[05:18] ​​​ ​and I've lost at both of those.​ ​​
+[05:18] ​​​ ​and I've lost at both of those.​ ​​
+[05:21] ​​​ ​So…​ ​​
+[05:21] ​​​ ​So…​ ​​
+[05:22] ​​​ ​It would really mean a lot for me to be ​ ​​
+​​ ​able to do that for my mom, because​ ​​
+[05:22] ​​​ ​It would really mean a lot for me to be ​ ​​
+​​ ​able to do that for my mom, because​ ​​
+[05:24] ​​​ ​she's just done so much for me ​ ​​
+​​ ​throughout my entire life,​ ​​
+[05:24] ​​​ ​she's just done so much for me ​ ​​
+​​ ​throughout my entire life,​ ​​
+[05:26] ​​​ ​and I really wouldn't even be ​ ​​
+​​ ​in this position right now​ ​​
+[05:26] ​​​ ​and I really wouldn't even be ​ ​​
+​​ ​in this position right now​ ​​
+[05:28] ​​​ ​if it wasn't for her, so,​ ​​
+[05:28] ​​​ ​if it wasn't for her, so,​ ​​
+[05:29] ​​​ ​I'm going to do whatever I can.​ ​​
+[05:29] ​​​ ​I'm going to do whatever I can.​ ​​
+[05:31] ​​​ ​I feel like she really does deserve it.​ ​​
+[05:31] ​​​ ​I feel like she really does deserve it.​ ​​
+[05:32] ​​​ ​All right, let's see ​ ​​
+​​ ​what we can do.​ ​​
+[05:32] ​​​ ​All right, let's see ​ ​​
+​​ ​what we can do.​ ​​
+[05:34] ​​​ ​Ohhh my God!! ​ ​​
+​​ ​$350?!​ ​​
+[05:34] ​​​ ​Ohhh my God!! ​ ​​
+​​ ​$350?!​ ​​
+[05:37] ​​​ ​Oh my God, take it! ​ ​​
+​​ ​Take it, take it, take it.​ ​​
+[05:37] ​​​ ​Oh my God, take it! ​ ​​
+​​ ​Take it, take it, take it.​ ​​
+[05:39] ​​​ ​I just got $350!​ ​​
+[05:39] ​​​ ​I just got $350!​ ​​
+[05:41] ​​​ ​I am calling a ride.​ ​​
+[05:41] ​​​ ​I am calling a ride.​ ​​
+[05:44] ​​​ ​Let's go find some buried treasure.​ ​​
+[05:44] ​​​ ​Let's go find some buried treasure.​ ​​
+[05:46] ​​​ ​Skip journey. ​ ​​
+​​ ​You know what?​ ​​
+[05:46] ​​​ ​Skip journey. ​ ​​
+​​ ​You know what?​ ​​
+[05:47] ​​​ ​I'mma be honest.​ ​​
+[05:47] ​​​ ​I'mma be honest.​ ​​
+[05:48] ​​​ ​I think skipping the journey ​ ​​
+​​ ​is worth $100.​ ​​
+[05:48] ​​​ ​I think skipping the journey ​ ​​
+​​ ​is worth $100.​ ​​
+[05:51] ​​​ ​I'm just going to do it. ​ ​​
+​​ ​I don't--​ ​​
+[05:51] ​​​ ​I'm just going to do it. ​ ​​
+​​ ​I don't--​ ​​
+[05:52] ​​​ ​Oh, well.​ ​​
+[05:52] ​​​ ​Oh, well.​ ​​
+[05:52] ​​​ ​I'm just hoping that the treasure ​ ​​
+​​ ​here is worth the money.​ ​​
+[05:52] ​​​ ​I'm just hoping that the treasure ​ ​​
+​​ ​here is worth the money.​ ​​
+[05:58] ​​​ ​Can I go in here?​ ​​
+[05:58] ​​​ ​Can I go in here?​ ​​
+[05:59] ​​​ ​All right, I CAN!​ ​​
+[05:59] ​​​ ​All right, I CAN!​ ​​
+[06:01] ​​​ ​I don't wanna spoil the story for you,​ ​​
+[06:01] ​​​ ​I don't wanna spoil the story for you,​ ​​
+[06:02] ​​​ ​but just know that in the game, ​ ​​
+​​ ​this guy lets you use his boat.​ ​​
+[06:02] ​​​ ​but just know that in the game, ​ ​​
+​​ ​this guy lets you use his boat.​ ​​
+[06:05] ​​​ ​So this is gonna change ​ ​​
+​​ ​the game for me.​ ​​
+[06:05] ​​​ ​So this is gonna change ​ ​​
+​​ ​the game for me.​ ​​
+[06:09] ​​​ ​There's gotta be…​ ​​
+[06:09] ​​​ ​There's gotta be…​ ​​
+[06:11] ​​​ ​something that I can use ​ ​​
+​​ ​out here somewhere.​ ​​
+[06:11] ​​​ ​something that I can use ​ ​​
+​​ ​out here somewhere.​ ​​
+[06:14] ​​​ ​*GAAASP*​ ​​
+[06:14] ​​​ ​*GAAASP*​ ​​
+[06:15] ​​​ ​SCUBA GEAR!​ ​​
+[06:15] ​​​ ​SCUBA GEAR!​ ​​
+[06:16] ​​​ ​I just found scuba gear. ​ ​​
+​​ ​Oh my gosh!​ ​​
+[06:16] ​​​ ​I just found scuba gear. ​ ​​
+​​ ​Oh my gosh!​ ​​
+[06:18] ​​​ ​All RIGHT!​ ​​
+[06:18] ​​​ ​All RIGHT!​ ​​
+[06:20] ​​​ ​We are on our way ​ ​​
+​​ ​to go find some treasure.​ ​​
+[06:20] ​​​ ​We are on our way ​ ​​
+​​ ​to go find some treasure.​ ​​
+[06:24] ​​​ ​I don't know if you guys are having ​ ​​
+​​ ​as much fun as me,​ ​​
+[06:24] ​​​ ​I don't know if you guys are having ​ ​​
+​​ ​as much fun as me,​ ​​
+[06:26] ​​​ ​but this game has got to be​ ​​
+[06:26] ​​​ ​but this game has got to be​ ​​
+[06:28] ​​​ ​the CRAZIEST thing ​ ​​
+​​ ​I've ever experienced digitally.​ ​​
+[06:28] ​​​ ​the CRAZIEST thing ​ ​​
+​​ ​I've ever experienced digitally.​ ​​
+[06:34] ​​​ ​Oh, NOO!​ ​​
+[06:34] ​​​ ​Oh, NOO!​ ​​
+[06:36] ​​​ ​That bird… that was not my fault!​ ​​
+[06:36] ​​​ ​That bird… that was not my fault!​ ​​
+[06:38] ​​​ ​The bird… has eyes, ​ ​​
+​​ ​and it ran right into my boat.​ ​​
+[06:38] ​​​ ​The bird… has eyes, ​ ​​
+​​ ​and it ran right into my boat.​ ​​
+[06:42] ​​​ ​That sounded disgusting.​ ​​
+[06:42] ​​​ ​That sounded disgusting.​ ​​
+[06:44] ​​​ ​All right, and we're coming up ​ ​​
+​​ ​on the treasure.​ ​​
+[06:44] ​​​ ​All right, and we're coming up ​ ​​
+​​ ​on the treasure.​ ​​
+[06:45] ​​​ ​I have no idea what this even ​ ​​
+​​ ​consists of, but…​ ​​
+[06:45] ​​​ ​I have no idea what this even ​ ​​
+​​ ​consists of, but…​ ​​
+[06:49] ​​​ ​Let's go!​ ​​
+[06:49] ​​​ ​Let's go!​ ​​
+[06:52] ​​​ ​All right, and we're on ​ ​​
+​​ ​the bottom of the ocean.​ ​​
+[06:52] ​​​ ​All right, and we're on ​ ​​
+​​ ​the bottom of the ocean.​ ​​
+[06:55] ​​​ ​Let's see if we can find any treasure.​ ​​
+[06:55] ​​​ ​Let's see if we can find any treasure.​ ​​
+[06:58] ​​​ ​I'm looking around. ​ ​​
+​​ ​I don't see anything yet.​ ​​
+[06:58] ​​​ ​I'm looking around. ​ ​​
+​​ ​I don't see anything yet.​ ​​
+[07:02] ​​​ ​So I'm just afraid something ​ ​​
+​​ ​in this water can hurt me.​ ​​
+[07:02] ​​​ ​So I'm just afraid something ​ ​​
+​​ ​in this water can hurt me.​ ​​
+[07:08] ​​​ ​Wait, whoaaa. ​ ​​
+​​ ​What's this?​ ​​
+[07:08] ​​​ ​Wait, whoaaa. ​ ​​
+​​ ​What's this?​ ​​
+[07:10] ​​​ ​Looks like a shipwreck of some sort.​ ​​
+[07:10] ​​​ ​Looks like a shipwreck of some sort.​ ​​
+[07:12] ​​​ ​Let's see if we can find anything.​ ​​
+[07:12] ​​​ ​Let's see if we can find anything.​ ​​
+[07:18] ​​​ ​All right, we need to-- ​ ​​
+​​ ​We need to speed it up here.​ ​​
+[07:18] ​​​ ​All right, we need to-- ​ ​​
+​​ ​We need to speed it up here.​ ​​
+[07:20] ​​​ ​OH, ohhh! Treasure, treasure, ​ ​​
+​​ ​treasure, treasure!!​ ​​
+[07:20] ​​​ ​OH, ohhh! Treasure, treasure, ​ ​​
+​​ ​treasure, treasure!!​ ​​
+[07:22] ​​​ ​Found treasureeee!​ ​​
+[07:22] ​​​ ​Found treasureeee!​ ​​
+[07:23] ​​​ ​hah ha HAAA!​ ​​
+[07:23] ​​​ ​hah ha HAAA!​ ​​
+[07:24] ​​​ ​Let's GOOOO!​ ​​
+[07:24] ​​​ ​Let's GOOOO!​ ​​
+[07:25] ​​​ ​All right, let's see, let's see. ​ ​​
+​​ ​All right, we found one.​ ​​
+[07:25] ​​​ ​All right, let's see, let's see. ​ ​​
+​​ ​All right, we found one.​ ​​
+[07:28] ​​​ ​I know we can find more.​ ​​
+[07:28] ​​​ ​I know we can find more.​ ​​
+[07:30] ​​​ ​Wait, what's that? ​ ​​
+​​ ​That's, that's--​ ​​
+[07:30] ​​​ ​Wait, what's that? ​ ​​
+​​ ​That's, that's--​ ​​
+[07:31] ​​​ ​That's treasure! ah HAHAA!​ ​​
+[07:31] ​​​ ​That's treasure! ah HAHAA!​ ​​
+[07:33] ​​​ ​This feels like finding diamonds ​ ​​
+​​ ​in Minecraft right now.​ ​​
+[07:33] ​​​ ​This feels like finding diamonds ​ ​​
+​​ ​in Minecraft right now.​ ​​
+[07:36] ​​​ ​I don't know how much ​ ​​
+​​ ​any of this is gonna be worth,​ ​​
+[07:36] ​​​ ​I don't know how much ​ ​​
+​​ ​any of this is gonna be worth,​ ​​
+[07:38] ​​​ ​but it's gotta be worth something.​ ​​
+[07:38] ​​​ ​but it's gotta be worth something.​ ​​
+[07:40] ​​​ ​We found ANOTHER ONE!​ ​​
+[07:40] ​​​ ​We found ANOTHER ONE!​ ​​
+[07:41] ​​​ ​Let's goooo!​ ​​
+[07:41] ​​​ ​Let's goooo!​ ​​
+[07:43] ​​​ ​OKAY, okay, okayyy.​ ​​
+[07:43] ​​​ ​OKAY, okay, okayyy.​ ​​
+[07:44] ​​​ ​Dude, this really feels like ​ ​​
+​​ ​I'm, like, scuba diving right now.​ ​​
+[07:44] ​​​ ​Dude, this really feels like ​ ​​
+​​ ​I'm, like, scuba diving right now.​ ​​
+[07:48] ​​​ ​All right!​ ​​
+[07:48] ​​​ ​All right!​ ​​
+[07:49] ​​​ ​We're going to the next ​ ​​
+​​ ​treasure site!​ ​​
+[07:49] ​​​ ​We're going to the next ​ ​​
+​​ ​treasure site!​ ​​
+[07:51] ​​​ ​Let's go! ​ ​​
+​​ ​All right, all right.​ ​​
+[07:51] ​​​ ​Let's go! ​ ​​
+​​ ​All right, all right.​ ​​
+[07:54] ​​​ ​Oh my GOSH, this is craaazy.​ ​​
+[07:54] ​​​ ​Oh my GOSH, this is craaazy.​ ​​
+[07:57] ​​​ ​Oh my gosh, jellyfish!​ ​​
+[07:57] ​​​ ​Oh my gosh, jellyfish!​ ​​
+[07:58] ​​​ ​Oh my gosh! ​ ​​
+​​ ​Oh my gosh, jellyfish…​ ​​
+[07:58] ​​​ ​Oh my gosh! ​ ​​
+​​ ​Oh my gosh, jellyfish…​ ​​
+[08:00] ​​​ ​OWWW!​ ​​
+[08:00] ​​​ ​OWWW!​ ​​
+[08:01] ​​​ ​If you could really get stung by jellyfish, ​ ​​
+​​ ​that would SUCK.​ ​​
+[08:01] ​​​ ​If you could really get stung by jellyfish, ​ ​​
+​​ ​that would SUCK.​ ​​
+[08:03] ​​​ ​I would lose EVERYTHING!​ ​​
+[08:03] ​​​ ​I would lose EVERYTHING!​ ​​
+[08:04] ​​​ ​Thank you very much!​ ​​
+[08:04] ​​​ ​Thank you very much!​ ​​
+[08:06] ​​​ ​You know, there's something ​ ​​
+​​ ​so peaceful about just​ ​​
+[08:06] ​​​ ​You know, there's something ​ ​​
+​​ ​so peaceful about just​ ​​
+[08:08] ​​​ ​riding on your pretend boat in your-- ​ ​​
+​​ ​your video game.​ ​​
+[08:08] ​​​ ​riding on your pretend boat in your-- ​ ​​
+​​ ​your video game.​ ​​
+[08:12] ​​​ ​It just make you just feel like, uhh…​ ​​
+[08:12] ​​​ ​It just make you just feel like, uhh…​ ​​
+[08:15] ​​​ ​you're really just living life.​ ​​
+[08:15] ​​​ ​you're really just living life.​ ​​
+[08:16] ​​​ ​It's pretty cool, I must say.​ ​​
+[08:16] ​​​ ​It's pretty cool, I must say.​ ​​
+[08:19] ​​​ ​Well done, GTA. Well done.​ ​​
+[08:19] ​​​ ​Well done, GTA. Well done.​ ​​
+[08:21] ​​​ ​All right, we're at the final treasure stop.​ ​​
+[08:21] ​​​ ​All right, we're at the final treasure stop.​ ​​
+[08:23] ​​​ ​Here we go, and we're IN!​ ​​
+[08:23] ​​​ ​Here we go, and we're IN!​ ​​
+[08:25] ​​​ ​Oh, here we go. ​ ​​
+​​ ​Yep, there it is. There it is!​ ​​
+[08:25] ​​​ ​Oh, here we go. ​ ​​
+​​ ​Yep, there it is. There it is!​ ​​
+[08:26] ​​​ ​All right, let's go, let's go, let's GO!​ ​​
+[08:26] ​​​ ​All right, let's go, let's go, let's GO!​ ​​
+[08:28] ​​​ ​Nooo way.​ ​​
+[08:28] ​​​ ​Nooo way.​ ​​
+[08:29] ​​​ ​OhHH!​ ​​
+[08:29] ​​​ ​OhHH!​ ​​
+[08:30] ​​​ ​Wait a second, I had a metal detector ​ ​​
+​​ ​this wholeee time!​ ​​
+[08:30] ​​​ ​Wait a second, I had a metal detector ​ ​​
+​​ ​this wholeee time!​ ​​
+[08:34] ​​​ ​Oh, whoa, whoa… ​ ​​
+​​ ​Whoaaaa!​ ​​
+[08:34] ​​​ ​Oh, whoa, whoa… ​ ​​
+​​ ​Whoaaaa!​ ​​
+[08:35] ​​​ ​Oh, OH! I'm feeling something.​ ​​
+[08:35] ​​​ ​Oh, OH! I'm feeling something.​ ​​
+[08:39] ​​​ ​OHHH, HOLD on!!​ ​​
+[08:39] ​​​ ​OHHH, HOLD on!!​ ​​
+[08:41] ​​​ ​No WAY!​ ​​
+[08:41] ​​​ ​No WAY!​ ​​
+[08:42] ​​​ ​Yeaaah, open it, bro! ​ ​​
+​​ ​Open it, open it, open it… open it!​ ​​
+[08:42] ​​​ ​Yeaaah, open it, bro! ​ ​​
+​​ ​Open it, open it, open it… open it!​ ​​
+[08:45] ​​​ ​YESSS! Let's go.​ ​​
+[08:45] ​​​ ​YESSS! Let's go.​ ​​
+[08:47] ​​​ ​Yessss!​ ​​
+[08:47] ​​​ ​Yessss!​ ​​
+[08:48] ​​​ ​Oh my God, this is CRAAAZY!​ ​​
+[08:48] ​​​ ​Oh my God, this is CRAAAZY!​ ​​
+[08:50] ​​​ ​WHOA, what is going on?!​ ​​
+[08:50] ​​​ ​WHOA, what is going on?!​ ​​
+[08:51] ​​​ ​Bro, I am currently diving for ​ ​​
+​​ ​treasure right now.​ ​​
+[08:51] ​​​ ​Bro, I am currently diving for ​ ​​
+​​ ​treasure right now.​ ​​
+[08:53] ​​​ ​Oh my goshh!​ ​​
+[08:53] ​​​ ​Oh my goshh!​ ​​
+[08:54] ​​​ ​You're 15 hours in.​ ​​
+[08:54] ​​​ ​You're 15 hours in.​ ​​
+[08:55] ​​​ ​How much money have you made?​ ​​
+[08:55] ​​​ ​How much money have you made?​ ​​
+[08:56] ​​​ ​Umm…​ ​​
+[08:56] ​​​ ​Umm…​ ​​
+[08:57] ​​​ ​What, like, five grand?​ ​​
+[08:57] ​​​ ​What, like, five grand?​ ​​
+[08:59] ​​​ ​Oh, you've only made, like, ​ ​​
+​​ ​60 bucks since I left.​ ​​
+[08:59] ​​​ ​Oh, you've only made, like, ​ ​​
+​​ ​60 bucks since I left.​ ​​
+[09:03] ​​​ ​Okay, yeah… ​ ​​
+​​ ​You-- You're--​ ​​
+[09:03] ​​​ ​Okay, yeah… ​ ​​
+​​ ​You-- You're--​ ​​
+[09:04] ​​​ ​You're doing great! ​ ​​
+​​ ​You're doing great…​ ​​
+[09:04] ​​​ ​You're doing great! ​ ​​
+​​ ​You're doing great…​ ​​
+[09:03] ​​​ ​Yeah, so...​ ​​
+[09:03] ​​​ ​Yeah, so...​ ​​
+[09:06] ​​​ ​No, that--​ ​​
+[09:06] ​​​ ​No, that--​ ​​
+[09:06] ​​​ ​You know, at this rate, ​ ​​
+​​ ​you might be able to buy,​ ​​
+[09:06] ​​​ ​You know, at this rate, ​ ​​
+​​ ​you might be able to buy,​ ​​
+[09:08] ​​​ ​like, two cakes from ​ ​​
+​​ ​your mom's shop.​ ​​
+[09:08] ​​​ ​like, two cakes from ​ ​​
+​​ ​your mom's shop.​ ​​
+[09:09] ​​​ ​Yeah! I know, right? ​ ​​
+​​ ​Yeaaah, yeah…​ ​​
+[09:09] ​​​ ​Yeah! I know, right? ​ ​​
+​​ ​Yeaaah, yeah…​ ​​
+[09:11] ​​​ ​Yeah!​ ​​
+[09:11] ​​​ ​Yeah!​ ​​
+[09:13] ​​​ ​Darius, not only are you making money ​ ​​
+​​ ​for your mom,​ ​​
+[09:13] ​​​ ​Darius, not only are you making money ​ ​​
+​​ ​for your mom,​ ​​
+[09:15] ​​​ ​but you're also making money ​ ​​
+​​ ​for the viewers at home.​ ​​
+[09:15] ​​​ ​but you're also making money ​ ​​
+​​ ​for the viewers at home.​ ​​
+[09:15] ​​​ ​Okay.​ ​​
+[09:15] ​​​ ​Okay.​ ​​
+[09:18] ​​​ ​Are you serious?​ ​​
+[09:18] ​​​ ​Are you serious?​ ​​
+[09:19] ​​​ ​Every $20,000 you make your mom,​ ​​
+[09:19] ​​​ ​Every $20,000 you make your mom,​ ​​
+[09:21] ​​​ ​which I know you haven't even ​ ​​
+​​ ​made 20 grand yet.​ ​​
+[09:21] ​​​ ​which I know you haven't even ​ ​​
+​​ ​made 20 grand yet.​ ​​
+[09:23] ​​​ ​I will give every single viewer ​ ​​
+​​ ​watching​ ​​
+[09:23] ​​​ ​I will give every single viewer ​ ​​
+​​ ​watching​ ​​
+[09:26] ​​​ ​that downloads Step, ​ ​​
+​​ ​our brand-new banking app,​ ​​
+[09:26] ​​​ ​that downloads Step, ​ ​​
+​​ ​our brand-new banking app,​ ​​
+[09:28] ​​​ ​and makes a purchase, a dollar.​ ​​
+[09:28] ​​​ ​and makes a purchase, a dollar.​ ​​
+[09:23] ​​​ ​Not even close, heh!​ ​​
+[09:23] ​​​ ​Not even close, heh!​ ​​
+[09:30] ​​​ ​Step is our brand-new banking app ​ ​​
+​​ ​that's free to download.​ ​​
+[09:30] ​​​ ​Step is our brand-new banking app ​ ​​
+​​ ​that's free to download.​ ​​
+[09:32] ​​​ ​It costs no money.​ ​​
+[09:32] ​​​ ​It costs no money.​ ​​
+[09:33] ​​​ ​Free to make an account,​ ​​
+[09:33] ​​​ ​Free to make an account,​ ​​
+[09:34] ​​​ ​and after you make an account, ​ ​​
+​​ ​every $20,000 he makes in here,​ ​​
+[09:34] ​​​ ​and after you make an account, ​ ​​
+​​ ​every $20,000 he makes in here,​ ​​
+[09:37] ​​​ ​I will give you a one dollar deposit on ​ ​​
+​​ ​whatever your first purchase is.​ ​​
+[09:37] ​​​ ​I will give you a one dollar deposit on ​ ​​
+​​ ​whatever your first purchase is.​ ​​
+[09:41] ​​​ ​Let's drain his pocketbook!​ ​​
+[09:41] ​​​ ​Let's drain his pocketbook!​ ​​
+[09:42] ​​​ ​ahh haha, HAHAHA!​ ​​
+[09:42] ​​​ ​ahh haha, HAHAHA!​ ​​
+[09:44] ​​​ ​Hahaha, hehh!​ ​​
+[09:44] ​​​ ​Hahaha, hehh!​ ​​
+[09:45] ​​​ ​Let's do this!​ ​​
+[09:45] ​​​ ​Let's do this!​ ​​
+[09:42] ​​​ ​Okay…​ ​​
+[09:42] ​​​ ​Okay…​ ​​
+[09:43] ​​​ ​Yes, all right.​ ​​
+[09:43] ​​​ ​Yes, all right.​ ​​
+[09:47] ​​​ ​And here we go!​ ​​
+[09:47] ​​​ ​And here we go!​ ​​
+[09:48] ​​​ ​All right, let's see here.​ ​​
+[09:48] ​​​ ​All right, let's see here.​ ​​
+[09:49] ​​​ ​I think…​ ​​
+[09:49] ​​​ ​I think…​ ​​
+[09:50] ​​​ ​if I'm not mistaken, ​ ​​
+​​ ​when I talked to him earlier,​ ​​
+[09:50] ​​​ ​if I'm not mistaken, ​ ​​
+​​ ​when I talked to him earlier,​ ​​
+[09:52] ​​​ ​I could trade with him.​ ​​
+[09:52] ​​​ ​I could trade with him.​ ​​
+[09:55] ​​​ ​WHOOOAA!​ ​​
+[09:55] ​​​ ​WHOOOAA!​ ​​
+[09:56] ​​​ ​Whoa, HOLD ON! $2,000?!​ ​​
+[09:56] ​​​ ​Whoa, HOLD ON! $2,000?!​ ​​
+[09:58] ​​​ ​whoOOAA!!​ ​​
+[09:58] ​​​ ​whoOOAA!!​ ​​
+[09:59] ​​​ ​You're lying.​ ​​
+[09:59] ​​​ ​You're lying.​ ​​
+[10:00] ​​​ ​Wait, wait, what about the other thing? ​ ​​
+​​ ​The doubloon?​ ​​
+[10:00] ​​​ ​Wait, wait, what about the other thing? ​ ​​
+​​ ​The doubloon?​ ​​
+[10:02] ​​​ ​Wait, so I get 2,000 EACH?!​ ​​
+[10:02] ​​​ ​Wait, so I get 2,000 EACH?!​ ​​
+[10:03] ​​​ ​Wait, try selling both?​ ​​
+[10:03] ​​​ ​Wait, try selling both?​ ​​
+[10:04] ​​​ ​Okaay.​ ​​
+[10:04] ​​​ ​Okaay.​ ​​
+[10:08] ​​​ ​Oh, wait… ​ ​​
+​​ ​It was just two--​ ​​
+[10:08] ​​​ ​Oh, wait… ​ ​​
+​​ ​It was just two--​ ​​
+[10:09] ​​​ ​Oh, 4,000!!​ ​​
+[10:09] ​​​ ​Oh, 4,000!!​ ​​
+[10:09] ​​​ ​OHHHhHH!​ ​​
+[10:09] ​​​ ​OHHHhHH!​ ​​
+[10:10] ​​​ ​$4,000!!!​ ​​
+[10:10] ​​​ ​$4,000!!!​ ​​
+[10:12] ​​​ ​WOOooOO! Let's GO!​ ​​
+[10:12] ​​​ ​WOOooOO! Let's GO!​ ​​
+[10:10] ​​​ ​Let's GOOOO!​ ​​
+[10:10] ​​​ ​Let's GOOOO!​ ​​
+[10:12] ​​​ ​Okaay!! And you did it LEGALLY!​ ​​
+[10:12] ​​​ ​Okaay!! And you did it LEGALLY!​ ​​
+[10:14] ​​​ ​I did it legally. I did it legally.​ ​​
+[10:14] ​​​ ​I did it legally. I did it legally.​ ​​
+[10:15] ​​​ ​But Darius…​ ​​
+[10:15] ​​​ ​But Darius…​ ​​
+[10:17] ​​​ ​Yes.​ ​​
+[10:17] ​​​ ​Yes.​ ​​
+[10:17] ​​​ ​Here's where the video gets fun.​ ​​
+[10:17] ​​​ ​Here's where the video gets fun.​ ​​
+[10:18] ​​​ ​Okay?​ ​​
+[10:18] ​​​ ​Okay?​ ​​
+[10:19] ​​​ ​Now, if you do accidentally break a law, ​ ​​
+​​ ​now that you have money,​ ​​
+[10:19] ​​​ ​Now, if you do accidentally break a law, ​ ​​
+​​ ​now that you have money,​ ​​
+[10:23] ​​​ ​every time you do, I take $1,000.​ ​​
+[10:23] ​​​ ​every time you do, I take $1,000.​ ​​
+[10:20] ​​​ ​ahem!​ ​​
+[10:20] ​​​ ​ahem!​ ​​
+[10:25] ​​​ ​Wait, no, you're-- ​ ​​
+​​ ​You've gotta be kidding me.​ ​​
+[10:25] ​​​ ​Wait, no, you're-- ​ ​​
+​​ ​You've gotta be kidding me.​ ​​
+[10:27] ​​​ ​All right, well, I'm gonna let you ​ ​​
+​​ ​focus on making money.​ ​​
+[10:27] ​​​ ​All right, well, I'm gonna let you ​ ​​
+​​ ​focus on making money.​ ​​
+[10:29] ​​​ ​I have another main channel ​ ​​
+​​ ​video I gotta film.​ ​​
+[10:29] ​​​ ​I have another main channel ​ ​​
+​​ ​video I gotta film.​ ​​
+[10:31] ​​​ ​I'll see you in a few hours.​ ​​
+[10:31] ​​​ ​I'll see you in a few hours.​ ​​
+[10:32] ​​​ ​Ohh, GOD.​ ​​
+[10:32] ​​​ ​Ohh, GOD.​ ​​
+[10:33] ​​​ ​We have to find another way to ​ ​​
+​​ ​make money at this point.​ ​​
+[10:33] ​​​ ​We have to find another way to ​ ​​
+​​ ​make money at this point.​ ​​
+[10:35] ​​​ ​And, uhh, right now,​ ​​
+[10:35] ​​​ ​And, uhh, right now,​ ​​
+[10:36] ​​​ ​I-- I-- I don't know.​ ​​
+[10:36] ​​​ ​I-- I-- I don't know.​ ​​
+[10:38] ​​​ ​I really don't know what to do.​ ​​
+[10:38] ​​​ ​I really don't know what to do.​ ​​
+[10:40] ​​​ ​On the map earlier I did see ​ ​​
+​​ ​there's hunting up here,​ ​​
+[10:40] ​​​ ​On the map earlier I did see ​ ​​
+​​ ​there's hunting up here,​ ​​
+[10:43] ​​​ ​but it's just SOOO far away.​ ​​
+[10:43] ​​​ ​but it's just SOOO far away.​ ​​
+[10:46] ​​​ ​Let me just see how much it costs ​ ​​
+​​ ​to take a taxi there.​ ​​
+[10:46] ​​​ ​Let me just see how much it costs ​ ​​
+​​ ​to take a taxi there.​ ​​
+[10:48] ​​​ ​$363!​ ​​
+[10:48] ​​​ ​$363!​ ​​
+[10:50] ​​​ ​I wonder, is there any other way ​ ​​
+​​ ​to get a car in this game?​ ​​
+[10:50] ​​​ ​I wonder, is there any other way ​ ​​
+​​ ​to get a car in this game?​ ​​
+[10:54] ​​​ ​Okay, let's see. Is there any--​ ​​
+[10:54] ​​​ ​Okay, let's see. Is there any--​ ​​
+[10:56] ​​​ ​Oh, wait, wait a second. ​ ​​
+​​ ​RENTAL vehicles?!​ ​​
+[10:56] ​​​ ​Oh, wait, wait a second. ​ ​​
+​​ ​RENTAL vehicles?!​ ​​
+[10:58] ​​​ ​When did Grand Theft Auto ​ ​​
+​​ ​get rental vehicles?​ ​​
+[10:58] ​​​ ​When did Grand Theft Auto ​ ​​
+​​ ​get rental vehicles?​ ​​
+[11:00] ​​​ ​Let's do it! ​ ​​
+​​ ​Let's do it, let's do it.​ ​​
+[11:00] ​​​ ​Let's do it! ​ ​​
+​​ ​Let's do it, let's do it.​ ​​
+[11:02] ​​​ ​So to save him money, ​ ​​
+​​ ​Darius took a taxi over to a car rental.​ ​​
+[11:02] ​​​ ​So to save him money, ​ ​​
+​​ ​Darius took a taxi over to a car rental.​ ​​
+[11:06] ​​​ ​Whoaaa!​ ​​
+[11:06] ​​​ ​Whoaaa!​ ​​
+[11:07] ​​​ ​These seem like they're ​ ​​
+​​ ​VERY expensive.​ ​​
+[11:07] ​​​ ​These seem like they're ​ ​​
+​​ ​VERY expensive.​ ​​
+[11:09] ​​​ ​Whyyy did they bring me here?​ ​​
+[11:09] ​​​ ​Whyyy did they bring me here?​ ​​
+[11:11] ​​​ ​You telling me I'm gonna rent ​ ​​
+​​ ​a car from HERE?​ ​​
+[11:11] ​​​ ​You telling me I'm gonna rent ​ ​​
+​​ ​a car from HERE?​ ​​
+[11:14] ​​​ ​Uhh...​ ​​
+[11:14] ​​​ ​Uhh...​ ​​
+[11:15] ​​​ ​Eughh, $1,000?​ ​​
+[11:15] ​​​ ​Eughh, $1,000?​ ​​
+[11:17] ​​​ ​How much is this one?​ ​​
+[11:17] ​​​ ​How much is this one?​ ​​
+[11:18] ​​​ ​1,700? That-- ​ ​​
+​​ ​That looks really fast, but…​ ​​
+[11:18] ​​​ ​1,700? That-- ​ ​​
+​​ ​That looks really fast, but…​ ​​
+[11:21] ​​​ ​Does it even matter if you can't ​ ​​
+​​ ​break the law? Like…​ ​​
+[11:21] ​​​ ​Does it even matter if you can't ​ ​​
+​​ ​break the law? Like…​ ​​
+[11:24] ​​​ ​I need to stop thinking, ​ ​​
+​​ ​I'm just gonna pick a car.​ ​​
+[11:24] ​​​ ​I need to stop thinking, ​ ​​
+​​ ​I'm just gonna pick a car.​ ​​
+[11:28] ​​​ ​All right!​ ​​
+[11:28] ​​​ ​All right!​ ​​
+[11:29] ​​​ ​And we have a car!!​ ​​
+[11:29] ​​​ ​And we have a car!!​ ​​
+[11:30] ​​​ ​I guess we're gonna go hunting.​ ​​
+[11:30] ​​​ ​I guess we're gonna go hunting.​ ​​
+[11:31] ​​​ ​However, Darius soon began to realize ​ ​​
+​​ ​he had made a BIG mistake.​ ​​
+[11:31] ​​​ ​However, Darius soon began to realize ​ ​​
+​​ ​he had made a BIG mistake.​ ​​
+[11:36] ​​​ ​I have to stop at all the stoplights. ​ ​​
+​​ ​I didn't think about that.​ ​​
+[11:36] ​​​ ​I have to stop at all the stoplights. ​ ​​
+​​ ​I didn't think about that.​ ​​
+[11:41] ​​​ ​And I just spent $1,000.​ ​​
+[11:41] ​​​ ​And I just spent $1,000.​ ​​
+[11:44] ​​​ ​Awhh, that was a bad decision.​ ​​
+[11:44] ​​​ ​Awhh, that was a bad decision.​ ​​
+[11:46] ​​​ ​I should've just Ubered to the-- ​ ​​
+​​ ​to the spot.​ ​​
+[11:46] ​​​ ​I should've just Ubered to the-- ​ ​​
+​​ ​to the spot.​ ​​
+[11:51] ​​​ ​UhhHHh?!​ ​​
+[11:51] ​​​ ​UhhHHh?!​ ​​
+[11:52] ​​​ ​AHHhH!! It's yellow!!​ ​​
+[11:52] ​​​ ​AHHhH!! It's yellow!!​ ​​
+[11:54] ​​​ ​Ohh, ho hoo… NOOO!​ ​​
+[11:54] ​​​ ​Ohh, ho hoo… NOOO!​ ​​
+[11:56] ​​​ ​NooOOO!​ ​​
+[11:56] ​​​ ​NooOOO!​ ​​
+[11:59] ​​​ ​Ughh…​ ​​
+[11:59] ​​​ ​Ughh…​ ​​
+[12:00] ​​​ ​All right.​ ​​
+[12:00] ​​​ ​All right.​ ​​
+[12:02] ​​​ ​Here we go.​ ​​
+[12:02] ​​​ ​Here we go.​ ​​
+[12:03] ​​​ ​I think we're finally about to get ​ ​​
+​​ ​onto the highway.​ ​​
+[12:03] ​​​ ​I think we're finally about to get ​ ​​
+​​ ​onto the highway.​ ​​
+[12:08] ​​​ ​Dude, my mom,​ ​​
+[12:08] ​​​ ​Dude, my mom,​ ​​
+[12:09] ​​​ ​her dream is to have her ​ ​​
+​​ ​cake business be a full-time job.​ ​​
+[12:09] ​​​ ​her dream is to have her ​ ​​
+​​ ​cake business be a full-time job.​ ​​
+[12:13] ​​​ ​I'm really hoping I'm able ​ ​​
+​​ ​to take this opportunity​ ​​
+[12:13] ​​​ ​I'm really hoping I'm able ​ ​​
+​​ ​to take this opportunity​ ​​
+[12:15] ​​​ ​that could really change ​ ​​
+​​ ​everything for her, so…​ ​​
+[12:15] ​​​ ​that could really change ​ ​​
+​​ ​everything for her, so…​ ​​
+[12:18] ​​​ ​Let's see what we can do.​ ​​
+[12:18] ​​​ ​Let's see what we can do.​ ​​
+[12:22] ​​​ ​Dude, driving in this game…​ ​​
+[12:22] ​​​ ​Dude, driving in this game…​ ​​
+[12:24] ​​​ ​is such a VIBE, man.​ ​​
+[12:24] ​​​ ​is such a VIBE, man.​ ​​
+[12:33] ​​​ ​All right, here we are!​ ​​
+[12:33] ​​​ ​All right, here we are!​ ​​
+[12:36] ​​​ ​About to go hunting. ​ ​​
+​​ ​I really don't know what to expect.​ ​​
+[12:36] ​​​ ​About to go hunting. ​ ​​
+​​ ​I really don't know what to expect.​ ​​
+[12:39] ​​​ ​But I could imagine, uhh, ​ ​​
+​​ ​it's got something to do with…​ ​​
+[12:39] ​​​ ​But I could imagine, uhh, ​ ​​
+​​ ​it's got something to do with…​ ​​
+[12:43] ​​​ ​getting some deer or some wild animal, ​ ​​
+​​ ​I don't know.​ ​​
+[12:43] ​​​ ​getting some deer or some wild animal, ​ ​​
+​​ ​I don't know.​ ​​
+[12:45] ​​​ ​Wait, where--? ​ ​​
+​​ ​Where did the…​ ​​
+[12:45] ​​​ ​Wait, where--? ​ ​​
+​​ ​Where did the…​ ​​
+[12:47] ​​​ ​Whoaaa, WHOA, hold on. ​ ​​
+​​ ​Wait, do I need--​ ​​
+[12:47] ​​​ ​Whoaaa, WHOA, hold on. ​ ​​
+​​ ​Wait, do I need--​ ​​
+[12:49] ​​​ ​Whoa, whoaaa, ​ ​​
+​​ ​there's just deer running around.​ ​​
+[12:49] ​​​ ​Whoa, whoaaa, ​ ​​
+​​ ​there's just deer running around.​ ​​
+[12:52] ​​​ ​Okay.​ ​​
+[12:52] ​​​ ​Okay.​ ​​
+[12:52] ​​​ ​Umm…​ ​​
+[12:52] ​​​ ​Umm…​ ​​
+[12:53] ​​​ ​All right, let's see here.​ ​​
+[12:53] ​​​ ​All right, let's see here.​ ​​
+[12:55] ​​​ ​Whoaaa…​ ​​
+[12:55] ​​​ ​Whoaaa…​ ​​
+[12:57] ​​​ ​Okayyy, so you can see ​ ​​
+​​ ​the scent trails of the animals.​ ​​
+[12:57] ​​​ ​Okayyy, so you can see ​ ​​
+​​ ​the scent trails of the animals.​ ​​
+[13:00] ​​​ ​This is crazyyy!​ ​​
+[13:00] ​​​ ​This is crazyyy!​ ​​
+[13:02] ​​​ ​hUH, huhh!! Okay, okay…​ ​​
+[13:02] ​​​ ​hUH, huhh!! Okay, okay…​ ​​
+[13:05] ​​​ ​Okay, we got a deer, guys. ​ ​​
+​​ ​We got a deer. We gotta be--​ ​​
+[13:05] ​​​ ​Okay, we got a deer, guys. ​ ​​
+​​ ​We got a deer. We gotta be--​ ​​
+[13:07] ​​​ ​We gotta be REAL quiet.​ ​​
+[13:07] ​​​ ​We gotta be REAL quiet.​ ​​
+[13:08] ​​​ ​We gotta be really quiet.​ ​​
+[13:08] ​​​ ​We gotta be really quiet.​ ​​
+[13:10] ​​​ ​We gotta make sure we… stalk.​ ​​
+[13:10] ​​​ ​We gotta make sure we… stalk.​ ​​
+[13:12] ​​​ ​All right, we're gonna do this. ​ ​​
+​​ ​We're gonna do this.​ ​​
+[13:12] ​​​ ​All right, we're gonna do this. ​ ​​
+​​ ​We're gonna do this.​ ​​
+[13:16] ​​​ ​WOOOoOO!​ ​​
+[13:16] ​​​ ​WOOOoOO!​ ​​
+[13:19] ​​​ ​Please fall… ​ ​​
+​​ ​Please fall, please fall.​ ​​
+[13:19] ​​​ ​Please fall… ​ ​​
+​​ ​Please fall, please fall.​ ​​
+[13:21] ​​​ ​As Darius is about to find out, ​ ​​
+​​ ​hunting with a pistol isn't going to be easy.​ ​​
+[13:21] ​​​ ​As Darius is about to find out, ​ ​​
+​​ ​hunting with a pistol isn't going to be easy.​ ​​
+[13:26] ​​​ ​All right, all right.​ ​​
+[13:26] ​​​ ​All right, all right.​ ​​
+[13:26] ​​​ ​We're looking, we're looking.​ ​​
+[13:26] ​​​ ​We're looking, we're looking.​ ​​
+[13:27] ​​​ ​Did he fall??​ ​​
+[13:27] ​​​ ​Did he fall??​ ​​
+[13:30] ​​​ ​Ohh, no.​ ​​
+[13:30] ​​​ ​Ohh, no.​ ​​
+[13:31] ​​​ ​Can you just… ​ ​​
+​​ ​Just go down, please?​ ​​
+[13:31] ​​​ ​Can you just… ​ ​​
+​​ ​Just go down, please?​ ​​
+[13:33] ​​​ ​This is for my mom, bro. ​ ​​
+​​ ​You gotta come back.​ ​​
+[13:33] ​​​ ​This is for my mom, bro. ​ ​​
+​​ ​You gotta come back.​ ​​
+[13:35] ​​​ ​All right, this is it. ​ ​​
+​​ ​This is it!​ ​​
+[13:35] ​​​ ​All right, this is it. ​ ​​
+​​ ​This is it!​ ​​
+[13:37] ​​​ ​Yesss!​ ​​
+[13:37] ​​​ ​Yesss!​ ​​
+[13:38] ​​​ ​I'm so sorry I had to do this. ​ ​​
+​​ ​I'm SO sorry.​ ​​
+[13:38] ​​​ ​I'm so sorry I had to do this. ​ ​​
+​​ ​I'm SO sorry.​ ​​
+[13:40] ​​​ ​Thank you!​ ​​
+[13:40] ​​​ ​Thank you!​ ​​
+[13:41] ​​​ ​I needed that.​ ​​
+[13:41] ​​​ ​I needed that.​ ​​
+[13:42] ​​​ ​I don't really know how much ​ ​​
+​​ ​I'm gonna get for it,​ ​​
+[13:42] ​​​ ​I don't really know how much ​ ​​
+​​ ​I'm gonna get for it,​ ​​
+[13:44] ​​​ ​but I'm gonna take it ​ ​​
+​​ ​back to the car.​ ​​
+[13:44] ​​​ ​but I'm gonna take it ​ ​​
+​​ ​back to the car.​ ​​
+[13:46] ​​​ ​Wait, ruined?​ ​​
+[13:46] ​​​ ​Wait, ruined?​ ​​
+[13:47] ​​​ ​RUINED whitetail buck??​ ​​
+[13:47] ​​​ ​RUINED whitetail buck??​ ​​
+[13:48] ​​​ ​Did I mess it up?​ ​​
+[13:48] ​​​ ​Did I mess it up?​ ​​
+[13:49] ​​​ ​I mean, he is really shot up.​ ​​
+[13:49] ​​​ ​I mean, he is really shot up.​ ​​
+[13:51] ​​​ ​Oh, that's the thing about pistols, ​ ​​
+​​ ​they're not ACCURATE!​ ​​
+[13:51] ​​​ ​Oh, that's the thing about pistols, ​ ​​
+​​ ​they're not ACCURATE!​ ​​
+[13:54] ​​​ ​Ohh my God, no wonder why ​ ​​
+​​ ​the deer never died.​ ​​
+[13:54] ​​​ ​Ohh my God, no wonder why ​ ​​
+​​ ​the deer never died.​ ​​
+[13:57] ​​​ ​There's gotta be a more efficient way ​ ​​
+​​ ​of doing this.​ ​​
+[13:57] ​​​ ​There's gotta be a more efficient way ​ ​​
+​​ ​of doing this.​ ​​
+[13:59] ​​​ ​I really don't know ​ ​​
+​​ ​what to do with the deer.​ ​​
+[13:59] ​​​ ​I really don't know ​ ​​
+​​ ​what to do with the deer.​ ​​
+[14:01] ​​​ ​Ohh, there we gooo!​ ​​
+[14:01] ​​​ ​Ohh, there we gooo!​ ​​
+[14:03] ​​​ ​I'm using my BIG BRAIN.​ ​​
+[14:03] ​​​ ​I'm using my BIG BRAIN.​ ​​
+[14:04] ​​​ ​Uhh, where's Bret?? ​ ​​
+​​ ​Is Bret here?​ ​​
+[14:04] ​​​ ​Uhh, where's Bret?? ​ ​​
+​​ ​Is Bret here?​ ​​
+[14:07] ​​​ ​That is Bret.​ ​​
+[14:07] ​​​ ​That is Bret.​ ​​
+[14:08] ​​​ ​Okay, I can sell…​ ​​
+[14:08] ​​​ ​Okay, I can sell…​ ​​
+[14:09] ​​​ ​Okay, yeah, ​ ​​
+​​ ​we're gonna go here first.​ ​​
+[14:09] ​​​ ​Okay, yeah, ​ ​​
+​​ ​we're gonna go here first.​ ​​
+[14:10] ​​​ ​All right, let's get outta here.​ ​​
+[14:10] ​​​ ​All right, let's get outta here.​ ​​
+[14:11] ​​​ ​Let's pleaseee not crash ​ ​​
+​​ ​on our way there,​ ​​
+[14:11] ​​​ ​Let's pleaseee not crash ​ ​​
+​​ ​on our way there,​ ​​
+[14:13] ​​​ ​'cuz this car is NOT meant ​ ​​
+​​ ​for off-road, I can tell you that.​ ​​
+[14:13] ​​​ ​'cuz this car is NOT meant ​ ​​
+​​ ​for off-road, I can tell you that.​ ​​
+[14:21] ​​​ ​I'm not gonna lie, guys, ​ ​​
+​​ ​it was really cool​ ​​
+[14:21] ​​​ ​I'm not gonna lie, guys, ​ ​​
+​​ ​it was really cool​ ​​
+[14:23] ​​​ ​being in that Minecraft video. ​ ​​
+​​ ​I don't know if you guys watched it,​ ​​
+[14:23] ​​​ ​being in that Minecraft video. ​ ​​
+​​ ​I don't know if you guys watched it,​ ​​
+[14:25] ​​​ ​but I competed in a Minecraft video ​ ​​
+​​ ​on the channel,​ ​​
+[14:25] ​​​ ​but I competed in a Minecraft video ​ ​​
+​​ ​on the channel,​ ​​
+[14:27] ​​​ ​and it just was SO awesome to see all ​ ​​
+​​ ​the comments that everyone left.​ ​​
+[14:27] ​​​ ​and it just was SO awesome to see all ​ ​​
+​​ ​the comments that everyone left.​ ​​
+[14:31] ​​​ ​I'm just--​ ​​
+[14:31] ​​​ ​I'm just--​ ​​
+[14:32] ​​​ ​I wanna say thanks to everyone ​ ​​
+​​ ​that watched it.​ ​​
+[14:32] ​​​ ​I wanna say thanks to everyone ​ ​​
+​​ ​that watched it.​ ​​
+[14:34] ​​​ ​I hope everyone continues to like seeing,​ ​​
+[14:34] ​​​ ​I hope everyone continues to like seeing,​ ​​
+[14:36] ​​​ ​you know, me on these videos, ​ ​​
+​​ ​'cuz I really like being here, so…​ ​​
+[14:36] ​​​ ​you know, me on these videos, ​ ​​
+​​ ​'cuz I really like being here, so…​ ​​
+[14:42] ​​​ ​Look both ways before ​ ​​
+​​ ​you cross the street, of course.​ ​​
+[14:42] ​​​ ​Look both ways before ​ ​​
+​​ ​you cross the street, of course.​ ​​
+[14:45] ​​​ ​All right, so I think I found ​ ​​
+​​ ​where I can sell these deer.​ ​​
+[14:45] ​​​ ​All right, so I think I found ​ ​​
+​​ ​where I can sell these deer.​ ​​
+[14:48] ​​​ ​Let's see what we can get from this.​ ​​
+[14:48] ​​​ ​Let's see what we can get from this.​ ​​
+[14:49] ​​​ ​Please be $6,000.​ ​​
+[14:49] ​​​ ​Please be $6,000.​ ​​
+[14:53] ​​​ ​Oh my gosh. ​ ​​
+​​ ​Come here, man.​ ​​
+[14:53] ​​​ ​Oh my gosh. ​ ​​
+​​ ​Come here, man.​ ​​
+[14:55] ​​​ ​You need something?​ ​​
+[14:55] ​​​ ​You need something?​ ​​
+[14:56] ​​​ ​Can I not do anything with this? ​ ​​
+​​ ​He doesn't want it??​ ​​
+[14:56] ​​​ ​Can I not do anything with this? ​ ​​
+​​ ​He doesn't want it??​ ​​
+[14:58] ​​​ ​Because Darius took so many ​ ​​
+​​ ​shots at the deer,​ ​​
+[14:58] ​​​ ​Because Darius took so many ​ ​​
+​​ ​shots at the deer,​ ​​
+[15:00] ​​​ ​they wouldn't even ​ ​​
+​​ ​pay a single dollar for it.​ ​​
+[15:00] ​​​ ​they wouldn't even ​ ​​
+​​ ​pay a single dollar for it.​ ​​
+[15:03] ​​​ ​So obviously killing deer with ​ ​​
+​​ ​a pistol is not the way to do it.​ ​​
+[15:03] ​​​ ​So obviously killing deer with ​ ​​
+​​ ​a pistol is not the way to do it.​ ​​
+[15:06] ​​​ ​It's not accurate at all,​ ​​
+[15:06] ​​​ ​It's not accurate at all,​ ​​
+[15:07] ​​​ ​and I just ruined a great ​ ​​
+​​ ​$500 buck that I had.​ ​​
+[15:07] ​​​ ​and I just ruined a great ​ ​​
+​​ ​$500 buck that I had.​ ​​
+[15:10] ​​​ ​Let's just see if there's ​ ​​
+​​ ​a gun store nearby​ ​​
+[15:10] ​​​ ​Let's just see if there's ​ ​​
+​​ ​a gun store nearby​ ​​
+[15:12] ​​​ ​and just see how much ​ ​​
+​​ ​a hunting rifle would cost,​ ​​
+[15:12] ​​​ ​and just see how much ​ ​​
+​​ ​a hunting rifle would cost,​ ​​
+[15:15] ​​​ ​'cuz I feel like that would just ​ ​​
+​​ ​make a huge difference.​ ​​
+[15:15] ​​​ ​'cuz I feel like that would just ​ ​​
+​​ ​make a huge difference.​ ​​
+[15:21] ​​​ ​Let's see how much ​ ​​
+​​ ​a rifle costs, 'cuz...​ ​​
+[15:21] ​​​ ​Let's see how much ​ ​​
+​​ ​a rifle costs, 'cuz...​ ​​
+[15:23] ​​​ ​Dang it.​ ​​
+[15:23] ​​​ ​Dang it.​ ​​
+[15:25] ​​​ ​This is-- This is SAD!​ ​​
+[15:25] ​​​ ​This is-- This is SAD!​ ​​
+[15:27] ​​​ ​Let's just see ​ ​​
+​​ ​what we got here.​ ​​
+[15:27] ​​​ ​Let's just see ​ ​​
+​​ ​what we got here.​ ​​
+[15:29] ​​​ ​Long arms.​ ​​
+[15:29] ​​​ ​Long arms.​ ​​
+[15:30] ​​​ ​We need a… ​ ​​
+​​ ​A sniper rifle, I guess.​ ​​
+[15:30] ​​​ ​We need a… ​ ​​
+​​ ​A sniper rifle, I guess.​ ​​
+[15:32] ​​​ ​Um, how much is this thing?​ ​​
+[15:32] ​​​ ​Um, how much is this thing?​ ​​
+[15:34] ​​​ ​$1,800?!​ ​​
+[15:34] ​​​ ​$1,800?!​ ​​
+[15:35] ​​​ ​Yeah, no, we're going with the, uhh… ​ ​​
+​​ ​We're going with the $950 one.​ ​​
+[15:35] ​​​ ​Yeah, no, we're going with the, uhh… ​ ​​
+​​ ​We're going with the $950 one.​ ​​
+[15:38] ​​​ ​We're not spending that much money.​ ​​
+[15:38] ​​​ ​We're not spending that much money.​ ​​
+[15:39] ​​​ ​All right!​ ​​
+[15:39] ​​​ ​All right!​ ​​
+[15:41] ​​​ ​Thank you, lady!​ ​​
+[15:41] ​​​ ​Thank you, lady!​ ​​
+[15:41] ​​​ ​Let's legally go hunt deer.​ ​​
+[15:41] ​​​ ​Let's legally go hunt deer.​ ​​
+[15:46] ​​​ ​All right, and we're off!​ ​​
+[15:46] ​​​ ​All right, and we're off!​ ​​
+[15:48] ​​​ ​Now that he was properly equipped, ​ ​​
+​​ ​Darius could finally turn things around.​ ​​
+[15:48] ​​​ ​Now that he was properly equipped, ​ ​​
+​​ ​Darius could finally turn things around.​ ​​
+[15:52] ​​​ ​Okay, we got a deer, guys. ​ ​​
+​​ ​We got a DEER! We gotta be...​ ​​
+[15:52] ​​​ ​Okay, we got a deer, guys. ​ ​​
+​​ ​We got a DEER! We gotta be...​ ​​
+[15:54] ​​​ ​We gotta be REAL quiet.​ ​​
+[15:54] ​​​ ​We gotta be REAL quiet.​ ​​
+[15:56] ​​​ ​wooOOO!​ ​​
+[15:56] ​​​ ​wooOOO!​ ​​
+[15:57] ​​​ ​That was WAY easier than the pistol.​ ​​
+[15:57] ​​​ ​That was WAY easier than the pistol.​ ​​
+[15:59] ​​​ ​Oh my GOODNESS!​ ​​
+[15:59] ​​​ ​Oh my GOODNESS!​ ​​
+[16:00] ​​​ ​Come with me. ​ ​​
+​​ ​Thank youuu!​ ​​
+[16:00] ​​​ ​Come with me. ​ ​​
+​​ ​Thank youuu!​ ​​
+[16:01] ​​​ ​Pristine, that's what we wanna see!!​ ​​
+[16:01] ​​​ ​Pristine, that's what we wanna see!!​ ​​
+[16:03] ​​​ ​All right, let's go do it again. ​ ​​
+​​ ​Let's go do it again.​ ​​
+[16:03] ​​​ ​All right, let's go do it again. ​ ​​
+​​ ​Let's go do it again.​ ​​
+[16:04] ​​​ ​Sorry, you gotta go down.​ ​​
+[16:04] ​​​ ​Sorry, you gotta go down.​ ​​
+[16:07] ​​​ ​This is…​ ​​
+[16:07] ​​​ ​This is…​ ​​
+[16:07] ​​​ ​Oh my God, this is night and day ​ ​​
+​​ ​compared to the pistol.​ ​​
+[16:07] ​​​ ​Oh my God, this is night and day ​ ​​
+​​ ​compared to the pistol.​ ​​
+[16:10] ​​​ ​Dude, I might be able to start ​ ​​
+​​ ​making some money.​ ​​
+[16:10] ​​​ ​Dude, I might be able to start ​ ​​
+​​ ​making some money.​ ​​
+[16:12] ​​​ ​That was SO much quicker.​ ​​
+[16:12] ​​​ ​That was SO much quicker.​ ​​
+[16:14] ​​​ ​All right, let's get outta here.​ ​​
+[16:14] ​​​ ​All right, let's get outta here.​ ​​
+[16:18] ​​​ ​Hey, there ya are!​ ​​
+[16:18] ​​​ ​Hey, there ya are!​ ​​
+[16:19] ​​​ ​I got that W-22 ready for ya.​ ​​
+[16:19] ​​​ ​I got that W-22 ready for ya.​ ​​
+[16:21] ​​​ ​Whoaaa, I just made $800 ​ ​​
+​​ ​off that deer.​ ​​
+[16:21] ​​​ ​Whoaaa, I just made $800 ​ ​​
+​​ ​off that deer.​ ​​
+[16:23] ​​​ ​Whoaa, WHAT?!​ ​​
+[16:23] ​​​ ​Whoaa, WHAT?!​ ​​
+[16:24] ​​​ ​I should do it again, right? ​ ​​
+​​ ​That was...​ ​​
+[16:24] ​​​ ​I should do it again, right? ​ ​​
+​​ ​That was...​ ​​
+[16:26] ​​​ ​That was pretty easy money.​ ​​
+[16:26] ​​​ ​That was pretty easy money.​ ​​
+[16:27] ​​​ ​After 20 hours, Darius had finally found ​ ​​
+​​ ​a consistent way of making money.​ ​​
+[16:27] ​​​ ​After 20 hours, Darius had finally found ​ ​​
+​​ ​a consistent way of making money.​ ​​
+[16:33] ​​​ ​Oh my God, it's a big one!! ​ ​​
+​​ ​It's a big one.​ ​​
+[16:33] ​​​ ​Oh my God, it's a big one!! ​ ​​
+​​ ​It's a big one.​ ​​
+[16:34] ​​​ ​Oh my gosh. Hold on…​ ​​
+[16:34] ​​​ ​Oh my gosh. Hold on…​ ​​
+[16:35] ​​​ ​I need to-- I need to get out ​ ​​
+​​ ​and take this guy.​ ​​
+[16:35] ​​​ ​I need to-- I need to get out ​ ​​
+​​ ​and take this guy.​ ​​
+[16:37] ​​​ ​K, how much?​ ​​
+[16:37] ​​​ ​K, how much?​ ​​
+[16:39] ​​​ ​How much-- ​ ​​
+​​ ​How much is he worth??​ ​​
+[16:39] ​​​ ​How much-- ​ ​​
+​​ ​How much is he worth??​ ​​
+[16:40] ​​​ ​Ohh my GOD!​ ​​
+[16:40] ​​​ ​Ohh my GOD!​ ​​
+[16:41] ​​​ ​Oh my God, that-- ​ ​​
+​​ ​That deer's worth so much money.​ ​​
+[16:41] ​​​ ​Oh my God, that-- ​ ​​
+​​ ​That deer's worth so much money.​ ​​
+[16:43] ​​​ ​I'm SOO glad I stopped.​ ​​
+[16:43] ​​​ ​I'm SOO glad I stopped.​ ​​
+[16:45] ​​​ ​*gasp!*​ ​​
+[16:45] ​​​ ​*gasp!*​ ​​
+[16:46] ​​​ ​$2,500 potential.​ ​​
+[16:46] ​​​ ​$2,500 potential.​ ​​
+[16:48] ​​​ ​$2,500 right there.​ ​​
+[16:48] ​​​ ​$2,500 right there.​ ​​
+[16:49] ​​​ ​$1,600?!​ ​​
+[16:49] ​​​ ​$1,600?!​ ​​
+[16:51] ​​​ ​I did not know turkeys could ​ ​​
+​​ ​cost that much.​ ​​
+[16:51] ​​​ ​I did not know turkeys could ​ ​​
+​​ ​cost that much.​ ​​
+[16:53] ​​​ ​That's a $2,500 deer, though. ​ ​​
+​​ ​Ohh my goodness.​ ​​
+[16:53] ​​​ ​That's a $2,500 deer, though. ​ ​​
+​​ ​Ohh my goodness.​ ​​
+[16:58] ​​​ ​WHAAAT?!​ ​​
+[16:58] ​​​ ​WHAAAT?!​ ​​
+[16:59] ​​​ ​Oh my goodness.​ ​​
+[16:59] ​​​ ​Oh my goodness.​ ​​
+[17:00] ​​​ ​These are getting very expensive.​ ​​
+[17:00] ​​​ ​These are getting very expensive.​ ​​
+[17:04] ​​​ ​Hunting was making him money,​ ​​
+[17:04] ​​​ ​Hunting was making him money,​ ​​
+[17:06] ​​​ ​but driving back and forth ​ ​​
+​​ ​took a VERY long time.​ ​​
+[17:06] ​​​ ​but driving back and forth ​ ​​
+​​ ​took a VERY long time.​ ​​
+[17:09] ​​​ ​How much did I get? ​ ​​
+​​ ​Come on, pleaseee!​ ​​
+[17:09] ​​​ ​How much did I get? ​ ​​
+​​ ​Come on, pleaseee!​ ​​
+[17:11] ​​​ ​aHhhh…​ ​​
+[17:11] ​​​ ​aHhhh…​ ​​
+[17:12] ​​​ ​That's a really slow way ​ ​​
+​​ ​to make money.​ ​​
+[17:12] ​​​ ​That's a really slow way ​ ​​
+​​ ​to make money.​ ​​
+[17:14] ​​​ ​How much do I have right now?​ ​​
+[17:14] ​​​ ​How much do I have right now?​ ​​
+[17:17] ​​​ ​Yeah, this is a terrible, terrible, ​ ​​
+​​ ​terrible… method of making money.​ ​​
+[17:17] ​​​ ​Yeah, this is a terrible, terrible, ​ ​​
+​​ ​terrible… method of making money.​ ​​
+[17:20] ​​​ ​I mean, it makes money, ​ ​​
+​​ ​but it's just sooo slow.​ ​​
+[17:20] ​​​ ​I mean, it makes money, ​ ​​
+​​ ​but it's just sooo slow.​ ​​
+[17:23] ​​​ ​It's just SO slow.​ ​​
+[17:23] ​​​ ​It's just SO slow.​ ​​
+[17:24] ​​​ ​Everything's either rob someone, ​ ​​
+​​ ​steal someone or kill someone.​ ​​
+[17:24] ​​​ ​Everything's either rob someone, ​ ​​
+​​ ​steal someone or kill someone.​ ​​
+[17:27] ​​​ ​No one's ever like, ​ ​​
+​​ ​"Oh, just come work at my restaurant​ ​​
+[17:27] ​​​ ​No one's ever like, ​ ​​
+​​ ​"Oh, just come work at my restaurant​ ​​
+[17:29] ​​​ ​and I'll pay you a $100,000 an hour."​ ​​
+[17:29] ​​​ ​and I'll pay you a $100,000 an hour."​ ​​
+[17:31] ​​​ ​What else can I find?​ ​​
+[17:31] ​​​ ​What else can I find?​ ​​
+[17:32] ​​​ ​hUHH?​ ​​
+[17:32] ​​​ ​hUHH?​ ​​
+[17:33] ​​​ ​What is this?​ ​​
+[17:33] ​​​ ​What is this?​ ​​
+[17:34] ​​​ ​Mud track where dirt racers compete ​ ​​
+​​ ​in off-road vehicles.​ ​​
+[17:34] ​​​ ​Mud track where dirt racers compete ​ ​​
+​​ ​in off-road vehicles.​ ​​
+[17:37] ​​​ ​Doesn't say it's illegal!​ ​​
+[17:37] ​​​ ​Doesn't say it's illegal!​ ​​
+[17:39] ​​​ ​Darius had a new plan to get money,​ ​​
+[17:39] ​​​ ​Darius had a new plan to get money,​ ​​
+[17:42] ​​​ ​but he still had to get there without ​ ​​
+​​ ​breaking any laws.​ ​​
+[17:42] ​​​ ​but he still had to get there without ​ ​​
+​​ ​breaking any laws.​ ​​
+[17:44] ​​​ ​Oh, that is SILLY.​ ​​
+[17:44] ​​​ ​Oh, that is SILLY.​ ​​
+[17:45] ​​​ ​Why would it make me ​ ​​
+​​ ​go all the way around there?​ ​​
+[17:45] ​​​ ​Why would it make me ​ ​​
+​​ ​go all the way around there?​ ​​
+[17:47] ​​​ ​That is… a GIANT waste of time.​ ​​
+[17:47] ​​​ ​That is… a GIANT waste of time.​ ​​
+[17:50] ​​​ ​It's not illegal to turn right here?​ ​​
+[17:50] ​​​ ​It's not illegal to turn right here?​ ​​
+[17:55] ​​​ ​Ohhh my GOD!​ ​​
+[17:55] ​​​ ​Ohhh my GOD!​ ​​
+[17:58] ​​​ ​You've GOTTA be kidding me.​ ​​
+[17:58] ​​​ ​You've GOTTA be kidding me.​ ​​
+[17:59] ​​​ ​You hit ME!​ ​​
+[17:59] ​​​ ​You hit ME!​ ​​
+[18:01] ​​​ ​YOU hit me!! NO!​ ​​
+[18:01] ​​​ ​YOU hit me!! NO!​ ​​
+[18:03] ​​​ ​Nooo, you've gotta be kidding me.​ ​​
+[18:03] ​​​ ​Nooo, you've gotta be kidding me.​ ​​
+[18:04] ​​​ ​NO way. There's nooo WAY!​ ​​
+[18:04] ​​​ ​NO way. There's nooo WAY!​ ​​
+[18:06] ​​​ ​You hit me, bro…​ ​​
+[18:06] ​​​ ​You hit me, bro…​ ​​
+[18:07] ​​​ ​YOU hit ME! That's not fair. ​ ​​
+​​ ​That's not fair!​ ​​
+[18:07] ​​​ ​YOU hit ME! That's not fair. ​ ​​
+​​ ​That's not fair!​ ​​
+[18:10] ​​​ ​That's not coooool.​ ​​
+[18:10] ​​​ ​That's not coooool.​ ​​
+[18:12] ​​​ ​I didn't do anything wrong.​ ​​
+[18:12] ​​​ ​I didn't do anything wrong.​ ​​
+[18:14] ​​​ ​Darius.​ ​​
+[18:14] ​​​ ​Darius.​ ​​
+[18:15] ​​​ ​What? What, whaaat? ​ ​​
+​​ ​What-- What's wrong?​ ​​
+[18:15] ​​​ ​What? What, whaaat? ​ ​​
+​​ ​What-- What's wrong?​ ​​
+[18:17] ​​​ ​Don't-- Don't-- Don't hit me ​ ​​
+​​ ​with a "what's wrong."​ ​​
+[18:17] ​​​ ​Don't-- Don't-- Don't hit me ​ ​​
+​​ ​with a "what's wrong."​ ​​
+[18:18] ​​​ ​Wha-- Whaaat?​ ​​
+[18:18] ​​​ ​Wha-- Whaaat?​ ​​
+[18:19] ​​​ ​WHOOAAA!​ ​​
+[18:19] ​​​ ​WHOOAAA!​ ​​
+[18:19] ​​​ ​Is that an ILLEGAL U-turn?!​ ​​
+[18:19] ​​​ ​Is that an ILLEGAL U-turn?!​ ​​
+[18:21] ​​​ ​You broke a law,​ ​​
+[18:21] ​​​ ​You broke a law,​ ​​
+[18:23] ​​​ ​which means I'm now subtracting ​ ​​
+​​ ​$1,000 from your total.​ ​​
+[18:23] ​​​ ​which means I'm now subtracting ​ ​​
+​​ ​$1,000 from your total.​ ​​
+[18:22] ​​​ ​Okay…​ ​​
+[18:22] ​​​ ​Okay…​ ​​
+[18:26] ​​​ ​You know how long it took me ​ ​​
+​​ ​to make $1,000?!​ ​​
+[18:26] ​​​ ​You know how long it took me ​ ​​
+​​ ​to make $1,000?!​ ​​
+[18:28] ​​​ ​Well, $1,000 is gone.​ ​​
+[18:28] ​​​ ​Well, $1,000 is gone.​ ​​
+[18:30] ​​​ ​And unfortunately for Darius,​ ​​
+[18:30] ​​​ ​And unfortunately for Darius,​ ​​
+[18:32] ​​​ ​this wasn't the only money ​ ​​
+​​ ​he would lose.​ ​​
+[18:32] ​​​ ​this wasn't the only money ​ ​​
+​​ ​he would lose.​ ​​
+[18:36] ​​​ ​Oh, no…​ ​​
+[18:36] ​​​ ​Oh, no…​ ​​
+[18:37] ​​​ ​Did I just break my door?​ ​​
+[18:37] ​​​ ​Did I just break my door?​ ​​
+[18:39] ​​​ ​Ohh my GOD.​ ​​
+[18:39] ​​​ ​Ohh my GOD.​ ​​
+[18:40] ​​​ ​After filling up his car,​ ​​
+[18:40] ​​​ ​After filling up his car,​ ​​
+[18:42] ​​​ ​Darius spent more hours driving before ​ ​​
+​​ ​finally arriving at his next challenge.​ ​​
+[18:42] ​​​ ​Darius spent more hours driving before ​ ​​
+​​ ​finally arriving at his next challenge.​ ​​
+[18:48] ​​​ ​Whoaa?​ ​​
+[18:48] ​​​ ​Whoaa?​ ​​
+[18:49] ​​​ ​Wow, this is…​ ​​
+[18:49] ​​​ ​Wow, this is…​ ​​
+[18:50] ​​​ ​This definitely does not look like…​ ​​
+[18:50] ​​​ ​This definitely does not look like…​ ​​
+[18:52] ​​​ ​I definitely feel like ​ ​​
+​​ ​I do NOT belong here.​ ​​
+[18:52] ​​​ ​I definitely feel like ​ ​​
+​​ ​I do NOT belong here.​ ​​
+[19:11] ​​​ ​Oh GOD, I almost got ran over ​ ​​
+​​ ​by a monster truck,​ ​​
+[19:11] ​​​ ​Oh GOD, I almost got ran over ​ ​​
+​​ ​by a monster truck,​ ​​
+[19:13] ​​​ ​or whatever that was!​ ​​
+[19:13] ​​​ ​or whatever that was!​ ​​
+[19:14] ​​​ ​What is goin' on there?​ ​​
+[19:14] ​​​ ​What is goin' on there?​ ​​
+[19:16] ​​​ ​Ah, don't-- ​ ​​
+​​ ​Don't look at that, kids.​ ​​
+[19:16] ​​​ ​Ah, don't-- ​ ​​
+​​ ​Don't look at that, kids.​ ​​
+[19:18] ​​​ ​That is not age appropriate…​ ​​
+[19:18] ​​​ ​That is not age appropriate…​ ​​
+[19:19] ​​​ ​All right, guys...​ ​​
+[19:19] ​​​ ​All right, guys...​ ​​
+[19:20] ​​​ ​*sigh*​ ​​
+[19:20] ​​​ ​*sigh*​ ​​
+[19:21] ​​​ ​We're gonna try and race ​ ​​
+​​ ​and see what happens.​ ​​
+[19:21] ​​​ ​We're gonna try and race ​ ​​
+​​ ​and see what happens.​ ​​
+[19:24] ​​​ ​Max payout $3,800?​ ​​
+[19:24] ​​​ ​Max payout $3,800?​ ​​
+[19:26] ​​​ ​$600 and you get paid 38--​ ​​
+[19:26] ​​​ ​$600 and you get paid 38--​ ​​
+[19:29] ​​​ ​So I get $3,000?​ ​​
+[19:29] ​​​ ​So I get $3,000?​ ​​
+[19:34] ​​​ ​This is a risk.​ ​​
+[19:34] ​​​ ​This is a risk.​ ​​
+[19:34] ​​​ ​I gotta make a decision soon.​ ​​
+[19:34] ​​​ ​I gotta make a decision soon.​ ​​
+[19:36] ​​​ ​It's already hour 43.​ ​​
+[19:36] ​​​ ​It's already hour 43.​ ​​
+[19:37] ​​​ ​Ummm…​ ​​
+[19:37] ​​​ ​Ummm…​ ​​
+[19:39] ​​​ ​You know what?​ ​​
+[19:39] ​​​ ​You know what?​ ​​
+[19:40] ​​​ ​Whatever! We're doin' this, ​ ​​
+​​ ​we're doin' this.​ ​​
+[19:40] ​​​ ​Whatever! We're doin' this, ​ ​​
+​​ ​we're doin' this.​ ​​
+[19:42] ​​​ ​Hopefully, I made the right decision. ​ ​​
+​​ ​Oh my God! I hope I--​ ​​
+[19:42] ​​​ ​Hopefully, I made the right decision. ​ ​​
+​​ ​Oh my God! I hope I--​ ​​
+[19:44] ​​​ ​I hope I made the right decision.​ ​​
+[19:44] ​​​ ​I hope I made the right decision.​ ​​
+[19:46] ​​​ ​I'mma be honest, guys,​ ​​
+[19:46] ​​​ ​I'mma be honest, guys,​ ​​
+[19:46] ​​​ ​I haven't raced in Grand Theft Auto ​ ​​
+​​ ​in a VERY long time.​ ​​
+[19:46] ​​​ ​I haven't raced in Grand Theft Auto ​ ​​
+​​ ​in a VERY long time.​ ​​
+[19:50] ​​​ ​Let's see if I can do it!​ ​​
+[19:50] ​​​ ​Let's see if I can do it!​ ​​
+[19:54] ​​​ ​All RIGHT!​ ​​
+[19:54] ​​​ ​All RIGHT!​ ​​
+[19:57] ​​​ ​whoOAA!​ ​​
+[19:57] ​​​ ​whoOAA!​ ​​
+[19:58] ​​​ ​NO! Nooo, no, no, no!​ ​​
+[19:58] ​​​ ​NO! Nooo, no, no, no!​ ​​
+[19:59] ​​​ ​That's not good at all. That's not good. ​ ​​
+​​ ​That's not good. That's not good.​ ​​
+[19:59] ​​​ ​That's not good at all. That's not good. ​ ​​
+​​ ​That's not good. That's not good.​ ​​
+[20:02] ​​​ ​Oh my God… Oh my God, ​ ​​
+​​ ​I'm driving TERRIBLE right now.​ ​​
+[20:02] ​​​ ​Oh my God… Oh my God, ​ ​​
+​​ ​I'm driving TERRIBLE right now.​ ​​
+[20:04] ​​​ ​This is SOO important. ​ ​​
+​​ ​I have to--​ ​​
+[20:04] ​​​ ​This is SOO important. ​ ​​
+​​ ​I have to--​ ​​
+[20:06] ​​​ ​Oh my gosh, get it together, ​ ​​
+​​ ​Darius, get it together!​ ​​
+[20:06] ​​​ ​Oh my gosh, get it together, ​ ​​
+​​ ​Darius, get it together!​ ​​
+[20:09] ​​​ ​Oh my God, dude, ​ ​​
+​​ ​this car SUCKS.​ ​​
+[20:09] ​​​ ​Oh my God, dude, ​ ​​
+​​ ​this car SUCKS.​ ​​
+[20:11] ​​​ ​Ohhh MY God,​ ​​
+[20:11] ​​​ ​Ohhh MY God,​ ​​
+[20:12] ​​​ ​I am driving like my mom's money ​ ​​
+​​ ​is not on the line right now.​ ​​
+[20:12] ​​​ ​I am driving like my mom's money ​ ​​
+​​ ​is not on the line right now.​ ​​
+[20:16] ​​​ ​This is soooo BAD.​ ​​
+[20:16] ​​​ ​This is soooo BAD.​ ​​
+[20:18] ​​​ ​Oh my God, ​ ​​
+​​ ​I just wasted so much money.​ ​​
+[20:18] ​​​ ​Oh my God, ​ ​​
+​​ ​I just wasted so much money.​ ​​
+[20:21] ​​​ ​Come on, come onnn!​ ​​
+[20:21] ​​​ ​Come on, come onnn!​ ​​
+[20:22] ​​​ ​I didn't come in last!​ ​​
+[20:22] ​​​ ​I didn't come in last!​ ​​
+[20:30] ​​​ ​Well, ummm…​ ​​
+[20:30] ​​​ ​Well, ummm…​ ​​
+[20:33] ​​​ ​I just lost money.​ ​​
+[20:33] ​​​ ​I just lost money.​ ​​
+[20:35] ​​​ ​That-- That's not good.​ ​​
+[20:35] ​​​ ​That-- That's not good.​ ​​
+[20:36] ​​​ ​I think I gotta… try again??​ ​​
+[20:36] ​​​ ​I think I gotta… try again??​ ​​
+[20:39] ​​​ ​Sadly, trying again was the WORST ​ ​​
+​​ ​thing Darius could have done,​ ​​
+[20:39] ​​​ ​Sadly, trying again was the WORST ​ ​​
+​​ ​thing Darius could have done,​ ​​
+[20:43] ​​​ ​because he spent the next few hours ​ ​​
+​​ ​losing race after race,​ ​​
+[20:43] ​​​ ​because he spent the next few hours ​ ​​
+​​ ​losing race after race,​ ​​
+[20:46] ​​​ ​wasting more of his mom's money.​ ​​
+[20:46] ​​​ ​wasting more of his mom's money.​ ​​
+[20:49] ​​​ ​All right, let's go, let's go, let's GO!​ ​​
+[20:49] ​​​ ​All right, let's go, let's go, let's GO!​ ​​
+[20:50] ​​​ ​I can't even SEE!!​ ​​
+[20:50] ​​​ ​I can't even SEE!!​ ​​
+[20:53] ​​​ ​Ohh my GOSH!​ ​​
+[20:53] ​​​ ​Ohh my GOSH!​ ​​
+[20:54] ​​​ ​Nooo WAY, dude.​ ​​
+[20:54] ​​​ ​Nooo WAY, dude.​ ​​
+[20:56] ​​​ ​No, he's run me into the WALL!​ ​​
+[20:56] ​​​ ​No, he's run me into the WALL!​ ​​
+[20:58] ​​​ ​Are you KIDDING me?! NOOO!​ ​​
+[20:58] ​​​ ​Are you KIDDING me?! NOOO!​ ​​
+[20:59] ​​​ ​We gotta make a comeback. ​ ​​
+​​ ​We GOTTA make a comeback.​ ​​
+[20:59] ​​​ ​We gotta make a comeback. ​ ​​
+​​ ​We GOTTA make a comeback.​ ​​
+[21:01] ​​​ ​NoOOOoO!​ ​​
+[21:01] ​​​ ​NoOOOoO!​ ​​
+[21:02] ​​​ ​ngGHH!​ ​​
+[21:02] ​​​ ​ngGHH!​ ​​
+[21:03] ​​​ ​Come ON, come on, come onnn!​ ​​
+[21:03] ​​​ ​Come ON, come on, come onnn!​ ​​
+[21:04] ​​​ ​Ahh, I didn't even get ​ ​​
+​​ ​third place, man.​ ​​
+[21:04] ​​​ ​Ahh, I didn't even get ​ ​​
+​​ ​third place, man.​ ​​
+[21:07] ​​​ ​Get out my way!! Get out-- ​ ​​
+​​ ​Oh my God, you're GE--​ ​​
+[21:07] ​​​ ​Get out my way!! Get out-- ​ ​​
+​​ ​Oh my God, you're GE--​ ​​
+[21:09] ​​​ ​You HAVE to be joking.​ ​​
+[21:09] ​​​ ​You HAVE to be joking.​ ​​
+[21:11] ​​​ ​I wanna throw the controller.​ ​​
+[21:11] ​​​ ​I wanna throw the controller.​ ​​
+[21:12] ​​​ ​ahh heh HAHA!​ ​​
+[21:12] ​​​ ​ahh heh HAHA!​ ​​
+[21:14] ​​​ ​Come onnn, DUDE.​ ​​
+[21:14] ​​​ ​Come onnn, DUDE.​ ​​
+[21:16] ​​​ ​Dude! Fu--​ ​​
+[21:16] ​​​ ​Dude! Fu--​ ​​
+[21:18] ​​​ ​I wanna curse so bad, hehh!​ ​​
+[21:18] ​​​ ​I wanna curse so bad, hehh!​ ​​
+[21:25] ​​​ ​I am NOT doing any more dirt races.​ ​​
+[21:25] ​​​ ​I am NOT doing any more dirt races.​ ​​
+[21:28] ​​​ ​I'm leaving this place completely.​ ​​
+[21:28] ​​​ ​I'm leaving this place completely.​ ​​
+[21:30] ​​​ ​I'm frustrated…​ ​​
+[21:30] ​​​ ​I'm frustrated…​ ​​
+[21:31] ​​​ ​I came mud racing, and I lost $2,000.​ ​​
+[21:31] ​​​ ​I came mud racing, and I lost $2,000.​ ​​
+[21:34] ​​​ ​Get me the HECK outta here.​ ​​
+[21:34] ​​​ ​Get me the HECK outta here.​ ​​
+[21:35] ​​​ ​I don't need to be here.​ ​​
+[21:35] ​​​ ​I don't need to be here.​ ​​
+[21:37] ​​​ ​I hate the country anyways.​ ​​
+[21:37] ​​​ ​I hate the country anyways.​ ​​
+[21:38] ​​​ ​I'm not gonna lie, guys, ​ ​​
+​​ ​I'm feeling pretty frustrated.​ ​​
+[21:38] ​​​ ​I'm not gonna lie, guys, ​ ​​
+​​ ​I'm feeling pretty frustrated.​ ​​
+[21:40] ​​​ ​I'm pretty defeated.​ ​​
+[21:40] ​​​ ​I'm pretty defeated.​ ​​
+[21:41] ​​​ ​Racing was only making ​ ​​
+​​ ​Darius LOSE money,​ ​​
+[21:41] ​​​ ​Racing was only making ​ ​​
+​​ ​Darius LOSE money,​ ​​
+[21:44] ​​​ ​so he picked a different challenge ​ ​​
+​​ ​that he was a little more familiar with.​ ​​
+[21:44] ​​​ ​so he picked a different challenge ​ ​​
+​​ ​that he was a little more familiar with.​ ​​
+[21:48] ​​​ ​There's, uhh-- ​ ​​
+​​ ​There's a drone race.​ ​​
+[21:48] ​​​ ​There's, uhh-- ​ ​​
+​​ ​There's a drone race.​ ​​
+[21:50] ​​​ ​You can compete in drone time trials.​ ​​
+[21:50] ​​​ ​You can compete in drone time trials.​ ​​
+[21:52] ​​​ ​Just so you guys know, I used to fly ​ ​​
+​​ ​drones as, uhh, a cinematographer,​ ​​
+[21:52] ​​​ ​Just so you guys know, I used to fly ​ ​​
+​​ ​drones as, uhh, a cinematographer,​ ​​
+[21:55] ​​​ ​so this might give me a little bit ​ ​​
+​​ ​of an edge.​ ​​
+[21:55] ​​​ ​so this might give me a little bit ​ ​​
+​​ ​of an edge.​ ​​
+[21:57] ​​​ ​But once again,​ ​​
+[21:57] ​​​ ​But once again,​ ​​
+[21:59] ​​​ ​things turned out to be a LOT harder ​ ​​
+​​ ​than Darius expected.​ ​​
+[21:59] ​​​ ​things turned out to be a LOT harder ​ ​​
+​​ ​than Darius expected.​ ​​
+[22:03] ​​​ ​NOOOoO!​ ​​
+[22:03] ​​​ ​NOOOoO!​ ​​
+[22:05] ​​​ ​Oh my gosh, NOOO!​ ​​
+[22:05] ​​​ ​Oh my gosh, NOOO!​ ​​
+[22:06] ​​​ ​Nooo, you KIDDING ME?!​ ​​
+[22:06] ​​​ ​Nooo, you KIDDING ME?!​ ​​
+[22:07] ​​​ ​You kidding me?! ​ ​​
+​​ ​Are you kidding me??​ ​​
+[22:07] ​​​ ​You kidding me?! ​ ​​
+​​ ​Are you kidding me??​ ​​
+[22:09] ​​​ ​heh heee hAHAHA!​ ​​
+[22:09] ​​​ ​heh heee hAHAHA!​ ​​
+[22:10] ​​​ ​I'm soo frustrated.​ ​​
+[22:10] ​​​ ​I'm soo frustrated.​ ​​
+[22:11] ​​​ ​I don't wanna give up, ​ ​​
+​​ ​but it's like…​ ​​
+[22:11] ​​​ ​I don't wanna give up, ​ ​​
+​​ ​but it's like…​ ​​
+[22:13] ​​​ ​I feel like I'm just wasting time.​ ​​
+[22:13] ​​​ ​I feel like I'm just wasting time.​ ​​
+[22:15] ​​​ ​I knew that was gonna freaking happen, ​ ​​
+​​ ​my thumb slipping on this controller.​ ​​
+[22:15] ​​​ ​I knew that was gonna freaking happen, ​ ​​
+​​ ​my thumb slipping on this controller.​ ​​
+[22:21] ​​​ ​nrGHHH!​ ​​
+[22:21] ​​​ ​nrGHHH!​ ​​
+[22:26] ​​​ ​*siiiigh*​ ​​
+[22:26] ​​​ ​*siiiigh*​ ​​
+[22:30] ​​​ ​I missed it by...​ ​​
+[22:30] ​​​ ​I missed it by...​ ​​
+[22:31] ​​​ ​I missed it by two… ​ ​​
+​​ ​two seconds.​ ​​
+[22:31] ​​​ ​I missed it by two… ​ ​​
+​​ ​two seconds.​ ​​
+[22:49] ​​​ ​I just crashed the drone ​ ​​
+​​ ​in the water.​ ​​
+[22:49] ​​​ ​I just crashed the drone ​ ​​
+​​ ​in the water.​ ​​
+[22:50] ​​​ ​Yeah… I'm leaving.​ ​​
+[22:50] ​​​ ​Yeah… I'm leaving.​ ​​
+[22:52] ​​​ ​We're going to race.​ ​​
+[22:52] ​​​ ​We're going to race.​ ​​
+[22:53] ​​​ ​We-- We're-- We're not gonna waste ​ ​​
+​​ ​any more time here.​ ​​
+[22:53] ​​​ ​We-- We're-- We're not gonna waste ​ ​​
+​​ ​any more time here.​ ​​
+[22:55] ​​​ ​I didn't even… I lost-- ​ ​​
+​​ ​I still LOST money in this!​ ​​
+[22:55] ​​​ ​I didn't even… I lost-- ​ ​​
+​​ ​I still LOST money in this!​ ​​
+[22:57] ​​​ ​All right, I'm gonna now go try and race.​ ​​
+[22:57] ​​​ ​All right, I'm gonna now go try and race.​ ​​
+[23:00] ​​​ ​With time running out fast,​ ​​
+[23:00] ​​​ ​With time running out fast,​ ​​
+[23:02] ​​​ ​Darius tried the one race left on ​ ​​
+​​ ​the map that looked legal.​ ​​
+[23:02] ​​​ ​Darius tried the one race left on ​ ​​
+​​ ​the map that looked legal.​ ​​
+[23:06] ​​​ ​I'm very interested to see ​ ​​
+​​ ​how much this race​ ​​
+[23:06] ​​​ ​I'm very interested to see ​ ​​
+​​ ​how much this race​ ​​
+[23:08] ​​​ ​could potentially make me, because ​ ​​
+​​ ​the other one I could've made​ ​​
+[23:08] ​​​ ​could potentially make me, because ​ ​​
+​​ ​the other one I could've made​ ​​
+[23:10] ​​​ ​a LOT of money. ​ ​​
+​​ ​Almost, like, $6,000.​ ​​
+[23:10] ​​​ ​a LOT of money. ​ ​​
+​​ ​Almost, like, $6,000.​ ​​
+[23:13] ​​​ ​But man, that is just TOUGH!​ ​​
+[23:13] ​​​ ​But man, that is just TOUGH!​ ​​
+[23:15] ​​​ ​Okay, let me tell ya how this works.​ ​​
+[23:15] ​​​ ​Okay, let me tell ya how this works.​ ​​
+[23:16] ​​​ ​After each lap, ​ ​​
+​​ ​the ones at the back​ ​​
+[23:16] ​​​ ​After each lap, ​ ​​
+​​ ​the ones at the back​ ​​
+[23:18] ​​​ ​get eliminated until ​ ​​
+​​ ​there’s only one of you left.​ ​​
+[23:18] ​​​ ​get eliminated until ​ ​​
+​​ ​there’s only one of you left.​ ​​
+[23:21] ​​​ ​Oh, it's an elimination round? ​ ​​
+​​ ​Okaaay!​ ​​
+[23:21] ​​​ ​Oh, it's an elimination round? ​ ​​
+​​ ​Okaaay!​ ​​
+[23:25] ​​​ ​I'm just gonna go all out.​ ​​
+[23:25] ​​​ ​I'm just gonna go all out.​ ​​
+[23:26] ​​​ ​I'm gonna do the most expensive ​ ​​
+​​ ​one this time.​ ​​
+[23:26] ​​​ ​I'm gonna do the most expensive ​ ​​
+​​ ​one this time.​ ​​
+[23:28] ​​​ ​I'm NOT trying to be cheappp!​ ​​
+[23:28] ​​​ ​I'm NOT trying to be cheappp!​ ​​
+[23:30] ​​​ ​I need the best edge possible.​ ​​
+[23:30] ​​​ ​I need the best edge possible.​ ​​
+[23:32] ​​​ ​Every lap, someone gets eliminated,​ ​​
+[23:32] ​​​ ​Every lap, someone gets eliminated,​ ​​
+[23:34] ​​​ ​so… you gotta go all out ​ ​​
+​​ ​every race.​ ​​
+[23:34] ​​​ ​so… you gotta go all out ​ ​​
+​​ ​every race.​ ​​
+[23:39] ​​​ ​Come on, come on, ​ ​​
+​​ ​come on, come on…​ ​​
+[23:39] ​​​ ​Come on, come on, ​ ​​
+​​ ​come on, come on…​ ​​
+[23:42] ​​​ ​Get on the outside. ​ ​​
+​​ ​I don't wanna get HIT!​ ​​
+[23:42] ​​​ ​Get on the outside. ​ ​​
+​​ ​I don't wanna get HIT!​ ​​
+[23:45] ​​​ ​Okayy, all right, we're doing decent!! ​ ​​
+​​ ​We're doing decent.​ ​​
+[23:45] ​​​ ​Okayy, all right, we're doing decent!! ​ ​​
+​​ ​We're doing decent.​ ​​
+[23:48] ​​​ ​It's not about how you START, ​ ​​
+​​ ​it's about how you FINISH in this game.​ ​​
+[23:48] ​​​ ​It's not about how you START, ​ ​​
+​​ ​it's about how you FINISH in this game.​ ​​
+[23:50] ​​​ ​But even with a new racetrack ​ ​​
+​​ ​and the best vehicle,​ ​​
+[23:50] ​​​ ​But even with a new racetrack ​ ​​
+​​ ​and the best vehicle,​ ​​
+[23:53] ​​​ ​the luck remained the same.​ ​​
+[23:53] ​​​ ​the luck remained the same.​ ​​
+[23:57] ​​​ ​That's sooo-- ​ ​​
+​​ ​It's TOUGH, dude.​ ​​
+[23:57] ​​​ ​That's sooo-- ​ ​​
+​​ ​It's TOUGH, dude.​ ​​
+[23:59] ​​​ ​All right, WHATEVER!​ ​​
+[23:59] ​​​ ​All right, WHATEVER!​ ​​
+[24:00] ​​​ ​We're gonna-- ​ ​​
+​​ ​We're gonna try it again.​ ​​
+[24:00] ​​​ ​We're gonna-- ​ ​​
+​​ ​We're gonna try it again.​ ​​
+[24:01] ​​​ ​$300 to retry, man?​ ​​
+[24:01] ​​​ ​$300 to retry, man?​ ​​
+[24:07] ​​​ ​Come on, come on.​ ​​
+[24:07] ​​​ ​Come on, come on.​ ​​
+[24:07] ​​​ ​I'm-- Okaaay! ​ ​​
+​​ ​I'm doing much better at this.​ ​​
+[24:07] ​​​ ​I'm-- Okaaay! ​ ​​
+​​ ​I'm doing much better at this.​ ​​
+[24:09] ​​​ ​MUCH better at this!​ ​​
+[24:09] ​​​ ​MUCH better at this!​ ​​
+[24:11] ​​​ ​At least-- At least I got top three. ​ ​​
+​​ ​At least I got top three.​ ​​
+[24:11] ​​​ ​At least-- At least I got top three. ​ ​​
+​​ ​At least I got top three.​ ​​
+[24:16] ​​​ ​Okay, $750!​ ​​
+[24:16] ​​​ ​Okay, $750!​ ​​
+[24:18] ​​​ ​All right, all right, ​ ​​
+​​ ​we're gonna do this again.​ ​​
+[24:18] ​​​ ​All right, all right, ​ ​​
+​​ ​we're gonna do this again.​ ​​
+[24:19] ​​​ ​We're gonna do this again.​ ​​
+[24:19] ​​​ ​We're gonna do this again.​ ​​
+[24:20] ​​​ ​And with each race, ​ ​​
+​​ ​Darius started to do even better.​ ​​
+[24:20] ​​​ ​And with each race, ​ ​​
+​​ ​Darius started to do even better.​ ​​
+[24:23] ​​​ ​Come on, come on, come on, come on!​ ​​
+[24:23] ​​​ ​Come on, come on, come on, come on!​ ​​
+[24:24] ​​​ ​Oh my goshh!​ ​​
+[24:24] ​​​ ​Oh my goshh!​ ​​
+[24:26] ​​​ ​uGHHhH!​ ​​
+[24:26] ​​​ ​uGHHhH!​ ​​
+[24:26] ​​​ ​Just BARELY got second.​ ​​
+[24:26] ​​​ ​Just BARELY got second.​ ​​
+[24:27] ​​​ ​Aghh…​ ​​
+[24:27] ​​​ ​Aghh…​ ​​
+[24:28] ​​​ ​Okay, how much did I get?​ ​​
+[24:28] ​​​ ​Okay, how much did I get?​ ​​
+[24:29] ​​​ ​1,500!!​ ​​
+[24:29] ​​​ ​1,500!!​ ​​
+[24:30] ​​​ ​OKAAAY!​ ​​
+[24:30] ​​​ ​OKAAAY!​ ​​
+[24:30] ​​​ ​Okaaay, okay, okay, ​ ​​
+​​ ​okay, okay…​ ​​
+[24:30] ​​​ ​Okaaay, okay, okay, ​ ​​
+​​ ​okay, okay…​ ​​
+[24:32] ​​​ ​We're doing it again. ​ ​​
+​​ ​We're doing it again!​ ​​
+[24:32] ​​​ ​We're doing it again. ​ ​​
+​​ ​We're doing it again!​ ​​
+[24:33] ​​​ ​That was worth it. ​ ​​
+​​ ​That was worth it!​ ​​
+[24:33] ​​​ ​That was worth it. ​ ​​
+​​ ​That was worth it!​ ​​
+[24:35] ​​​ ​And eventually, even started to win.​ ​​
+[24:35] ​​​ ​And eventually, even started to win.​ ​​
+[24:37] ​​​ ​Oh my God--​ ​​
+[24:37] ​​​ ​Oh my God--​ ​​
+[24:38] ​​​ ​Oh my God, I got FIRST!!​ ​​
+[24:38] ​​​ ​Oh my God, I got FIRST!!​ ​​
+[24:40] ​​​ ​Let's GOOOO! ​ ​​
+​​ ​Oh my gosh!​ ​​
+[24:40] ​​​ ​Let's GOOOO! ​ ​​
+​​ ​Oh my gosh!​ ​​
+[24:42] ​​​ ​$3,000!!​ ​​
+[24:42] ​​​ ​$3,000!!​ ​​
+[24:44] ​​​ ​We finally hit $16,000.​ ​​
+[24:44] ​​​ ​We finally hit $16,000.​ ​​
+[24:45] ​​​ ​Oh my God, we're hour 53.​ ​​
+[24:45] ​​​ ​Oh my God, we're hour 53.​ ​​
+[24:47] ​​​ ​And we're gonna try this next race.​ ​​
+[24:47] ​​​ ​And we're gonna try this next race.​ ​​
+[24:49] ​​​ ​I mean, right now, this officially is ​ ​​
+​​ ​the best way I've earned money yet.​ ​​
+[24:49] ​​​ ​I mean, right now, this officially is ​ ​​
+​​ ​the best way I've earned money yet.​ ​​
+[24:52] ​​​ ​When you win your first race,​ ​​
+[24:52] ​​​ ​When you win your first race,​ ​​
+[24:53] ​​​ ​you then get put into a second one​ ​​
+[24:53] ​​​ ​you then get put into a second one​ ​​
+[24:55] ​​​ ​that is a LOT harder called the Figure-8.​ ​​
+[24:55] ​​​ ​that is a LOT harder called the Figure-8.​ ​​
+[24:57] ​​​ ​I'm gonna keep it up. This-- ​ ​​
+​​ ​This track is way better.​ ​​
+[24:57] ​​​ ​I'm gonna keep it up. This-- ​ ​​
+​​ ​This track is way better.​ ​​
+[25:00] ​​​ ​And as well as my vehicle is ​ ​​
+​​ ​waaay more efficient​ ​​
+[25:00] ​​​ ​And as well as my vehicle is ​ ​​
+​​ ​waaay more efficient​ ​​
+[25:03] ​​​ ​than what I used in the other games.​ ​​
+[25:03] ​​​ ​than what I used in the other games.​ ​​
+[25:05] ​​​ ​ooOOH!​ ​​
+[25:05] ​​​ ​ooOOH!​ ​​
+[25:05] ​​​ ​Oooh, that guy just got hit off.​ ​​
+[25:05] ​​​ ​Oooh, that guy just got hit off.​ ​​
+[25:07] ​​​ ​Well, that's not good.​ ​​
+[25:07] ​​​ ​Well, that's not good.​ ​​
+[25:09] ​​​ ​That-- That's a brutal start.​ ​​
+[25:09] ​​​ ​That-- That's a brutal start.​ ​​
+[25:10] ​​​ ​As soon as they implement ​ ​​
+​​ ​mud into the track,​ ​​
+[25:10] ​​​ ​As soon as they implement ​ ​​
+​​ ​mud into the track,​ ​​
+[25:12] ​​​ ​it just gets SO much harder.​ ​​
+[25:12] ​​​ ​it just gets SO much harder.​ ​​
+[25:14] ​​​ ​Okayy, all right. We're doing decent. ​ ​​
+​​ ​We're doing decent.​ ​​
+[25:14] ​​​ ​Okayy, all right. We're doing decent. ​ ​​
+​​ ​We're doing decent.​ ​​
+[25:17] ​​​ ​Not gonna…​ ​​
+[25:17] ​​​ ​Not gonna…​ ​​
+[25:18] ​​​ ​not gonna say we got it,​ ​​
+[25:18] ​​​ ​not gonna say we got it,​ ​​
+[25:19] ​​​ ​'cuz we're not even close ​ ​​
+​​ ​to being finished.​ ​​
+[25:19] ​​​ ​'cuz we're not even close ​ ​​
+​​ ​to being finished.​ ​​
+[25:24] ​​​ ​Oh my GOD-- ​ ​​
+​​ ​You KIDDING me, DUDE?!​ ​​
+[25:24] ​​​ ​Oh my GOD-- ​ ​​
+​​ ​You KIDDING me, DUDE?!​ ​​
+[25:26] ​​​ ​Are you seriousss?​ ​​
+[25:26] ​​​ ​Are you seriousss?​ ​​
+[25:27] ​​​ ​There's NO wayyy!​ ​​
+[25:27] ​​​ ​There's NO wayyy!​ ​​
+[25:29] ​​​ ​Why the heck is there an intersection ​ ​​
+​​ ​at a RACETRACK?!​ ​​
+[25:29] ​​​ ​Why the heck is there an intersection ​ ​​
+​​ ​at a RACETRACK?!​ ​​
+[25:32] ​​​ ​You have to look at the mini map,​ ​​
+[25:32] ​​​ ​You have to look at the mini map,​ ​​
+[25:33] ​​​ ​so you can see the-- ​ ​​
+​​ ​where everyone else is on the map.​ ​​
+[25:33] ​​​ ​so you can see the-- ​ ​​
+​​ ​where everyone else is on the map.​ ​​
+[25:36] ​​​ ​Gotta be careful.​ ​​
+[25:36] ​​​ ​Gotta be careful.​ ​​
+[25:36] ​​​ ​Ohh, someone's coming, ​ ​​
+​​ ​someone's coming!​ ​​
+[25:36] ​​​ ​Ohh, someone's coming, ​ ​​
+​​ ​someone's coming!​ ​​
+[25:38] ​​​ ​I knew that was--​ ​​
+[25:38] ​​​ ​I knew that was--​ ​​
+[25:41] ​​​ ​And just as things were looking up,​ ​​
+[25:41] ​​​ ​And just as things were looking up,​ ​​
+[25:43] ​​​ ​the Figure-8 track proved to be just ​ ​​
+​​ ​as difficult as the earlier were.​ ​​
+[25:43] ​​​ ​the Figure-8 track proved to be just ​ ​​
+​​ ​as difficult as the earlier were.​ ​​
+[25:49] ​​​ ​This is so frustratinggg!​ ​​
+[25:49] ​​​ ​This is so frustratinggg!​ ​​
+[25:51] ​​​ ​Like, you can do everything right, ​ ​​
+​​ ​and then just…​ ​​
+[25:51] ​​​ ​Like, you can do everything right, ​ ​​
+​​ ​and then just…​ ​​
+[25:54] ​​​ ​and then the extra characters will ​ ​​
+​​ ​just screw you over.​ ​​
+[25:54] ​​​ ​and then the extra characters will ​ ​​
+​​ ​just screw you over.​ ​​
+[26:36] ​​​ ​*sighhh*​ ​​
+[26:36] ​​​ ​*sighhh*​ ​​
+[26:44] ​​​ ​This is where most people would give up.​ ​​
+[26:44] ​​​ ​This is where most people would give up.​ ​​
+[26:47] ​​​ ​I'm about to be right back ​ ​​
+​​ ​where I started.​ ​​
+[26:47] ​​​ ​I'm about to be right back ​ ​​
+​​ ​where I started.​ ​​
+[26:50] ​​​ ​But Darius is not most people.​ ​​
+[26:50] ​​​ ​But Darius is not most people.​ ​​
+[26:54] ​​​ ​And mom, if you're watching this,​ ​​
+[26:54] ​​​ ​And mom, if you're watching this,​ ​​
+[26:55] ​​​ ​just know that you raised a son​ ​​
+[26:55] ​​​ ​just know that you raised a son​ ​​
+[26:58] ​​​ ​that's always gonna keep going, ​ ​​
+​​ ​never gonna give up.​ ​​
+[26:58] ​​​ ​that's always gonna keep going, ​ ​​
+​​ ​never gonna give up.​ ​​
+[27:01] ​​​ ​I just remember you always telling me ​ ​​
+​​ ​that when I was growing up.​ ​​
+[27:01] ​​​ ​I just remember you always telling me ​ ​​
+​​ ​that when I was growing up.​ ​​
+[27:04] ​​​ ​That I NEVER should quit ​ ​​
+​​ ​at anything I try.​ ​​
+[27:04] ​​​ ​That I NEVER should quit ​ ​​
+​​ ​at anything I try.​ ​​
+[27:07] ​​​ ​And let's just say...​ ​​
+[27:07] ​​​ ​And let's just say...​ ​​
+[27:09] ​​​ ​It might've paid off. ​ ​​
+​​ ​Let's just see!​ ​​
+[27:09] ​​​ ​It might've paid off. ​ ​​
+​​ ​Let's just see!​ ​​
+[27:15] ​​​ ​Yeah, I-- I just… ​ ​​
+​​ ​I-- I mean…​ ​​
+[27:15] ​​​ ​Yeah, I-- I just… ​ ​​
+​​ ​I-- I mean…​ ​​
+[27:17] ​​​ ​Wha-- I-- I guess ​ ​​
+​​ ​I just keep going, like…​ ​​
+[27:17] ​​​ ​Wha-- I-- I guess ​ ​​
+​​ ​I just keep going, like…​ ​​
+[27:20] ​​​ ​There's no other, really other…​ ​​
+[27:20] ​​​ ​There's no other, really other…​ ​​
+[27:22] ​​​ ​There's nothing else ​ ​​
+​​ ​that I can think of.​ ​​
+[27:22] ​​​ ​There's nothing else ​ ​​
+​​ ​that I can think of.​ ​​
+[27:28] ​​​ ​Guess I just try again, I guess.​ ​​
+[27:28] ​​​ ​Guess I just try again, I guess.​ ​​
+[27:31] ​​​ ​Come on, man. ​ ​​
+​​ ​We GOTTA do this.​ ​​
+[27:31] ​​​ ​Come on, man. ​ ​​
+​​ ​We GOTTA do this.​ ​​
+[27:32] ​​​ ​This is my opportunity ​ ​​
+​​ ​to change my mom's life,​ ​​
+[27:32] ​​​ ​This is my opportunity ​ ​​
+​​ ​to change my mom's life,​ ​​
+[27:34] ​​​ ​and I'm not gonna give up.​ ​​
+[27:34] ​​​ ​and I'm not gonna give up.​ ​​
+[27:36] ​​​ ​So currently, my mom has a full-time job ​ ​​
+​​ ​where she has to work​ ​​
+[27:36] ​​​ ​So currently, my mom has a full-time job ​ ​​
+​​ ​where she has to work​ ​​
+[27:39] ​​​ ​craaazy long hours ​ ​​
+​​ ​majority of the week,​ ​​
+[27:39] ​​​ ​craaazy long hours ​ ​​
+​​ ​majority of the week,​ ​​
+[27:42] ​​​ ​and being able to win ​ ​​
+​​ ​this money for her would​ ​​
+[27:42] ​​​ ​and being able to win ​ ​​
+​​ ​this money for her would​ ​​
+[27:44] ​​​ ​give her the opportunity to ​ ​​
+​​ ​essentially fully stop doing that​ ​​
+[27:44] ​​​ ​give her the opportunity to ​ ​​
+​​ ​essentially fully stop doing that​ ​​
+[27:48] ​​​ ​and focus all in on the cake business,​ ​​
+[27:48] ​​​ ​and focus all in on the cake business,​ ​​
+[27:50] ​​​ ​which would just be ​ ​​
+​​ ​such a huge difference to her.​ ​​
+[27:50] ​​​ ​which would just be ​ ​​
+​​ ​such a huge difference to her.​ ​​
+[27:56] ​​​ ​All right.​ ​​
+[27:56] ​​​ ​All right.​ ​​
+[27:59] ​​​ ​Man, I freaking SUCK at this game.​ ​​
+[27:59] ​​​ ​Man, I freaking SUCK at this game.​ ​​
+[28:04] ​​​ ​WHAT the--?! ​ ​​
+​​ ​What just happened??​ ​​
+[28:04] ​​​ ​WHAT the--?! ​ ​​
+​​ ​What just happened??​ ​​
+[28:11] ​​​ ​COME ON!! Come on, come on. ​ ​​
+​​ ​We got this.​ ​​
+[28:11] ​​​ ​COME ON!! Come on, come on. ​ ​​
+​​ ​We got this.​ ​​
+[28:16] ​​​ ​No, no, no, no, no, no.​ ​​
+[28:16] ​​​ ​No, no, no, no, no, no.​ ​​
+[28:17] ​​​ ​Woo!​ ​​
+[28:17] ​​​ ​Woo!​ ​​
+[28:18] ​​​ ​I just barely avoided that. ​ ​​
+​​ ​Ohh my gosh!​ ​​
+[28:18] ​​​ ​I just barely avoided that. ​ ​​
+​​ ​Ohh my gosh!​ ​​
+[28:22] ​​​ ​Eughh, am I gonna--​ ​​
+[28:22] ​​​ ​Eughh, am I gonna--​ ​​
+[28:23] ​​​ ​OohH! I just barely missed him!! ​ ​​
+​​ ​Oh my gosh.​ ​​
+[28:23] ​​​ ​OohH! I just barely missed him!! ​ ​​
+​​ ​Oh my gosh.​ ​​
+[28:28] ​​​ ​No one's on the track, okay.​ ​​
+[28:28] ​​​ ​No one's on the track, okay.​ ​​
+[28:30] ​​​ ​No one's in the intersection.​ ​​
+[28:30] ​​​ ​No one's in the intersection.​ ​​
+[28:33] ​​​ ​We just gotta keep this up, ​ ​​
+​​ ​we just gotta keep this up!!​ ​​
+[28:33] ​​​ ​We just gotta keep this up, ​ ​​
+​​ ​we just gotta keep this up!!​ ​​
+[28:34] ​​​ ​We CANNOT get relaxed.​ ​​
+[28:34] ​​​ ​We CANNOT get relaxed.​ ​​
+[28:36] ​​​ ​We do not have this in the bag, ​ ​​
+​​ ​not even closeee!​ ​​
+[28:36] ​​​ ​We do not have this in the bag, ​ ​​
+​​ ​not even closeee!​ ​​
+[28:39] ​​​ ​All right, final lap. Come on… ​ ​​
+​​ ​Come on, we can do this.​ ​​
+[28:39] ​​​ ​All right, final lap. Come on… ​ ​​
+​​ ​Come on, we can do this.​ ​​
+[28:45] ​​​ ​You-- NOOO, no, nono!​ ​​
+[28:45] ​​​ ​You-- NOOO, no, nono!​ ​​
+[28:50] ​​​ ​I can, I can-- Can I?​ ​​
+[28:50] ​​​ ​I can, I can-- Can I?​ ​​
+[28:51] ​​​ ​I can do it.​ ​​
+[28:51] ​​​ ​I can do it.​ ​​
+[29:02] ​​​ ​I knew he was gonna come ​ ​​
+​​ ​outta nowhere.​ ​​
+[29:02] ​​​ ​I knew he was gonna come ​ ​​
+​​ ​outta nowhere.​ ​​
+[29:03] ​​​ ​All right, $1,900.​ ​​
+[29:03] ​​​ ​All right, $1,900.​ ​​
+[29:05] ​​​ ​*sigh*​ ​​
+[29:05] ​​​ ​*sigh*​ ​​
+[29:06] ​​​ ​That-- That at least paid back ​ ​​
+​​ ​all the mess-ups.​ ​​
+[29:06] ​​​ ​That-- That at least paid back ​ ​​
+​​ ​all the mess-ups.​ ​​
+[29:08] ​​​ ​You know, just all these little things ​ ​​
+​​ ​that I had to figure out,​ ​​
+[29:08] ​​​ ​You know, just all these little things ​ ​​
+​​ ​that I had to figure out,​ ​​
+[29:11] ​​​ ​now I finally feel like there's hope​ ​​
+[29:11] ​​​ ​now I finally feel like there's hope​ ​​
+[29:14] ​​​ ​that I can win my mom some money ​ ​​
+​​ ​for her business.​ ​​
+[29:14] ​​​ ​that I can win my mom some money ​ ​​
+​​ ​for her business.​ ​​
+[29:19] ​​​ ​Come on, come on, pleaseee!​ ​​
+[29:19] ​​​ ​Come on, come on, pleaseee!​ ​​
+[29:21] ​​​ ​No, no last-minute things.​ ​​
+[29:21] ​​​ ​No, no last-minute things.​ ​​
+[29:23] ​​​ ​No last-minute things-- ​ ​​
+​​ ​Let's GOOO!​ ​​
+[29:23] ​​​ ​No last-minute things-- ​ ​​
+​​ ​Let's GOOO!​ ​​
+[29:26] ​​​ ​YESSS! $3,800!!​ ​​
+[29:26] ​​​ ​YESSS! $3,800!!​ ​​
+[29:28] ​​​ ​Ohhh, GOD. ​ ​​
+​​ ​Okay, we're at a new high.​ ​​
+[29:28] ​​​ ​Ohhh, GOD. ​ ​​
+​​ ​Okay, we're at a new high.​ ​​
+[29:30] ​​​ ​$17,000.​ ​​
+[29:30] ​​​ ​$17,000.​ ​​
+[29:31] ​​​ ​I'm officially at my highest payout ​ ​​
+​​ ​I've had so far.​ ​​
+[29:31] ​​​ ​I'm officially at my highest payout ​ ​​
+​​ ​I've had so far.​ ​​
+[29:34] ​​​ ​We might be onto something, ​ ​​
+​​ ​boys and girls!​ ​​
+[29:34] ​​​ ​We might be onto something, ​ ​​
+​​ ​boys and girls!​ ​​
+[29:35] ​​​ ​Now that he had beaten the second race, ​ ​​
+​​ ​Darius could attempt both again.​ ​​
+[29:35] ​​​ ​Now that he had beaten the second race, ​ ​​
+​​ ​Darius could attempt both again.​ ​​
+[29:39] ​​​ ​Man, I'm not gonna lie, my morale is ​ ​​
+​​ ​at a whole new high now,​ ​​
+[29:39] ​​​ ​Man, I'm not gonna lie, my morale is ​ ​​
+​​ ​at a whole new high now,​ ​​
+[29:42] ​​​ ​because I was VERY depressed ​ ​​
+​​ ​for a little bit.​ ​​
+[29:42] ​​​ ​because I was VERY depressed ​ ​​
+​​ ​for a little bit.​ ​​
+[29:45] ​​​ ​We're back in it and ​ ​​
+​​ ​we're back in it to WIN IT!​ ​​
+[29:45] ​​​ ​We're back in it and ​ ​​
+​​ ​we're back in it to WIN IT!​ ​​
+[29:47] ​​​ ​Come onnnn… YES!​ ​​
+[29:47] ​​​ ​Come onnnn… YES!​ ​​
+[29:50] ​​​ ​We got the STRAT! ​ ​​
+​​ ​We found the strat, finally!!​ ​​
+[29:50] ​​​ ​We got the STRAT! ​ ​​
+​​ ​We found the strat, finally!!​ ​​
+[29:52] ​​​ ​We're at $21,000 right now.​ ​​
+[29:52] ​​​ ​We're at $21,000 right now.​ ​​
+[29:54] ​​​ ​I just got $20,000, so…​ ​​
+[29:54] ​​​ ​I just got $20,000, so…​ ​​
+[29:57] ​​​ ​I think that means everyone that signs up ​ ​​
+​​ ​using my code "Darius" gets a dollar.​ ​​
+[29:57] ​​​ ​I think that means everyone that signs up ​ ​​
+​​ ​using my code "Darius" gets a dollar.​ ​​
+[30:02] ​​​ ​Sorry, bro!​ ​​
+[30:02] ​​​ ​Sorry, bro!​ ​​
+[30:03] ​​​ ​I got a race to win!​ ​​
+[30:03] ​​​ ​I got a race to win!​ ​​
+[30:05] ​​​ ​And my mom needs this money!!​ ​​
+[30:05] ​​​ ​And my mom needs this money!!​ ​​
+[30:07] ​​​ ​Yesss!​ ​​
+[30:07] ​​​ ​Yesss!​ ​​
+[30:08] ​​​ ​YES, bro!​ ​​
+[30:08] ​​​ ​YES, bro!​ ​​
+[30:08] ​​​ ​Oh my GOD!​ ​​
+[30:08] ​​​ ​Oh my GOD!​ ​​
+[30:09] ​​​ ​Bro, I am NOT gonna lie, ​ ​​
+​​ ​at the beginning of this game...​ ​​
+[30:09] ​​​ ​Bro, I am NOT gonna lie, ​ ​​
+​​ ​at the beginning of this game...​ ​​
+[30:12] ​​​ ​I was sooo STRESSED!​ ​​
+[30:12] ​​​ ​I was sooo STRESSED!​ ​​
+[30:14] ​​​ ​Even up to recent, ​ ​​
+​​ ​I was SO, sooo stressed.​ ​​
+[30:14] ​​​ ​Even up to recent, ​ ​​
+​​ ​I was SO, sooo stressed.​ ​​
+[30:17] ​​​ ​Darius had learned the tracks​ ​​
+[30:17] ​​​ ​Darius had learned the tracks​ ​​
+[30:18] ​​​ ​and figured out how to ​ ​​
+​​ ​consistently win at them.​ ​​
+[30:18] ​​​ ​and figured out how to ​ ​​
+​​ ​consistently win at them.​ ​​
+[30:21] ​​​ ​I haven't smiled this much ​ ​​
+​​ ​this entire game.​ ​​
+[30:21] ​​​ ​I haven't smiled this much ​ ​​
+​​ ​this entire game.​ ​​
+[30:23] ​​​ ​There was a point in time ​ ​​
+​​ ​in my Minecraft video​ ​​
+[30:23] ​​​ ​There was a point in time ​ ​​
+​​ ​in my Minecraft video​ ​​
+[30:25] ​​​ ​where I had to complete ​ ​​
+​​ ​a parkour course,​ ​​
+[30:25] ​​​ ​where I had to complete ​ ​​
+​​ ​a parkour course,​ ​​
+[30:27] ​​​ ​and mannn, ​ ​​
+​​ ​it was ABSOLUTELY terrible.​ ​​
+[30:27] ​​​ ​and mannn, ​ ​​
+​​ ​it was ABSOLUTELY terrible.​ ​​
+[30:30] ​​​ ​I truthfully did not believe ​ ​​
+​​ ​I was gonna be able to finish it.​ ​​
+[30:30] ​​​ ​I truthfully did not believe ​ ​​
+​​ ​I was gonna be able to finish it.​ ​​
+[30:32] ​​​ ​And one thing about me is ​ ​​
+​​ ​I don't give up.​ ​​
+[30:32] ​​​ ​And one thing about me is ​ ​​
+​​ ​I don't give up.​ ​​
+[30:34] ​​​ ​All I kept telling myself was, ​ ​​
+​​ ​"There's gotta be a way to finish this.​ ​​
+[30:34] ​​​ ​All I kept telling myself was, ​ ​​
+​​ ​"There's gotta be a way to finish this.​ ​​
+[30:37] ​​​ ​There's nothing that you can't do."​ ​​
+[30:37] ​​​ ​There's nothing that you can't do."​ ​​
+[30:39] ​​​ ​And what I did is ​ ​​
+​​ ​I just kept going and going,​ ​​
+[30:39] ​​​ ​And what I did is ​ ​​
+​​ ​I just kept going and going,​ ​​
+[30:41] ​​​ ​and eventually I found ​ ​​
+​​ ​the perfect strategy​ ​​
+[30:41] ​​​ ​and eventually I found ​ ​​
+​​ ​the perfect strategy​ ​​
+[30:43] ​​​ ​to help me finish it.​ ​​
+[30:43] ​​​ ​to help me finish it.​ ​​
+[30:44] ​​​ ​And now I finally feel like… ​ ​​
+​​ ​there's hope​ ​​
+[30:44] ​​​ ​And now I finally feel like… ​ ​​
+​​ ​there's hope​ ​​
+[30:47] ​​​ ​that can win my mom some money ​ ​​
+​​ ​for her business.​ ​​
+[30:47] ​​​ ​that can win my mom some money ​ ​​
+​​ ​for her business.​ ​​
+[30:50] ​​​ ​Oh, man, I just got 60K right there!​ ​​
+[30:50] ​​​ ​Oh, man, I just got 60K right there!​ ​​
+[30:52] ​​​ ​That means anyone that uses my code ​ ​​
+​​ ​"Darius" gets $3 in their account.​ ​​
+[30:52] ​​​ ​That means anyone that uses my code ​ ​​
+​​ ​"Darius" gets $3 in their account.​ ​​
+[30:56] ​​​ ​Over the next few hours,​ ​​
+[30:56] ​​​ ​Over the next few hours,​ ​​
+[30:57] ​​​ ​Darius kept winning his races and ​ ​​
+​​ ​the money was steadily rising.​ ​​
+[30:57] ​​​ ​Darius kept winning his races and ​ ​​
+​​ ​the money was steadily rising.​ ​​
+[31:02] ​​​ ​Sooo, I decided to pay a visit.​ ​​
+[31:02] ​​​ ​Sooo, I decided to pay a visit.​ ​​
+[31:04] ​​​ ​Tell me how you're making ​ ​​
+​​ ​money off this race.​ ​​
+[31:04] ​​​ ​Tell me how you're making ​ ​​
+​​ ​money off this race.​ ​​
+[31:06] ​​​ ​I'm not gonna lie,​ ​​
+[31:06] ​​​ ​I'm not gonna lie,​ ​​
+[31:07] ​​​ ​I think what I usually do is just ​ ​​
+​​ ​kinda hug this inner side​ ​​
+[31:07] ​​​ ​I think what I usually do is just ​ ​​
+​​ ​kinda hug this inner side​ ​​
+[31:10] ​​​ ​and then just progressively brake ​ ​​
+​​ ​and then hit gas.​ ​​
+[31:10] ​​​ ​and then just progressively brake ​ ​​
+​​ ​and then hit gas.​ ​​
+[31:13] ​​​ ​Can I try it?​ ​​
+[31:13] ​​​ ​Can I try it?​ ​​
+[31:15] ​​​ ​Noo!​ ​​
+[31:15] ​​​ ​Noo!​ ​​
+[31:15] ​​​ ​Brooo, what, you don't trust me??​ ​​
+[31:15] ​​​ ​Brooo, what, you don't trust me??​ ​​
+[31:16] ​​​ ​NOO!​ ​​
+[31:16] ​​​ ​NOO!​ ​​
+[31:17] ​​​ ​Here, take notes. I'll-- ​ ​​
+​​ ​I'll take care of it.​ ​​
+[31:17] ​​​ ​Here, take notes. I'll-- ​ ​​
+​​ ​I'll take care of it.​ ​​
+[31:19] ​​​ ​All right, let's see what he's got! ​ ​​
+​​ ​Let's see what you got, dude.​ ​​
+[31:19] ​​​ ​All right, let's see what he's got! ​ ​​
+​​ ​Let's see what you got, dude.​ ​​
+[31:23] ​​​ ​ooOOh!​ ​​
+[31:23] ​​​ ​ooOOh!​ ​​
+[31:23] ​​​ ​Oooh, ooOOH!​ ​​
+[31:23] ​​​ ​Oooh, ooOOH!​ ​​
+[31:25] ​​​ ​eughhh…​ ​​
+[31:25] ​​​ ​eughhh…​ ​​
+[31:24] ​​​ ​Ohh, okay, so we can't do that.​ ​​
+[31:24] ​​​ ​Ohh, okay, so we can't do that.​ ​​
+[31:26] ​​​ ​Nope, cannot do that.​ ​​
+[31:26] ​​​ ​Nope, cannot do that.​ ​​
+[31:27] ​​​ ​Okayy…​ ​​
+[31:27] ​​​ ​Okayy…​ ​​
+[31:28] ​​​ ​Anddd...​ ​​
+[31:28] ​​​ ​Anddd...​ ​​
+[31:29] ​​​ ​Oh my gosh… ​ ​​
+​​ ​All right, you know what?​ ​​
+[31:29] ​​​ ​Oh my gosh… ​ ​​
+​​ ​All right, you know what?​ ​​
+[31:30] ​​​ ​You got me…​ ​​
+[31:30] ​​​ ​You got me…​ ​​
+[31:30] ​​​ ​It is actually WAY harder ​ ​​
+​​ ​than I thought.​ ​​
+[31:30] ​​​ ​It is actually WAY harder ​ ​​
+​​ ​than I thought.​ ​​
+[31:32] ​​​ ​ahh HEH HAHAHA!​ ​​
+[31:32] ​​​ ​ahh HEH HAHAHA!​ ​​
+[31:33] ​​​ ​So while you're racing, ​ ​​
+​​ ​I wanna know--​ ​​
+[31:33] ​​​ ​So while you're racing, ​ ​​
+​​ ​I wanna know--​ ​​
+[31:35] ​​​ ​Uh huh?​ ​​
+[31:35] ​​​ ​Uh huh?​ ​​
+[31:35] ​​​ ​Have you thought about ​ ​​
+​​ ​how you're gonna get six stars yet?​ ​​
+[31:35] ​​​ ​Have you thought about ​ ​​
+​​ ​how you're gonna get six stars yet?​ ​​
+[31:37] ​​​ ​I have NO idea.​ ​​
+[31:37] ​​​ ​I have NO idea.​ ​​
+[31:39] ​​​ ​I don't think casually just robbing a bank ​ ​​
+​​ ​is gonna get me to six stars.​ ​​
+[31:39] ​​​ ​I don't think casually just robbing a bank ​ ​​
+​​ ​is gonna get me to six stars.​ ​​
+[31:43] ​​​ ​I mean, you are almost ​ ​​
+​​ ​at a $100,000 for your mom.​ ​​
+[31:43] ​​​ ​I mean, you are almost ​ ​​
+​​ ​at a $100,000 for your mom.​ ​​
+[31:46] ​​​ ​Yeah!​ ​​
+[31:46] ​​​ ​Yeah!​ ​​
+[31:46] ​​​ ​But all that could go poof if ​ ​​
+​​ ​you don't get six stars.​ ​​
+[31:46] ​​​ ​But all that could go poof if ​ ​​
+​​ ​you don't get six stars.​ ​​
+[31:49] ​​​ ​That's so depressing to even think about, ​ ​​
+​​ ​if I'm being completely honest with you.​ ​​
+[31:49] ​​​ ​That's so depressing to even think about, ​ ​​
+​​ ​if I'm being completely honest with you.​ ​​
+[31:52] ​​​ ​When you cross that finish line, ​ ​​
+​​ ​YOU ARE AT--​ ​​
+[31:52] ​​​ ​When you cross that finish line, ​ ​​
+​​ ​YOU ARE AT--​ ​​
+[31:54] ​​​ ​WOOOooOO!​ ​​
+[31:54] ​​​ ​WOOOooOO!​ ​​
+[31:55] ​​​ ​Let's see it, let's see it!!​ ​​
+[31:55] ​​​ ​Let's see it, let's see it!!​ ​​
+[31:55] ​​​ ​Wait for it, wait for it, wait for it!​ ​​
+[31:55] ​​​ ​Wait for it, wait for it, wait for it!​ ​​
+[31:57] ​​​ ​One hundred THOUSAAAND!​ ​​
+[31:57] ​​​ ​One hundred THOUSAAAND!​ ​​
+[31:59] ​​​ ​WOOOoOOoOO!​ ​​
+[31:59] ​​​ ​WOOOoOOoOO!​ ​​
+[31:57] ​​​ ​One hundred thousand DOLLARS!​ ​​
+[31:57] ​​​ ​One hundred thousand DOLLARS!​ ​​
+[32:00] ​​​ ​$101, 568 dollars.​ ​​
+[32:00] ​​​ ​$101, 568 dollars.​ ​​
+[32:01] ​​​ ​Ohh, MAN.​ ​​
+[32:01] ​​​ ​Ohh, MAN.​ ​​
+[32:04] ​​​ ​Real quick,​ ​​
+[32:04] ​​​ ​Real quick,​ ​​
+[32:05] ​​​ ​can you let your mom know ​ ​​
+​​ ​that, uh, I want a cake?​ ​​
+[32:05] ​​​ ​can you let your mom know ​ ​​
+​​ ​that, uh, I want a cake?​ ​​
+[32:08] ​​​ ​Bro, I'm literally playing… right now.​ ​​
+[32:08] ​​​ ​Bro, I'm literally playing… right now.​ ​​
+[32:10] ​​​ ​Yeah, but we should have her ​ ​​
+​​ ​deliver a cake tomorrow,​ ​​
+[32:10] ​​​ ​Yeah, but we should have her ​ ​​
+​​ ​deliver a cake tomorrow,​ ​​
+[32:12] ​​​ ​so when she shows up, ​ ​​
+​​ ​we can give her the money,​ ​​
+[32:12] ​​​ ​so when she shows up, ​ ​​
+​​ ​we can give her the money,​ ​​
+[32:14] ​​​ ​but she'll have no idea.​ ​​
+[32:14] ​​​ ​but she'll have no idea.​ ​​
+[32:15] ​​​ ​I'm gonna let you make money. ​ ​​
+​​ ​I'll see you in a bit.​ ​​
+[32:15] ​​​ ​I'm gonna let you make money. ​ ​​
+​​ ​I'll see you in a bit.​ ​​
+[32:17] ​​​ ​Oh-- thanks!​ ​​
+[32:17] ​​​ ​Oh-- thanks!​ ​​
+[32:18] ​​​ ​Thanks, bro… ​ ​​
+​​ ​Yeah! Perfect.​ ​​
+[32:18] ​​​ ​Thanks, bro… ​ ​​
+​​ ​Yeah! Perfect.​ ​​
+[32:20] ​​​ ​And in the final hours, Darius really ​ ​​
+​​ ​started to make some money.​ ​​
+[32:20] ​​​ ​And in the final hours, Darius really ​ ​​
+​​ ​started to make some money.​ ​​
+[32:24] ​​​ ​So, Tareq, who has been grinding the game,​ ​​
+[32:24] ​​​ ​So, Tareq, who has been grinding the game,​ ​​
+[32:27] ​​​ ​came to give Darius the method on ​ ​​
+​​ ​how to get six stars.​ ​​
+[32:27] ​​​ ​came to give Darius the method on ​ ​​
+​​ ​how to get six stars.​ ​​
+[32:30] ​​​ ​Darius, what's up, dude?​ ​​
+[32:30] ​​​ ​Darius, what's up, dude?​ ​​
+[32:30] ​​​ ​Oh, what's up, bro?​ ​​
+[32:30] ​​​ ​Oh, what's up, bro?​ ​​
+[32:31] ​​​ ​What are you doin' here?​ ​​
+[32:31] ​​​ ​What are you doin' here?​ ​​
+[32:31] ​​​ ​How's it goin'?​ ​​
+[32:31] ​​​ ​How's it goin'?​ ​​
+[32:32] ​​​ ​I heard you're, uhh, tryna get six stars.​ ​​
+[32:32] ​​​ ​I heard you're, uhh, tryna get six stars.​ ​​
+[32:34] ​​​ ​Yeaaah…​ ​​
+[32:34] ​​​ ​Yeaaah…​ ​​
+[32:35] ​​​ ​I'm pretty stressed about it, ​ ​​
+​​ ​I'm not gonna lie.​ ​​
+[32:35] ​​​ ​I'm pretty stressed about it, ​ ​​
+​​ ​I'm not gonna lie.​ ​​
+[32:37] ​​​ ​So, the military base is gonna be ​ ​​
+​​ ​all the way at the bottom of the map​ ​​
+[32:37] ​​​ ​So, the military base is gonna be ​ ​​
+​​ ​all the way at the bottom of the map​ ​​
+[32:39] ​​​ ​to the left.​ ​​
+[32:39] ​​​ ​to the left.​ ​​
+[32:40] ​​​ ​Okay.​ ​​
+[32:40] ​​​ ​Okay.​ ​​
+[32:40] ​​​ ​OH! Ohhh, okay.​ ​​
+[32:40] ​​​ ​OH! Ohhh, okay.​ ​​
+[32:40] ​​​ ​That's it right there, by itself.​ ​​
+[32:40] ​​​ ​That's it right there, by itself.​ ​​
+[32:42] ​​​ ​If you get in any military vehicles, ​ ​​
+​​ ​you get five stars immediately.​ ​​
+[32:42] ​​​ ​If you get in any military vehicles, ​ ​​
+​​ ​you get five stars immediately.​ ​​
+[32:45] ​​​ ​All right?​ ​​
+[32:45] ​​​ ​All right?​ ​​
+[32:45] ​​​ ​Oh my God… Okay.​ ​​
+[32:45] ​​​ ​Oh my God… Okay.​ ​​
+[32:46] ​​​ ​Tareq's strategy was simple.​ ​​
+[32:46] ​​​ ​Tareq's strategy was simple.​ ​​
+[32:48] ​​​ ​Grab a helicopter to get into ​ ​​
+​​ ​the military base.​ ​​
+[32:48] ​​​ ​Grab a helicopter to get into ​ ​​
+​​ ​the military base.​ ​​
+[32:51] ​​​ ​Grab a tank, and shoot down ​ ​​
+​​ ​everything to get six stars.​ ​​
+[32:51] ​​​ ​Grab a tank, and shoot down ​ ​​
+​​ ​everything to get six stars.​ ​​
+[32:54] ​​​ ​Trust!​ ​​
+[32:54] ​​​ ​Trust!​ ​​
+[32:55] ​​​ ​You're in a tank. You'll be fine!​ ​​
+[32:55] ​​​ ​You're in a tank. You'll be fine!​ ​​
+[32:57] ​​​ ​Shoot back at them.​ ​​
+[32:57] ​​​ ​Shoot back at them.​ ​​
+[32:58] ​​​ ​You are gonna win this ​ ​​
+​​ ​for your mom!!​ ​​
+[32:58] ​​​ ​You are gonna win this ​ ​​
+​​ ​for your mom!!​ ​​
+[32:59] ​​​ ​Yesss!​ ​​
+[32:59] ​​​ ​Yesss!​ ​​
+[33:00] ​​​ ​Okay?​ ​​
+[33:00] ​​​ ​Okay?​ ​​
+[33:00] ​​​ ​Darius now had a plan.​ ​​
+[33:00] ​​​ ​Darius now had a plan.​ ​​
+[33:02] ​​​ ​But if he timed it wrong​ ​​
+[33:02] ​​​ ​But if he timed it wrong​ ​​
+[33:03] ​​​ ​and didn't end hour 100 ​ ​​
+​​ ​on six stars,​ ​​
+[33:03] ​​​ ​and didn't end hour 100 ​ ​​
+​​ ​on six stars,​ ​​
+[33:06] ​​​ ​he would lose everything.​ ​​
+[33:06] ​​​ ​he would lose everything.​ ​​
+[33:08] ​​​ ​I believe in you, man. ​ ​​
+​​ ​You GOT this!​ ​​
+[33:08] ​​​ ​I believe in you, man. ​ ​​
+​​ ​You GOT this!​ ​​
+[33:09] ​​​ ​You learned Minecraft. ​ ​​
+​​ ​Good luck!​ ​​
+[33:09] ​​​ ​You learned Minecraft. ​ ​​
+​​ ​Good luck!​ ​​
+[33:10] ​​​ ​See you soon!​ ​​
+[33:10] ​​​ ​See you soon!​ ​​
+[33:11] ​​​ ​Thinking about getting ​ ​​
+​​ ​this six stars is​ ​​
+[33:11] ​​​ ​Thinking about getting ​ ​​
+​​ ​this six stars is​ ​​
+[33:12] ​​​ ​probably one of the most stressful things ​ ​​
+​​ ​I've had to think about in a long time.​ ​​
+[33:12] ​​​ ​probably one of the most stressful things ​ ​​
+​​ ​I've had to think about in a long time.​ ​​
+[33:14] ​​​ ​In the amount of time ​ ​​
+​​ ​that I have left,​ ​​
+[33:14] ​​​ ​In the amount of time ​ ​​
+​​ ​that I have left,​ ​​
+[33:16] ​​​ ​I gotta make as much money as I can.​ ​​
+[33:16] ​​​ ​I gotta make as much money as I can.​ ​​
+[33:19] ​​​ ​I've gotta win my mom some ​ ​​
+​​ ​life-changing money,​ ​​
+[33:19] ​​​ ​I've gotta win my mom some ​ ​​
+​​ ​life-changing money,​ ​​
+[33:21] ​​​ ​and you guys are IN MY WAY.​ ​​
+[33:21] ​​​ ​and you guys are IN MY WAY.​ ​​
+[33:25] ​​​ ​Yesss, yes, YES!​ ​​
+[33:25] ​​​ ​Yesss, yes, YES!​ ​​
+[33:28] ​​​ ​I appreciate a $150,000.​ ​​
+[33:28] ​​​ ​I appreciate a $150,000.​ ​​
+[33:31] ​​​ ​Yes!​ ​​
+[33:31] ​​​ ​Yes!​ ​​
+[33:34] ​​​ ​You would think I'd be celebrating ​ ​​
+​​ ​a lot more after winning these races...​ ​​
+[33:34] ​​​ ​You would think I'd be celebrating ​ ​​
+​​ ​a lot more after winning these races...​ ​​
+[33:38] ​​​ ​But, uh, I'm just been thinking ​ ​​
+​​ ​nothing about the ending of this​ ​​
+[33:38] ​​​ ​But, uh, I'm just been thinking ​ ​​
+​​ ​nothing about the ending of this​ ​​
+[33:42] ​​​ ​and how hard it's gonna be.​ ​​
+[33:42] ​​​ ​and how hard it's gonna be.​ ​​
+[33:43] ​​​ ​And here we GO!​ ​​
+[33:43] ​​​ ​And here we GO!​ ​​
+[33:45] ​​​ ​We're doing it!!​ ​​
+[33:45] ​​​ ​We're doing it!!​ ​​
+[33:46] ​​​ ​It's almost time.​ ​​
+[33:46] ​​​ ​It's almost time.​ ​​
+[33:50] ​​​ ​Another 3,000…​ ​​
+[33:50] ​​​ ​Another 3,000…​ ​​
+[33:52] ​​​ ​Yesss, dude!​ ​​
+[33:52] ​​​ ​Yesss, dude!​ ​​
+[33:54] ​​​ ​Think this might be my last race.​ ​​
+[33:54] ​​​ ​Think this might be my last race.​ ​​
+[33:56] ​​​ ​Hour 96.​ ​​
+[33:56] ​​​ ​Hour 96.​ ​​
+[33:59] ​​​ ​It's all good. ​ ​​
+​​ ​I tried my best.​ ​​
+[33:59] ​​​ ​It's all good. ​ ​​
+​​ ​I tried my best.​ ​​
+[34:00] ​​​ ​All right, guys, ​ ​​
+​​ ​I'm not gonna lie,​ ​​
+[34:00] ​​​ ​All right, guys, ​ ​​
+​​ ​I'm not gonna lie,​ ​​
+[34:01] ​​​ ​it looks like I might finish ​ ​​
+​​ ​right around $160,000.​ ​​
+[34:01] ​​​ ​it looks like I might finish ​ ​​
+​​ ​right around $160,000.​ ​​
+[34:05] ​​​ ​So that means everyone's ​ ​​
+​​ ​gonna at least get $8​ ​​
+[34:05] ​​​ ​So that means everyone's ​ ​​
+​​ ​gonna at least get $8​ ​​
+[34:08] ​​​ ​that signs up using ​ ​​
+​​ ​my code "Darius."​ ​​
+[34:08] ​​​ ​that signs up using ​ ​​
+​​ ​my code "Darius."​ ​​
+[34:10] ​​​ ​Every GTA hour is six minutes ​ ​​
+​​ ​in real life.​ ​​
+[34:10] ​​​ ​Every GTA hour is six minutes ​ ​​
+​​ ​in real life.​ ​​
+[34:12] ​​​ ​So, Darius started to prepare ​ ​​
+​​ ​with 18 minutes left.​ ​​
+[34:12] ​​​ ​So, Darius started to prepare ​ ​​
+​​ ​with 18 minutes left.​ ​​
+[34:15] ​​​ ​Seems like I'm gonna need to ​ ​​
+​​ ​go down to the military base​ ​​
+[34:15] ​​​ ​Seems like I'm gonna need to ​ ​​
+​​ ​go down to the military base​ ​​
+[34:17] ​​​ ​so I can make that happen.​ ​​
+[34:17] ​​​ ​so I can make that happen.​ ​​
+[34:19] ​​​ ​Brooo…​ ​​
+[34:19] ​​​ ​Brooo…​ ​​
+[34:20] ​​​ ​Is this all you do now is just ​ ​​
+​​ ​do this race over and over again?​ ​​
+[34:20] ​​​ ​Is this all you do now is just ​ ​​
+​​ ​do this race over and over again?​ ​​
+[34:22] ​​​ ​ALL I do is the raceee!​ ​​
+[34:22] ​​​ ​ALL I do is the raceee!​ ​​
+[34:25] ​​​ ​You're not even gonna look at me?​ ​​
+[34:25] ​​​ ​You're not even gonna look at me?​ ​​
+[34:26] ​​​ ​Oh, what's up, bro?​ ​​
+[34:26] ​​​ ​Oh, what's up, bro?​ ​​
+[34:27] ​​​ ​How's it going, Jimmy? ​ ​​
+​​ ​How you doing? You look great!​ ​​
+[34:27] ​​​ ​How's it going, Jimmy? ​ ​​
+​​ ​How you doing? You look great!​ ​​
+[34:28] ​​​ ​Bro, this guy's SO locked in.​ ​​
+[34:28] ​​​ ​Bro, this guy's SO locked in.​ ​​
+[34:29] ​​​ ​Bro, what's-- what's going on here? ​ ​​
+​​ ​What happened there?​ ​​
+[34:29] ​​​ ​Bro, what's-- what's going on here? ​ ​​
+​​ ​What happened there?​ ​​
+[34:31] ​​​ ​I had to pop a balloon above my head…​ ​​
+[34:31] ​​​ ​I had to pop a balloon above my head…​ ​​
+[34:32] ​​​ ​Yeah, so I'm-- ​ ​​
+​​ ​I'm covered in corn syrup.​ ​​
+[34:32] ​​​ ​Yeah, so I'm-- ​ ​​
+​​ ​I'm covered in corn syrup.​ ​​
+[34:34] ​​​ ​Oh, yeah. You look ​ ​​
+​​ ​You look a little wild.​ ​​
+[34:34] ​​​ ​Oh, yeah. You look ​ ​​
+​​ ​You look a little wild.​ ​​
+[34:35] ​​​ ​I'm not gonna lie to you, bro. ​ ​​
+​​ ​But, uhh--​ ​​
+[34:35] ​​​ ​I'm not gonna lie to you, bro. ​ ​​
+​​ ​But, uhh--​ ​​
+[34:36] ​​​ ​You know why I'm here, right?​ ​​
+[34:36] ​​​ ​You know why I'm here, right?​ ​​
+[34:38] ​​​ ​I think I can take a pretty good guess.​ ​​
+[34:38] ​​​ ​I think I can take a pretty good guess.​ ​​
+[34:40] ​​​ ​You have… ten minutes until it's time ​ ​​
+​​ ​for you to start breaking the laws​ ​​
+[34:40] ​​​ ​You have… ten minutes until it's time ​ ​​
+​​ ​for you to start breaking the laws​ ​​
+[34:44] ​​​ ​and get six stars in GTA.​ ​​
+[34:44] ​​​ ​and get six stars in GTA.​ ​​
+[34:46] ​​​ ​That's actually VERY scary, ​ ​​
+​​ ​if I'm gonna be completely honest with you.​ ​​
+[34:46] ​​​ ​That's actually VERY scary, ​ ​​
+​​ ​if I'm gonna be completely honest with you.​ ​​
+[34:49] ​​​ ​What, you're leaving the racetrack??​ ​​
+[34:49] ​​​ ​What, you're leaving the racetrack??​ ​​
+[34:50] ​​​ ​I'm leaving the racetrack. ​ ​​
+​​ ​I'm about to--​ ​​
+[34:50] ​​​ ​I'm leaving the racetrack. ​ ​​
+​​ ​I'm about to--​ ​​
+[34:50] ​​​ ​You don't wanna try to make another ​ ​​
+​​ ​$5,000 for your mom?​ ​​
+[34:50] ​​​ ​You don't wanna try to make another ​ ​​
+​​ ​$5,000 for your mom?​ ​​
+[34:51] ​​​ ​Nooope, NOPE!​ ​​
+[34:51] ​​​ ​Nooope, NOPE!​ ​​
+[34:52] ​​​ ​All right, Jimmy, I have a plan.​ ​​
+[34:52] ​​​ ​All right, Jimmy, I have a plan.​ ​​
+[34:54] ​​​ ​Tareq and I grinded for ​ ​​
+​​ ​a little bit last night.​ ​​
+[34:54] ​​​ ​Tareq and I grinded for ​ ​​
+​​ ​a little bit last night.​ ​​
+[34:56] ​​​ ​Okaaay.​ ​​
+[34:56] ​​​ ​Okaaay.​ ​​
+[34:56] ​​​ ​And, uh, let's just say I think ​ ​​
+​​ ​he knows the strat.​ ​​
+[34:56] ​​​ ​And, uh, let's just say I think ​ ​​
+​​ ​he knows the strat.​ ​​
+[34:59] ​​​ ​Oh, you're buying guns?!​ ​​
+[34:59] ​​​ ​Oh, you're buying guns?!​ ​​
+[35:00] ​​​ ​I have to buy guns.​ ​​
+[35:00] ​​​ ​I have to buy guns.​ ​​
+[35:01] ​​​ ​Okay.​ ​​
+[35:01] ​​​ ​Okay.​ ​​
+[35:02] ​​​ ​Because… it's not illegal to own a gun!​ ​​
+[35:02] ​​​ ​Because… it's not illegal to own a gun!​ ​​
+[35:03] ​​​ ​It's illegal to... shoot someone with it.​ ​​
+[35:03] ​​​ ​It's illegal to... shoot someone with it.​ ​​
+[35:05] ​​​ ​God bless America.​ ​​
+[35:05] ​​​ ​God bless America.​ ​​
+[35:06] ​​​ ​And we need to buy some body armor.​ ​​
+[35:06] ​​​ ​And we need to buy some body armor.​ ​​
+[35:08] ​​​ ​I'mma-- I'mma buy a parachute, and...​ ​​
+[35:08] ​​​ ​I'mma-- I'mma buy a parachute, and...​ ​​
+[35:11] ​​​ ​I need to buy... a gun.​ ​​
+[35:11] ​​​ ​I need to buy... a gun.​ ​​
+[35:13] ​​​ ​Oh, you just bought an AK?​ ​​
+[35:13] ​​​ ​Oh, you just bought an AK?​ ​​
+[35:15] ​​​ ​Okay, a red dot.​ ​​
+[35:15] ​​​ ​Okay, a red dot.​ ​​
+[35:16] ​​​ ​And let's buy--​ ​​
+[35:16] ​​​ ​And let's buy--​ ​​
+[35:17] ​​​ ​Some Zombix?​ ​​
+[35:17] ​​​ ​Some Zombix?​ ​​
+[35:18] ​​​ ​Yesss.​ ​​
+[35:18] ​​​ ​Yesss.​ ​​
+[35:19] ​​​ ​I don't know if you realize this, but ​ ​​
+​​ ​your mom's in the other room.​ ​​
+[35:19] ​​​ ​I don't know if you realize this, but ​ ​​
+​​ ​your mom's in the other room.​ ​​
+[35:21] ​​​ ​Are you serious??​ ​​
+[35:21] ​​​ ​Are you serious??​ ​​
+[35:22] ​​​ ​And in eight minutes and two seconds,​ ​​
+[35:22] ​​​ ​And in eight minutes and two seconds,​ ​​
+[35:24] ​​​ ​she'll find out if she wins ​ ​​
+​​ ​a hundred and--​ ​​
+[35:24] ​​​ ​she'll find out if she wins ​ ​​
+​​ ​a hundred and--​ ​​
+[35:27] ​​​ ​What are you up to? ​ ​​
+​​ ​$66,000 dollars or not.​ ​​
+[35:27] ​​​ ​What are you up to? ​ ​​
+​​ ​$66,000 dollars or not.​ ​​
+[35:31] ​​​ ​Oh my God.​ ​​
+[35:31] ​​​ ​Oh my God.​ ​​
+[35:32] ​​​ ​There's NO way…​ ​​
+[35:32] ​​​ ​There's NO way…​ ​​
+[35:32] ​​​ ​Yes.​ ​​
+[35:32] ​​​ ​Yes.​ ​​
+[35:33] ​​​ ​It's a big moment.​ ​​
+[35:33] ​​​ ​It's a big moment.​ ​​
+[35:33] ​​​ ​Where are we running to?​ ​​
+[35:33] ​​​ ​Where are we running to?​ ​​
+[35:35] ​​​ ​You'll see here in just... a second.​ ​​
+[35:35] ​​​ ​You'll see here in just... a second.​ ​​
+[35:37] ​​​ ​You see that right there?​ ​​
+[35:37] ​​​ ​You see that right there?​ ​​
+[35:39] ​​​ ​It's a helicopter.​ ​​
+[35:39] ​​​ ​It's a helicopter.​ ​​
+[35:39] ​​​ ​It's a helicopter!​ ​​
+[35:39] ​​​ ​It's a helicopter!​ ​​
+[35:40] ​​​ ​It's gonna give us ​ ​​
+​​ ​the best opportunity​ ​​
+[35:40] ​​​ ​It's gonna give us ​ ​​
+​​ ​the best opportunity​ ​​
+[35:43] ​​​ ​to drop right into the military base.​ ​​
+[35:43] ​​​ ​to drop right into the military base.​ ​​
+[35:45] ​​​ ​That's why I bought a parachute.​ ​​
+[35:45] ​​​ ​That's why I bought a parachute.​ ​​
+[35:47] ​​​ ​Here we GO!​ ​​
+[35:47] ​​​ ​Here we GO!​ ​​
+[35:48] ​​​ ​Wait, are you stealing it?​ ​​
+[35:48] ​​​ ​Wait, are you stealing it?​ ​​
+[35:49] ​​​ ​Actually, Darius, here, ​ ​​
+​​ ​pause the game real quick.​ ​​
+[35:49] ​​​ ​Actually, Darius, here, ​ ​​
+​​ ​pause the game real quick.​ ​​
+[35:51] ​​​ ​Just pauseee!​ ​​
+[35:51] ​​​ ​Just pauseee!​ ​​
+[35:52] ​​​ ​Pause the timer.​ ​​
+[35:52] ​​​ ​Pause the timer.​ ​​
+[35:53] ​​​ ​Let me go grab your mom real quick.​ ​​
+[35:53] ​​​ ​Let me go grab your mom real quick.​ ​​
+[35:55] ​​​ ​Noo, you're not gonna bring ​ ​​
+​​ ​my mom in here.​ ​​
+[35:55] ​​​ ​Noo, you're not gonna bring ​ ​​
+​​ ​my mom in here.​ ​​
+[35:57] ​​​ ​After youuu!​ ​​
+[35:57] ​​​ ​After youuu!​ ​​
+[35:58] ​​​ ​Darius, do you recognize this woman?​ ​​
+[35:58] ​​​ ​Darius, do you recognize this woman?​ ​​
+[36:01] ​​​ ​Ohh my God...​ ​​
+[36:01] ​​​ ​Ohh my God...​ ​​
+[36:02] ​​​ ​ah hah hahaha!​ ​​
+[36:02] ​​​ ​ah hah hahaha!​ ​​
+[36:01] ​​​ ​Oh, surpriseeee!​ ​​
+[36:01] ​​​ ​Oh, surpriseeee!​ ​​
+[36:03] ​​​ ​Heyy, Dariussss!​ ​​
+[36:03] ​​​ ​Heyy, Dariussss!​ ​​
+[36:04] ​​​ ​That is insaaane!​ ​​
+[36:04] ​​​ ​That is insaaane!​ ​​
+[36:05] ​​​ ​Oh my GOODNESS!​ ​​
+[36:05] ​​​ ​Oh my GOODNESS!​ ​​
+[36:05] ​​​ ​You wanna have a seat?​ ​​
+[36:05] ​​​ ​You wanna have a seat?​ ​​
+[36:06] ​​​ ​Yessss!​ ​​
+[36:06] ​​​ ​Yessss!​ ​​
+[36:06] ​​​ ​Have a seat!​ ​​
+[36:06] ​​​ ​Have a seat!​ ​​
+[36:08] ​​​ ​Hey, sonnn!​ ​​
+[36:08] ​​​ ​Hey, sonnn!​ ​​
+[36:09] ​​​ ​Hey, how's it going?​ ​​
+[36:09] ​​​ ​Hey, how's it going?​ ​​
+[36:09] ​​​ ​How you doing?​ ​​
+[36:09] ​​​ ​How you doing?​ ​​
+[36:10] ​​​ ​I'm-- I'm a little stressed, but ​ ​​
+​​ ​we're doing all right.​ ​​
+[36:10] ​​​ ​I'm-- I'm a little stressed, but ​ ​​
+​​ ​we're doing all right.​ ​​
+[36:12] ​​​ ​Oh, nooo!​ ​​
+[36:12] ​​​ ​Oh, nooo!​ ​​
+[36:13] ​​​ ​Oh, well, I brought you some caaake!​ ​​
+[36:13] ​​​ ​Oh, well, I brought you some caaake!​ ​​
+[36:16] ​​​ ​So this is-- this is for you. ​ ​​
+​​ ​She made it for you.​ ​​
+[36:16] ​​​ ​So this is-- this is for you. ​ ​​
+​​ ​She made it for you.​ ​​
+[36:18] ​​​ ​Do you wanna tell your mom ​ ​​
+​​ ​why she's here?​ ​​
+[36:18] ​​​ ​Do you wanna tell your mom ​ ​​
+​​ ​why she's here?​ ​​
+[36:20] ​​​ ​She has no idea what we're filming.​ ​​
+[36:20] ​​​ ​She has no idea what we're filming.​ ​​
+[36:24] ​​​ ​Umm... heh!​ ​​
+[36:24] ​​​ ​Umm... heh!​ ​​
+[36:26] ​​​ ​*sniff*​ ​​
+[36:26] ​​​ ​*sniff*​ ​​
+[36:29] ​​​ ​You got this. ​ ​​
+​​ ​I believe in you.​ ​​
+[36:29] ​​​ ​You got this. ​ ​​
+​​ ​I believe in you.​ ​​
+[36:32] ​​​ ​I'll give you two space. ​ ​​
+​​ ​You got it, Darius.​ ​​
+[36:32] ​​​ ​I'll give you two space. ​ ​​
+​​ ​You got it, Darius.​ ​​
+[36:34] ​​​ ​*sniff*​ ​​
+[36:34] ​​​ ​*sniff*​ ​​
+[36:35] ​​​ ​ahem…​ ​​
+[36:35] ​​​ ​ahem…​ ​​
+[36:37] ​​​ ​Ahh, so… Umm...​ ​​
+[36:37] ​​​ ​Ahh, so… Umm...​ ​​
+[36:39] ​​​ ​For the past couple days, ​ ​​
+​​ ​all the money that I've…​ ​​
+[36:39] ​​​ ​For the past couple days, ​ ​​
+​​ ​all the money that I've…​ ​​
+[36:41] ​​​ ​gotten in this game...​ ​​
+[36:41] ​​​ ​gotten in this game...​ ​​
+[36:42] ​​​ ​Umm...​ ​​
+[36:42] ​​​ ​Umm...​ ​​
+[36:44] ​​​ ​I've been working towards, uhh...​ ​​
+[36:44] ​​​ ​I've been working towards, uhh...​ ​​
+[36:46] ​​​ ​getting it for your business.​ ​​
+[36:46] ​​​ ​getting it for your business.​ ​​
+[36:48] ​​​ ​For your-- ​ ​​
+​​ ​For your cake business.​ ​​
+[36:48] ​​​ ​For your-- ​ ​​
+​​ ​For your cake business.​ ​​
+[36:49] ​​​ ​Oh my God…​ ​​
+[36:49] ​​​ ​Oh my God…​ ​​
+[36:51] ​​​ ​*sniff*​ ​​
+[36:51] ​​​ ​*sniff*​ ​​
+[36:53] ​​​ ​Are you serious??​ ​​
+[36:53] ​​​ ​Are you serious??​ ​​
+[36:55] ​​​ ​Oh, sonnn!​ ​​
+[36:55] ​​​ ​Oh, sonnn!​ ​​
+[36:57] ​​​ ​OHhh my GOD!​ ​​
+[36:57] ​​​ ​OHhh my GOD!​ ​​
+[36:59] ​​​ ​Ohhh, thank you so much, SON!​ ​​
+[36:59] ​​​ ​Ohhh, thank you so much, SON!​ ​​
+[37:03] ​​​ ​As off-- As-- ​ ​​
+​​ ​As of right now,​ ​​
+[37:03] ​​​ ​As off-- As-- ​ ​​
+​​ ​As of right now,​ ​​
+[37:05] ​​​ ​that's currently how much, ​ ​​
+​​ ​if I finish this.​ ​​
+[37:05] ​​​ ​that's currently how much, ​ ​​
+​​ ​if I finish this.​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:08] ​​​ ​WHAAAT?!​ ​​
+[37:09] ​​​ ​DARIUS, are you SERIOUS?!​ ​​
+[37:09] ​​​ ​DARIUS, are you SERIOUS?!​ ​​
+[37:11] ​​​ ​If I-- if I can complete ​ ​​
+​​ ​this last challenge,​ ​​
+[37:11] ​​​ ​If I-- if I can complete ​ ​​
+​​ ​this last challenge,​ ​​
+[37:14] ​​​ ​you'll get $166,000.​ ​​
+[37:14] ​​​ ​you'll get $166,000.​ ​​
+[37:12] ​​​ ​Oh my goshh...​ ​​
+[37:12] ​​​ ​Oh my goshh...​ ​​
+[37:15] ​​​ ​WHAT?? Ohhh my GOD. ​ ​​
+​​ ​Are you ser--​ ​​
+[37:15] ​​​ ​WHAT?? Ohhh my GOD. ​ ​​
+​​ ​Are you ser--​ ​​
+[37:20] ​​​ ​Ohh!! Mmm…​ ​​
+[37:20] ​​​ ​Ohh!! Mmm…​ ​​
+[37:21] ​​​ ​JESUSSS!​ ​​
+[37:21] ​​​ ​JESUSSS!​ ​​
+[37:23] ​​​ ​All right, Darius…​ ​​
+[37:23] ​​​ ​All right, Darius…​ ​​
+[37:25] ​​​ ​It's game time, Darius.​ ​​
+[37:25] ​​​ ​It's game time, Darius.​ ​​
+[37:27] ​​​ ​You got it. You GOT this!​ ​​
+[37:27] ​​​ ​You got it. You GOT this!​ ​​
+[37:29] ​​​ ​All right, Darius.​ ​​
+[37:29] ​​​ ​All right, Darius.​ ​​
+[37:30] ​​​ ​In a moment, ​ ​​
+​​ ​I'm gonna unpause that timer,​ ​​
+[37:30] ​​​ ​In a moment, ​ ​​
+​​ ​I'm gonna unpause that timer,​ ​​
+[37:32] ​​​ ​and it's about to get REAL.​ ​​
+[37:32] ​​​ ​and it's about to get REAL.​ ​​
+[37:34] ​​​ ​He's gonna get his mom a dub.​ ​​
+[37:34] ​​​ ​He's gonna get his mom a dub.​ ​​
+[37:36] ​​​ ​There's no other time in my life where ​ ​​
+​​ ​I've had to lock in this much.​ ​​
+[37:36] ​​​ ​There's no other time in my life where ​ ​​
+​​ ​I've had to lock in this much.​ ​​
+[37:40] ​​​ ​You must have six stars when ​ ​​
+​​ ​the timer hits zero.​ ​​
+[37:40] ​​​ ​You must have six stars when ​ ​​
+​​ ​the timer hits zero.​ ​​
+[37:43] ​​​ ​But if you DIE before then, you lose.​ ​​
+[37:43] ​​​ ​But if you DIE before then, you lose.​ ​​
+[37:45] ​​​ ​All right!​ ​​
+[37:45] ​​​ ​All right!​ ​​
+[37:47] ​​​ ​Three...​ ​​
+[37:47] ​​​ ​Three...​ ​​
+[37:48] ​​​ ​Two...​ ​​
+[37:48] ​​​ ​Two...​ ​​
+[37:49] ​​​ ​One!​ ​​
+[37:49] ​​​ ​One!​ ​​
+[37:50] ​​​ ​Crime is LEGAL!! ​ ​​
+​​ ​Unpause the timer!​ ​​
+[37:50] ​​​ ​Crime is LEGAL!! ​ ​​
+​​ ​Unpause the timer!​ ​​
+[37:52] ​​​ ​All right.​ ​​
+[37:52] ​​​ ​All right.​ ​​
+[37:53] ​​​ ​Good luck. It's going!!​ ​​
+[37:53] ​​​ ​Good luck. It's going!!​ ​​
+[37:54] ​​​ ​Get in the helicopter.​ ​​
+[37:54] ​​​ ​Get in the helicopter.​ ​​
+[37:54] ​​​ ​START! Get in here.​ ​​
+[37:54] ​​​ ​START! Get in here.​ ​​
+[37:56] ​​​ ​All right, crime is now legal.​ ​​
+[37:56] ​​​ ​All right, crime is now legal.​ ​​
+[37:57] ​​​ ​You are no longer punished ​ ​​
+​​ ​for breaking a law.​ ​​
+[37:57] ​​​ ​You are no longer punished ​ ​​
+​​ ​for breaking a law.​ ​​
+[37:59] ​​​ ​Okay.​ ​​
+[37:59] ​​​ ​Okay.​ ​​
+[38:00] ​​​ ​I should have prepared a bit more, ​ ​​
+​​ ​but let's see how it goes.​ ​​
+[38:00] ​​​ ​I should have prepared a bit more, ​ ​​
+​​ ​but let's see how it goes.​ ​​
+[38:04] ​​​ ​For my sanity, PLEASE get six stars.​ ​​
+[38:04] ​​​ ​For my sanity, PLEASE get six stars.​ ​​
+[38:06] ​​​ ​'Cuz after a wholesome moment like that, ​ ​​
+​​ ​I can't bear to--​ ​​
+[38:06] ​​​ ​'Cuz after a wholesome moment like that, ​ ​​
+​​ ​I can't bear to--​ ​​
+[38:10] ​​​ ​Bro, who are you telling, bro?​ ​​
+[38:10] ​​​ ​Bro, who are you telling, bro?​ ​​
+[38:12] ​​​ ​Who are you telling? I have so much ​ ​​
+​​ ​pressure on me right now,​ ​​
+[38:12] ​​​ ​Who are you telling? I have so much ​ ​​
+​​ ​pressure on me right now,​ ​​
+[38:13] ​​​ ​but it's okay, 'cuz that's just ​ ​​
+​​ ​how life works, you know?​ ​​
+[38:13] ​​​ ​but it's okay, 'cuz that's just ​ ​​
+​​ ​how life works, you know?​ ​​
+[38:16] ​​​ ​Yeaah…​ ​​
+[38:16] ​​​ ​Yeaah…​ ​​
+[38:20] ​​​ ​Gotta land. Gotta-- ​ ​​
+​​ ​Gotta land here!​ ​​
+[38:20] ​​​ ​Gotta land. Gotta-- ​ ​​
+​​ ​Gotta land here!​ ​​
+[38:20] ​​​ ​Time's ticking!​ ​​
+[38:20] ​​​ ​Time's ticking!​ ​​
+[38:25] ​​​ ​Get out hereee!​ ​​
+[38:25] ​​​ ​Get out hereee!​ ​​
+[38:27] ​​​ ​Don't walk into the rotor.​ ​​
+[38:27] ​​​ ​Don't walk into the rotor.​ ​​
+[38:31] ​​​ ​Are you about to steal a TANK?!​ ​​
+[38:31] ​​​ ​Are you about to steal a TANK?!​ ​​
+[38:32] ​​​ ​I'm stealing a tank, dude. ​ ​​
+​​ ​I'm steal--​ ​​
+[38:32] ​​​ ​I'm stealing a tank, dude. ​ ​​
+​​ ​I'm steal--​ ​​
+[38:33] ​​​ ​I'm stealing a TANK!​ ​​
+[38:33] ​​​ ​I'm stealing a TANK!​ ​​
+[38:34] ​​​ ​I feel like it's my best way of ​ ​​
+​​ ​keeping myself alive right now.​ ​​
+[38:34] ​​​ ​I feel like it's my best way of ​ ​​
+​​ ​keeping myself alive right now.​ ​​
+[38:38] ​​​ ​All right, what happens next?​ ​​
+[38:38] ​​​ ​All right, what happens next?​ ​​
+[38:40] ​​​ ​You'll see.​ ​​
+[38:40] ​​​ ​You'll see.​ ​​
+[38:43] ​​​ ​Okay, going in--​ ​​
+[38:43] ​​​ ​Okay, going in--​ ​​
+[38:44] ​​​ ​Ohh, are you gonna shoot ​ ​​
+​​ ​that PLANE?!​ ​​
+[38:44] ​​​ ​Ohh, are you gonna shoot ​ ​​
+​​ ​that PLANE?!​ ​​
+[38:45] ​​​ ​Yesss, I AM!​ ​​
+[38:45] ​​​ ​Yesss, I AM!​ ​​
+[38:46] ​​​ ​NOOOoO!​ ​​
+[38:46] ​​​ ​NOOOoO!​ ​​
+[38:46] ​​​ ​That plane is going DOWN.​ ​​
+[38:46] ​​​ ​That plane is going DOWN.​ ​​
+[38:47] ​​​ ​The plane is going DOWN, Jimmy.​ ​​
+[38:47] ​​​ ​The plane is going DOWN, Jimmy.​ ​​
+[38:49] ​​​ ​Oh, you missed… ​ ​​
+​​ ​There you go!​ ​​
+[38:49] ​​​ ​Oh, you missed… ​ ​​
+​​ ​There you go!​ ​​
+[38:51] ​​​ ​All RIGHT!​ ​​
+[38:51] ​​​ ​All RIGHT!​ ​​
+[38:53] ​​​ ​Wait, did you blow it up?​ ​​
+[38:53] ​​​ ​Wait, did you blow it up?​ ​​
+[38:54] ​​​ ​I blew it up.​ ​​
+[38:54] ​​​ ​I blew it up.​ ​​
+[38:56] ​​​ ​Oh, that's GENIUS to take their tank​ ​​
+[38:56] ​​​ ​Oh, that's GENIUS to take their tank​ ​​
+[38:59] ​​​ ​so they can't easily eliminate--​ ​​
+[38:59] ​​​ ​so they can't easily eliminate--​ ​​
+[39:00] ​​​ ​All right, I'm already at five stars!​ ​​
+[39:00] ​​​ ​All right, I'm already at five stars!​ ​​
+[39:01] ​​​ ​Oh my gosh, ​ ​​
+​​ ​you're already at five stars!​ ​​
+[39:01] ​​​ ​Oh my gosh, ​ ​​
+​​ ​you're already at five stars!​ ​​
+[39:03] ​​​ ​Wait, are you just gonna ​ ​​
+​​ ​blow everything up?​ ​​
+[39:03] ​​​ ​Wait, are you just gonna ​ ​​
+​​ ​blow everything up?​ ​​
+[39:04] ​​​ ​Yup, everything's going down.​ ​​
+[39:04] ​​​ ​Yup, everything's going down.​ ​​
+[39:06] ​​​ ​This is GENIUS! ​ ​​
+​​ ​How did you think of the tank?​ ​​
+[39:06] ​​​ ​This is GENIUS! ​ ​​
+​​ ​How did you think of the tank?​ ​​
+[39:08] ​​​ ​Bro, uhh, let's just say, ​ ​​
+​​ ​"Thank you, Tareq."​ ​​
+[39:08] ​​​ ​Bro, uhh, let's just say, ​ ​​
+​​ ​"Thank you, Tareq."​ ​​
+[39:10] ​​​ ​Tareq gave me some ideas.​ ​​
+[39:10] ​​​ ​Tareq gave me some ideas.​ ​​
+[39:11] ​​​ ​Whoaaaa!​ ​​
+[39:11] ​​​ ​Whoaaaa!​ ​​
+[39:12] ​​​ ​Bro, you would be SOO dead if ​ ​​
+​​ ​you didn't have this tank.​ ​​
+[39:12] ​​​ ​Bro, you would be SOO dead if ​ ​​
+​​ ​you didn't have this tank.​ ​​
+[39:12] ​​​ ​Tareq gave me so many ideas.​ ​​
+[39:12] ​​​ ​Tareq gave me so many ideas.​ ​​
+[39:18] ​​​ ​Blow up, brooo. Blow up!​ ​​
+[39:18] ​​​ ​Blow up, brooo. Blow up!​ ​​
+[39:19] ​​​ ​Wait, so how do we--​ ​​
+[39:19] ​​​ ​Wait, so how do we--​ ​​
+[39:20] ​​​ ​Oh, are you just gonna...​ ​​
+[39:20] ​​​ ​Oh, are you just gonna...​ ​​
+[39:22] ​​​ ​How--?​ ​​
+[39:22] ​​​ ​How--?​ ​​
+[39:22] ​​​ ​Ohh, you're gonna shoot ​ ​​
+​​ ​down the helicopter?​ ​​
+[39:22] ​​​ ​Ohh, you're gonna shoot ​ ​​
+​​ ​down the helicopter?​ ​​
+[39:24] ​​​ ​How do we get six stars, bro?​ ​​
+[39:24] ​​​ ​How do we get six stars, bro?​ ​​
+[39:25] ​​​ ​THERE we go!​ ​​
+[39:25] ​​​ ​THERE we go!​ ​​
+[39:27] ​​​ ​Oh, GOD.​ ​​
+[39:27] ​​​ ​Oh, GOD.​ ​​
+[39:27] ​​​ ​Ohh, tank battle!​ ​​
+[39:27] ​​​ ​Ohh, tank battle!​ ​​
+[39:29] ​​​ ​Oh, God.​ ​​
+[39:29] ​​​ ​Oh, God.​ ​​
+[39:29] ​​​ ​WAIT!!​ ​​
+[39:29] ​​​ ​WAIT!!​ ​​
+[39:30] ​​​ ​Darius... how many stars?​ ​​
+[39:30] ​​​ ​Darius... how many stars?​ ​​
+[39:30] ​​​ ​Oh, God.​ ​​
+[39:30] ​​​ ​Oh, God.​ ​​
+[39:31] ​​​ ​I have six stars.​ ​​
+[39:31] ​​​ ​I have six stars.​ ​​
+[39:32] ​​​ ​I HAVE SIX STARS!! ​ ​​
+​​ ​I have six stars.​ ​​
+[39:32] ​​​ ​I HAVE SIX STARS!! ​ ​​
+​​ ​I have six stars.​ ​​
+[39:33] ​​​ ​You have six stars, but ​ ​​
+​​ ​you gotta survive three minutes.​ ​​
+[39:33] ​​​ ​You have six stars, but ​ ​​
+​​ ​you gotta survive three minutes.​ ​​
+[39:35] ​​​ ​Got 'em.​ ​​
+[39:35] ​​​ ​Got 'em.​ ​​
+[39:39] ​​​ ​Who's-- Oh my GOD.​ ​​
+[39:39] ​​​ ​Who's-- Oh my GOD.​ ​​
+[39:40] ​​​ ​I think my best options are ​ ​​
+​​ ​to stay in this tank.​ ​​
+[39:40] ​​​ ​I think my best options are ​ ​​
+​​ ​to stay in this tank.​ ​​
+[39:45] ​​​ ​Yes…​ ​​
+[39:45] ​​​ ​Yes…​ ​​
+[39:45] ​​​ ​How-- Where can we go ​ ​​
+​​ ​where less people see you?​ ​​
+[39:45] ​​​ ​How-- Where can we go ​ ​​
+​​ ​where less people see you?​ ​​
+[39:48] ​​​ ​I don't knowww!​ ​​
+[39:48] ​​​ ​I don't knowww!​ ​​
+[39:52] ​​​ ​Oh, God, dude…​ ​​
+[39:52] ​​​ ​Oh, God, dude…​ ​​
+[39:53] ​​​ ​Ohh, NO!​ ​​
+[39:53] ​​​ ​Ohh, NO!​ ​​
+[39:55] ​​​ ​This helicopter's giving me… ​ ​​
+​​ ​troubles right now.​ ​​
+[39:55] ​​​ ​This helicopter's giving me… ​ ​​
+​​ ​troubles right now.​ ​​
+[39:57] ​​​ ​Yeahh…​ ​​
+[39:57] ​​​ ​Yeahh…​ ​​
+[39:59] ​​​ ​Uhh, you're lucky, you're LUCKY!​ ​​
+[39:59] ​​​ ​Uhh, you're lucky, you're LUCKY!​ ​​
+[40:01] ​​​ ​Get out my way.​ ​​
+[40:01] ​​​ ​Get out my way.​ ​​
+[40:02] ​​​ ​Get out MY WAY!​ ​​
+[40:02] ​​​ ​Get out MY WAY!​ ​​
+[40:06] ​​​ ​GET OUT MY WAY!!​ ​​
+[40:06] ​​​ ​GET OUT MY WAY!!​ ​​
+[40:08] ​​​ ​Another tank… Oh, goshhh!​ ​​
+[40:08] ​​​ ​Another tank… Oh, goshhh!​ ​​
+[40:10] ​​​ ​Two minutes.​ ​​
+[40:10] ​​​ ​Two minutes.​ ​​
+[40:13] ​​​ ​Oh, nooo!​ ​​
+[40:13] ​​​ ​Oh, nooo!​ ​​
+[40:15] ​​​ ​I got him, I got him, I got him.​ ​​
+[40:15] ​​​ ​I got him, I got him, I got him.​ ​​
+[40:19] ​​​ ​Oh my gosh. ​ ​​
+​​ ​Nooo, no, no!​ ​​
+[40:19] ​​​ ​Oh my gosh. ​ ​​
+​​ ​Nooo, no, no!​ ​​
+[40:21] ​​​ ​I took damage, I took damage.​ ​​
+[40:21] ​​​ ​I took damage, I took damage.​ ​​
+[40:23] ​​​ ​All stations, watch out.​ ​​
+[40:23] ​​​ ​All stations, watch out.​ ​​
+[40:28] ​​​ ​Oh, no--​ ​​
+[40:28] ​​​ ​Oh, no--​ ​​
+[40:29] ​​​ ​No, no, NO!​ ​​
+[40:29] ​​​ ​No, no, NO!​ ​​
+[40:30] ​​​ ​I can't stop, I can't stop, ​ ​​
+​​ ​I CAN'T STOP!​ ​​
+[40:30] ​​​ ​I can't stop, I can't stop, ​ ​​
+​​ ​I CAN'T STOP!​ ​​
+[40:32] ​​​ ​Bad, uhh-- ​ ​​
+​​ ​Bad idea, bad idea.​ ​​
+[40:32] ​​​ ​Bad, uhh-- ​ ​​
+​​ ​Bad idea, bad idea.​ ​​
+[40:36] ​​​ ​Oh my God, this helicopter makes...​ ​​
+[40:36] ​​​ ​Oh my God, this helicopter makes...​ ​​
+[40:37] ​​​ ​I HAVE to get rid of this helicopter. ​ ​​
+​​ ​It's gonna make--​ ​​
+[40:37] ​​​ ​I HAVE to get rid of this helicopter. ​ ​​
+​​ ​It's gonna make--​ ​​
+[40:39] ​​​ ​It's gonna make my-- ​ ​​
+​​ ​my life SO much harder right now.​ ​​
+[40:39] ​​​ ​It's gonna make my-- ​ ​​
+​​ ​my life SO much harder right now.​ ​​
+[40:43] ​​​ ​Oh my gosh…​ ​​
+[40:43] ​​​ ​Oh my gosh…​ ​​
+[40:44] ​​​ ​Oh my gosh! ​ ​​
+​​ ​My tank is-- is...​ ​​
+[40:44] ​​​ ​Oh my gosh! ​ ​​
+​​ ​My tank is-- is...​ ​​
+[40:44] ​​​ ​Minute and ten.​ ​​
+[40:44] ​​​ ​Minute and ten.​ ​​
+[40:45] ​​​ ​My tank is taking a lotta ​ ​​
+​​ ​damage right now.​ ​​
+[40:45] ​​​ ​My tank is taking a lotta ​ ​​
+​​ ​damage right now.​ ​​
+[40:56] ​​​ ​Why would--​ ​​
+[40:56] ​​​ ​Why would--​ ​​
+[40:56] ​​​ ​Oh my goshh…​ ​​
+[40:56] ​​​ ​Oh my goshh…​ ​​
+[40:59] ​​​ ​Oh my God-- Oh, NO!​ ​​
+[40:59] ​​​ ​Oh my God-- Oh, NO!​ ​​
+[40:59] ​​​ ​OhH?!​ ​​
+[40:59] ​​​ ​OhH?!​ ​​
+[40:59] ​​​ ​Oh, nooo!!​ ​​
+[40:59] ​​​ ​Oh, nooo!!​ ​​
+[41:03] ​​​ ​Ohh…​ ​​
+[41:03] ​​​ ​Ohh…​ ​​
+[41:19] ​​​ ​Mom, do you wanna come in ​ ​​
+​​ ​and give him a hug?​ ​​
+[41:19] ​​​ ​Mom, do you wanna come in ​ ​​
+​​ ​and give him a hug?​ ​​
+[41:25] ​​​ ​It's all right, son.​ ​​
+[41:25] ​​​ ​It's all right, son.​ ​​
+[41:28] ​​​ ​It's okay.​ ​​
+[41:28] ​​​ ​It's okay.​ ​​
+[41:30] ​​​ ​It's all right.​ ​​
+[41:30] ​​​ ​It's all right.​ ​​
+[41:31] ​​​ ​You still a winner in my book! ​ ​​
+​​ ​You always a winner, you know.​ ​​
+[41:31] ​​​ ​You still a winner in my book! ​ ​​
+​​ ​You always a winner, you know.​ ​​
+[41:34] ​​​ ​tee hah HAHA!​ ​​
+[41:34] ​​​ ​tee hah HAHA!​ ​​
+[41:36] ​​​ ​Mmhmm…​ ​​
+[41:36] ​​​ ​Mmhmm…​ ​​
+[41:37] ​​​ ​Mm, you can't lose in my-- ​ ​​
+​​ ​in my world.​ ​​
+[41:37] ​​​ ​Mm, you can't lose in my-- ​ ​​
+​​ ​in my world.​ ​​
+[41:40] ​​​ ​So I'm proud of you ​ ​​
+​​ ​whether you win or lose.​ ​​
+[41:40] ​​​ ​So I'm proud of you ​ ​​
+​​ ​whether you win or lose.​ ​​
+[41:42] ​​​ ​It don't matter.​ ​​
+[41:42] ​​​ ​It don't matter.​ ​​
+[41:43] ​​​ ​You still my son, ​ ​​
+​​ ​and I'm still proud of ya.​ ​​
+[41:43] ​​​ ​You still my son, ​ ​​
+​​ ​and I'm still proud of ya.​ ​​
+[41:45] ​​​ ​For sure.​ ​​
+[41:45] ​​​ ​For sure.​ ​​
+[41:46] ​​​ ​I appreciate it.​ ​​
+[41:46] ​​​ ​I appreciate it.​ ​​
+[41:46] ​​​ ​You tried!​ ​​
+[41:46] ​​​ ​You tried!​ ​​
+[41:48] ​​​ ​Absolutely.​ ​​
+[41:48] ​​​ ​Absolutely.​ ​​
+[41:49] ​​​ ​Love you, son.​ ​​
+[41:49] ​​​ ​Love you, son.​ ​​
+[41:50] ​​​ ​Love you too. ​ ​​
+​​ ​I appreciate you.​ ​​
+[41:50] ​​​ ​Love you too. ​ ​​
+​​ ​I appreciate you.​ ​​
+[41:51] ​​​ ​I love you.​ ​​
+[41:51] ​​​ ​I love you.​ ​​
+[41:51] ​​​ ​Thanks, Mom.​ ​​
+[41:51] ​​​ ​Thanks, Mom.​ ​​
+[41:53] ​​​ ​I appreciate it.​ ​​
+[41:53] ​​​ ​I appreciate it.​ ​​
+[41:58] ​​​ ​Dang.​ ​​
+[41:58] ​​​ ​Dang.​ ​​
+[42:01] ​​​ ​Forty-three seconds were left.​ ​​
+[42:01] ​​​ ​Forty-three seconds were left.​ ​​
+[42:05] ​​​ ​Do you wish you, wa-- maybe waited ​ ​​
+​​ ​another minute before you went in there?​ ​​
+[42:05] ​​​ ​Do you wish you, wa-- maybe waited ​ ​​
+​​ ​another minute before you went in there?​ ​​
+[42:09] ​​​ ​It probably would've made things ​ ​​
+​​ ​a little easier.​ ​​
+[42:09] ​​​ ​It probably would've made things ​ ​​
+​​ ​a little easier.​ ​​
+[42:11] ​​​ ​Yeah, you--​ ​​
+[42:11] ​​​ ​Yeah, you--​ ​​
+[42:12] ​​​ ​You got six stars VERY quick. ​ ​​
+​​ ​I was shocked.​ ​​
+[42:12] ​​​ ​You got six stars VERY quick. ​ ​​
+​​ ​I was shocked.​ ​​
+[42:14] ​​​ ​Yeah…​ ​​
+[42:14] ​​​ ​Yeah…​ ​​
+[42:15] ​​​ ​I mean, we're not gonna send ​ ​​
+​​ ​her home empty-handed.​ ​​
+[42:15] ​​​ ​I mean, we're not gonna send ​ ​​
+​​ ​her home empty-handed.​ ​​
+[42:17] ​​​ ​We're gonna hook Darius' mom up ​ ​​
+​​ ​with 25 grand,​ ​​
+[42:17] ​​​ ​We're gonna hook Darius' mom up ​ ​​
+​​ ​with 25 grand,​ ​​
+[42:20] ​​​ ​and we can run it back.​ ​​
+[42:20] ​​​ ​and we can run it back.​ ​​
+[42:21] ​​​ ​I… I feel bad.​ ​​
+[42:21] ​​​ ​I… I feel bad.​ ​​
+[42:23] ​​​ ​I'd love to see you have ​ ​​
+​​ ​another shot.​ ​​
+[42:23] ​​​ ​I'd love to see you have ​ ​​
+​​ ​another shot.​ ​​
+[42:27] ​​​ ​Darius will get a second chance ​ ​​
+​​ ​to compete for his mom.​ ​​
+[42:27] ​​​ ​Darius will get a second chance ​ ​​
+​​ ​to compete for his mom.​ ​​
+[42:30] ​​​ ​That I promise.​ ​​
+[42:30] ​​​ ​That I promise.​ ​​
