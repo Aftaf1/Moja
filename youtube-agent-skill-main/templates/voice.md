@@ -1,0 +1,1 @@
+I speak in a casual, energetic tone, explaining topics simply and directly to my audience
