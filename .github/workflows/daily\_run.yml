@@ -17,4 +17,4 @@ jobs:
           python-version: '3.12'
 
       - name: Run script
-        run: python skills/yt-script/yt-script.py
+        run: python skills/yt-chapters/yt-chapters.py
