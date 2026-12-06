@@ -17,4 +17,5 @@ jobs:
           python-version: '3.12'
 
       - name: Run script
-        run: python youtube-agent-skill-main/skills/yt-chapters/chapters.py
+        run: python youtube-agent-skill-main/skills/yt-chapters/chapters.py transcript.srt.txt
+        
