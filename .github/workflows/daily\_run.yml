@@ -17,9 +17,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run script
+      - name: Install YouTube API dependencies
+        run: pip install google-auth google-api-python-client
+
+      - name: Generate chapters
+        run: python youtube-agent-skill-main/skills/yt-chapters/chapters.py transcript.srt.txt
+
+      - name: Upload video draft
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python youtube-agent-skill-main/skills/yt-chapters/chapters.py transcript.srt.txt
+        run: python upload.py
