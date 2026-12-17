@@ -1,9 +1,17 @@
+import json
 import os
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 def upload_video():
+    if not os.path.exists("video.mp4") or not os.path.exists("metadata.json"):
+        print("video.mp4 or metadata.json missing; skipping upload.")
+        return
+
+    with open("metadata.json", "r", encoding="utf-8") as f:
+        meta = json.load(f)
+
     creds = Credentials(
         token=None,
         refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
@@ -11,33 +19,52 @@ def upload_video():
         client_id=os.environ["YOUTUBE_CLIENT_ID"],
         client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
     )
-
     youtube = build("youtube", "v3", credentials=creds)
 
-    video_file = "video.mp4"
-    if not os.path.exists(video_file):
-        print("No video.mp4 found in repository; skipping upload.")
-        return
+    hashtags_str = " ".join(meta.get("hashtags", ["#Shorts", "#AI", "#Automation"]))
+    title = meta.get("title", "AI Automation Short")
+    if "#Shorts" not in title and len(title) <= 91:
+        title = f"{title} #Shorts"
+
+    description = f"{meta.get('description', '')}\n\n{hashtags_str}".strip()
+    tags = list(dict.fromkeys(meta.get("tags", []) + ["Shorts", "AI", "Automation"]))
 
     body = {
         "snippet": {
-            "title": "Automated Upload Draft",
-            "description": "Chapters and affiliate links go here.",
+            "title": title[:100],
+            "description": description[:5000],
+            "tags": tags,
             "categoryId": "28",  # Science & Technology
         },
         "status": {
-            "privacyStatus": "private"
+            "privacyStatus": "private",  # Change to "public" after your first test run
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": True,  # Marks video as AI/altered content in YouTube Studio
+        },
+        "paidProductPlacementDetails": {
+            "hasPaidProductPlacement": False
         },
     }
 
-    media = MediaFileUpload(video_file, chunksize=-1, resumable=True)
+    media = MediaFileUpload("video.mp4", chunksize=-1, resumable=True)
     request = youtube.videos().insert(
-        part="snippet,status",
+        part="snippet,status,paidProductPlacementDetails",
         body=body,
         media_body=media,
     )
     response = request.execute()
-    print(f"Uploaded successfully! Video ID: {response['id']}")
+    video_id = response["id"]
+    print(f"Uploaded Short successfully! Video ID: {video_id}")
+
+    if os.path.exists("thumbnail.jpg"):
+        try:
+            youtube.thumbnails().set(
+                videoId=video_id,
+                media_body=MediaFileUpload("thumbnail.jpg"),
+            ).execute()
+            print("Uploaded custom thumbnail.")
+        except Exception as e:
+            print(f"Thumbnail upload skipped (video may still be processing): {e}")
 
 if __name__ == "__main__":
     upload_video()
