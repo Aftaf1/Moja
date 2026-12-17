@@ -3,6 +3,7 @@ import json
 import os
 import random
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -17,6 +18,12 @@ TOPIC_ANGLES = [
     "a surprising new tech breakthrough everyday people are ignoring",
     "a hidden smartphone or browser AI feature most people don't know exists",
     "a scary or unexpected real-world consequence of modern AI",
+]
+
+MODELS_TO_TRY = [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
 ]
 
 def generate_short_plan():
@@ -47,18 +54,31 @@ def generate_short_plan():
       "thumbnail_prompt": "Bold high-contrast vertical 9:16 futuristic AI cover art, glowing neon accents, no text"
     }}
     """
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=script_prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.9,
-        ),
-    )
-    plan = json.loads(response.text)
-    with open("metadata.json", "w", encoding="utf-8") as f:
-        json.dump(plan, f, indent=2)
-    return plan
+
+    last_err = None
+    for model_name in MODELS_TO_TRY:
+        for attempt in range(2):
+            try:
+                print(f"Trying {model_name} (attempt {attempt + 1})...")
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=script_prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.9,
+                    ),
+                )
+                plan = json.loads(response.text)
+                with open("metadata.json", "w", encoding="utf-8") as f:
+                    json.dump(plan, f, indent=2)
+                print(f"Script generated successfully with {model_name}.")
+                return plan
+            except Exception as e:
+                last_err = e
+                print(f"{model_name} failed: {e}")
+                time.sleep(5)
+
+    raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
 
 async def make_voiceover_and_subs(text):
     communicate = edge_tts.Communicate(text, voice="en-US-ChristopherNeural", rate="+5%")
