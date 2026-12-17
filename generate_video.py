@@ -112,7 +112,6 @@ def make_fallback_background(out_path, width=1080, height=1920, index=0):
     try:
         subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
-        # Solid color fallback if gradients filter isn't supported in this FFmpeg build
         subprocess.check_call([
             "ffmpeg", "-y",
             "-f", "lavfi",
