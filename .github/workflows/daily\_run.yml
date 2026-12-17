@@ -1,8 +1,7 @@
 name: Daily Run
 on:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '0 13 * * *'  # Runs daily at 6:30 PM IST (13:00 UTC)
   workflow_dispatch:
 
 jobs:
@@ -10,20 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install YouTube API dependencies
-        run: pip install google-auth google-api-python-client
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Generate chapters
-        run: python youtube-agent-skill-main/skills/yt-chapters/chapters.py transcript.srt.txt
+      - name: Install Python dependencies
+        run: pip install google-genai google-auth google-api-python-client edge-tts
 
-      - name: Upload video draft
+      - name: Generate 9:16 AI Short & metadata
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python generate_video.py
+
+      - name: Upload AI-labeled Short to YouTube
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
