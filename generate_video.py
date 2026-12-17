@@ -26,6 +26,14 @@ MODELS_TO_TRY = [
     "gemini-2.5-flash-lite",
 ]
 
+FALLBACK_PALETTES = [
+    ("0x0f0c29", "0x302b63"),
+    ("0x09203f", "0x537895"),
+    ("0x141e30", "0x243b55"),
+    ("0x200122", "0x6f0000"),
+    ("0x000428", "0x004e92"),
+]
+
 def generate_short_plan():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     today = datetime.now().strftime("%B %d, %Y")
@@ -92,12 +100,39 @@ async def make_voiceover_and_subs(text):
     with open("captions.srt", "w", encoding="utf-8") as srt_file:
         srt_file.write(submaker.get_srt())
 
-def download_image(prompt, out_path, width=1080, height=1920):
-    encoded = urllib.parse.quote(prompt)
-    url = f"https://image.pollinations.ai/prompt/{encoded}?width={width}&height={height}&nologo=true"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(out_path, "wb") as f:
-        f.write(resp.read())
+def make_fallback_background(out_path, width=1080, height=1920, index=0):
+    c0, c1 = FALLBACK_PALETTES[index % len(FALLBACK_PALETTES)]
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "lavfi",
+        "-i", f"gradients=s={width}x{height}:c0={c0}:c1={c1}:x0=0:y0=0:x1={width}:y1={height}:duration=1",
+        "-frames:v", "1",
+        out_path,
+    ]
+    try:
+        subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        # Solid color fallback if gradients filter isn't supported in this FFmpeg build
+        subprocess.check_call([
+            "ffmpeg", "-y",
+            "-f", "lavfi",
+            "-i", f"color=c={c0}:s={width}x{height}:d=1",
+            "-frames:v", "1",
+            out_path,
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f"Created free local background: {out_path}")
+
+def download_image(prompt, out_path, width=1080, height=1920, index=0):
+    try:
+        encoded = urllib.parse.quote(prompt)
+        url = f"https://image.pollinations.ai/prompt/{encoded}?width={width}&height={height}&nologo=true"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as f:
+            f.write(resp.read())
+        print(f"Downloaded image: {out_path}")
+    except Exception as e:
+        print(f"Image API failed ({e}); using free local gradient background instead.")
+        make_fallback_background(out_path, width=width, height=height, index=index)
 
 def get_audio_duration(path):
     cmd = [
@@ -140,10 +175,10 @@ def main():
     scene_files = []
     for i, p in enumerate(plan["scene_prompts"][:4]):
         img_path = f"scene_{i}.jpg"
-        download_image(p, img_path)
+        download_image(p, img_path, index=i)
         scene_files.append(img_path)
 
-    download_image(plan["thumbnail_prompt"], "thumbnail.jpg", width=1080, height=1920)
+    download_image(plan["thumbnail_prompt"], "thumbnail.jpg", width=1080, height=1920, index=4)
     render_vertical_video(scene_files, "voice.mp3", "captions.srt", "video.mp4")
     print("Generated viral AI & Tech Short successfully.")
 
