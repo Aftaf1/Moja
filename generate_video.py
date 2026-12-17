@@ -15,7 +15,7 @@ def generate_short_plan():
 
     # Step A: Research the biggest viral AI / tech story happening right now
     trend_resp = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=(
             f"Today is {today}. Search for the single most viral, shocking, or debated trending topic "
             "right now in AI tools, major AI model launches, tech breakthroughs, or big tech news. "
@@ -56,7 +56,7 @@ def generate_short_plan():
     }}
     """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=script_prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
