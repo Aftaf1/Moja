@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import random
 import subprocess
 import urllib.parse
 import urllib.request
@@ -9,32 +10,23 @@ from google import genai
 from google.genai import types
 import edge_tts
 
+TOPIC_ANGLES = [
+    "a mind-blowing free AI tool that replaces expensive paid software",
+    "a shocking AI automation trick that saves hours every week",
+    "a controversial debate about how AI is changing jobs and creativity",
+    "a surprising new tech breakthrough everyday people are ignoring",
+    "a hidden smartphone or browser AI feature most people don't know exists",
+    "a scary or unexpected real-world consequence of modern AI",
+]
+
 def generate_short_plan():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     today = datetime.now().strftime("%B %d, %Y")
+    angle = random.choice(TOPIC_ANGLES)
 
-    # Step A: Research the biggest viral AI / tech story happening right now
-    trend_resp = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=(
-            f"Today is {today}. Search for the single most viral, shocking, or debated trending topic "
-            "right now in AI tools, major AI model launches, tech breakthroughs, or big tech news. "
-            "Pick ONE specific tool, feature, or controversy that everyday people care about and works great as a 30-second YouTube Short."
-        ),
-        config=types.GenerateContentConfig(
-            tools=[types.Tool(google_search=types.GoogleSearch())],
-            temperature=0.8,
-        ),
-    )
-    trending_topic = trend_resp.text.strip()
-    print(f"Trending AI/Tech topic selected: {trending_topic[:120]}...")
-
-    # Step B: Turn it into a high-retention 30-second Short
     script_prompt = f"""
-    Based on this trending AI/Tech topic from {today}:
-    {trending_topic}
-
-    Write a viral 30-second YouTube Short using this exact structure:
+    Today is {today}. Create a viral 30-second YouTube Short about {angle}.
+    Use this exact high-retention structure:
     - 0-2s: Bold, curiosity-gap hook (never say "welcome back" or "today we talk about").
     - 2-22s: 2-3 fast, punchy facts about what it does and why people are shocked or worried.
     - 22-28s: A short debate question that makes viewers argue in the comments.
@@ -42,7 +34,7 @@ def generate_short_plan():
     Return ONLY valid JSON with these exact keys:
     {{
       "title": "Catchy curiosity/debate title under 75 chars",
-      "description": "2 short sentences summarizing the news + a question for the comments",
+      "description": "2 short sentences summarizing the topic + a question for the comments",
       "hashtags": ["#Shorts", "#AI", "#TechNews", "#AITools", "#Viral"],
       "tags": ["AI news", "AI tools", "tech shorts", "artificial intelligence", "viral tech"],
       "voiceover": "Natural, energetic spoken script of 70-85 words.",
@@ -60,7 +52,7 @@ def generate_short_plan():
         contents=script_prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            temperature=0.85,
+            temperature=0.9,
         ),
     )
     plan = json.loads(response.text)
