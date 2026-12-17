@@ -1,7 +1,7 @@
 name: Daily Run
 on:
   schedule:
-    - cron: '0 13 * * *'  # Runs daily at 6:30 PM IST (13:00 UTC)
+    - cron: '30 22 * * *'  # Runs daily at 4:00 AM IST (22:30 UTC)
   workflow_dispatch:
 
 jobs:
