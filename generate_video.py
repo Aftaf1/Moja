@@ -4,36 +4,63 @@ import os
 import subprocess
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from google import genai
 from google.genai import types
 import edge_tts
 
 def generate_short_plan():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    prompt = """
-    Create a viral 30-second YouTube Short concept about AI automation, useful AI tools, or a surprising tech tip.
+    today = datetime.now().strftime("%B %d, %Y")
+
+    # Step A: Research the biggest viral AI / tech story happening right now
+    trend_resp = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=(
+            f"Today is {today}. Search for the single most viral, shocking, or debated trending topic "
+            "right now in AI tools, major AI model launches, tech breakthroughs, or big tech news. "
+            "Pick ONE specific tool, feature, or controversy that everyday people care about and works great as a 30-second YouTube Short."
+        ),
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.8,
+        ),
+    )
+    trending_topic = trend_resp.text.strip()
+    print(f"Trending AI/Tech topic selected: {trending_topic[:120]}...")
+
+    # Step B: Turn it into a high-retention 30-second Short
+    script_prompt = f"""
+    Based on this trending AI/Tech topic from {today}:
+    {trending_topic}
+
+    Write a viral 30-second YouTube Short using this exact structure:
+    - 0-2s: Bold, curiosity-gap hook (never say "welcome back" or "today we talk about").
+    - 2-22s: 2-3 fast, punchy facts about what it does and why people are shocked or worried.
+    - 22-28s: A short debate question that makes viewers argue in the comments.
+
     Return ONLY valid JSON with these exact keys:
-    {
-      "title": "Catchy title under 75 chars",
-      "description": "2 short sentences explaining the value + call to action",
-      "hashtags": ["#Shorts", "#AI", "#Automation", "#AITools", "#Tech"],
-      "tags": ["AI", "AI automation", "AI tools", "tech shorts", "productivity"],
-      "voiceover": "Natural spoken script of about 70-80 words with a strong 2-second hook at the start.",
+    {{
+      "title": "Catchy curiosity/debate title under 75 chars",
+      "description": "2 short sentences summarizing the news + a question for the comments",
+      "hashtags": ["#Shorts", "#AI", "#TechNews", "#AITools", "#Viral"],
+      "tags": ["AI news", "AI tools", "tech shorts", "artificial intelligence", "viral tech"],
+      "voiceover": "Natural, energetic spoken script of 70-85 words.",
       "scene_prompts": [
-        "Vertical 9:16 cinematic visual prompt for scene 1 (no text in image)",
-        "Vertical 9:16 cinematic visual prompt for scene 2 (no text in image)",
-        "Vertical 9:16 cinematic visual prompt for scene 3 (no text in image)",
-        "Vertical 9:16 cinematic visual prompt for scene 4 (no text in image)"
+        "Vertical 9:16 sleek futuristic tech visual matching part 1, cinematic lighting (no text in image)",
+        "Vertical 9:16 dramatic high-contrast AI concept visual matching part 2 (no text in image)",
+        "Vertical 9:16 neon cyber/tech storytelling visual matching part 3 (no text in image)",
+        "Vertical 9:16 striking futuristic finale visual matching part 4 (no text in image)"
       ],
-      "thumbnail_prompt": "Bold high-contrast vertical 9:16 cover art prompt, glowing futuristic AI aesthetic, no text"
-    }
+      "thumbnail_prompt": "Bold high-contrast vertical 9:16 futuristic AI cover art, glowing neon accents, no text"
+    }}
     """
     response = client.models.generate_content(
         model="gemini-2.5-flash",
-        contents=prompt,
+        contents=script_prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            temperature=0.8,
+            temperature=0.85,
         ),
     )
     plan = json.loads(response.text)
@@ -42,7 +69,7 @@ def generate_short_plan():
     return plan
 
 async def make_voiceover_and_subs(text):
-    communicate = edge_tts.Communicate(text, voice="en-US-ChristopherNeural")
+    communicate = edge_tts.Communicate(text, voice="en-US-ChristopherNeural", rate="+5%")
     submaker = edge_tts.SubMaker()
     with open("voice.mp3", "wb") as audio_file:
         async for chunk in communicate.stream():
@@ -81,7 +108,7 @@ def render_vertical_video(scene_files, audio_path, srt_path, output_path):
     vf = (
         "scale=1080:1920:force_original_aspect_ratio=increase,"
         "crop=1080:1920,"
-        f"subtitles={srt_path}:force_style='Fontsize=20,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=120'"
+        f"subtitles={srt_path}:force_style='Fontsize=20,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=140'"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -106,7 +133,7 @@ def main():
 
     download_image(plan["thumbnail_prompt"], "thumbnail.jpg", width=1080, height=1920)
     render_vertical_video(scene_files, "voice.mp3", "captions.srt", "video.mp4")
-    print("Generated video.mp4, thumbnail.jpg, and metadata.json successfully.")
+    print("Generated viral AI & Tech Short successfully.")
 
 if __name__ == "__main__":
     main()
