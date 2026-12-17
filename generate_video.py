@@ -95,10 +95,11 @@ async def make_voiceover_and_subs(text):
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
                 audio_file.write(chunk["data"])
-            elif chunk["type"] == "WordBoundary":
+            elif chunk["type"] in ("WordBoundary", "SentenceBoundary"):
                 submaker.feed(chunk)
+    srt_content = submaker.get_srt().strip()
     with open("captions.srt", "w", encoding="utf-8") as srt_file:
-        srt_file.write(submaker.get_srt())
+        srt_file.write(srt_content)
 
 def make_fallback_background(out_path, width=1080, height=1920, index=0):
     c0, c1 = FALLBACK_PALETTES[index % len(FALLBACK_PALETTES)]
@@ -151,11 +152,16 @@ def render_vertical_video(scene_files, audio_path, srt_path, output_path):
             f.write(f"duration {per_scene:.2f}\n")
         f.write(f"file '{scene_files[-1]}'\n")
 
-    vf = (
-        "scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,"
-        f"subtitles={srt_path}:force_style='Fontsize=20,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=140'"
-    )
+    has_subs = os.path.exists(srt_path) and os.path.getsize(srt_path) > 10
+    vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+    if has_subs:
+        vf += (
+            f",subtitles={srt_path}:force_style="
+            "'Fontsize=20,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=140'"
+        )
+    else:
+        print("No subtitle cues found; rendering video without burned-in captions.")
+
     cmd = [
         "ffmpeg", "-y",
         "-f", "concat", "-safe", "0", "-i", concat_list,
@@ -165,7 +171,23 @@ def render_vertical_video(scene_files, audio_path, srt_path, output_path):
         "-c:a", "aac", "-shortest",
         output_path
     ]
-    subprocess.check_call(cmd)
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        print("FFmpeg stderr:", result.stderr)
+        if has_subs:
+            print("Retrying FFmpeg without subtitles filter...")
+            cmd_no_subs = [
+                "ffmpeg", "-y",
+                "-f", "concat", "-safe", "0", "-i", concat_list,
+                "-i", audio_path,
+                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+                "-c:a", "aac", "-shortest",
+                output_path
+            ]
+            subprocess.check_call(cmd_no_subs)
+        else:
+            raise subprocess.CalledProcessError(result.returncode, cmd)
 
 def main():
     plan = generate_short_plan()
