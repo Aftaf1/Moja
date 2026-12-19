@@ -4,64 +4,74 @@ import os
 import random
 import subprocess
 import time
-import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime
+from pathlib import Path
+
+import edge_tts
 from google import genai
 from google.genai import types
-import edge_tts
-
-TOPIC_ANGLES = [
-    "a mind-blowing free AI tool that replaces expensive paid software",
-    "a shocking AI automation trick that saves hours every week",
-    "a controversial debate about how AI is changing jobs and creativity",
-    "a surprising new tech breakthrough everyday people are ignoring",
-    "a hidden smartphone or browser AI feature most people don't know exists",
-    "a scary or unexpected real-world consequence of modern AI",
-]
 
 MODELS_TO_TRY = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
+    "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
 ]
 
 FALLBACK_PALETTES = [
-    ("0x0f0c29", "0x302b63"),
-    ("0x09203f", "0x537895"),
+    ("0x0b0f19", "0x162138"),
+    ("0x09203f", "0x1e3a5f"),
     ("0x141e30", "0x243b55"),
-    ("0x200122", "0x6f0000"),
-    ("0x000428", "0x004e92"),
+    ("0x111827", "0x312e81"),
 ]
+
+
+def get_trending_ai_headline():
+    try:
+        url = "https://news.google.com/rss/search?q=artificial+intelligence+OR+AI+tools+when:1d&hl=en-US&gl=US&ceid=US:en"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            root = ET.fromstring(resp.read())
+        items = root.findall("./channel/item/title")
+        headlines = [item.text.split(" - ")[0].strip() for item in items[:10] if item.text]
+        if headlines:
+            return random.choice(headlines)
+    except Exception as e:
+        print(f"RSS fetch failed ({e}); using fallback topic.")
+    return "A new AI breakthrough is changing how people work and study"
+
 
 def generate_short_plan():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     today = datetime.now().strftime("%B %d, %Y")
-    angle = random.choice(TOPIC_ANGLES)
+    headline = get_trending_ai_headline()
+    print(f"Selected headline: {headline}")
 
     script_prompt = f"""
-    Today is {today}. Create a viral 30-second YouTube Short about {angle}.
-    Use this exact high-retention structure:
-    - 0-2s: Bold, curiosity-gap hook (never say "welcome back" or "today we talk about").
-    - 2-22s: 2-3 fast, punchy facts about what it does and why people are shocked or worried.
-    - 22-28s: A short debate question that makes viewers argue in the comments.
+Today is {today}.
+Turn this real AI/tech headline into a gripping 30-35 second YouTube Short:
+Headline: "{headline}"
 
-    Return ONLY valid JSON with these exact keys:
-    {{
-      "title": "Catchy curiosity/debate title under 75 chars",
-      "description": "2 short sentences summarizing the topic + a question for the comments",
-      "hashtags": ["#Shorts", "#AI", "#TechNews", "#AITools", "#Viral"],
-      "tags": ["AI news", "AI tools", "tech shorts", "artificial intelligence", "viral tech"],
-      "voiceover": "Natural, energetic spoken script of 70-85 words.",
-      "scene_prompts": [
-        "Vertical 9:16 sleek futuristic tech visual matching part 1, cinematic lighting (no text in image)",
-        "Vertical 9:16 dramatic high-contrast AI concept visual matching part 2 (no text in image)",
-        "Vertical 9:16 neon cyber/tech storytelling visual matching part 3 (no text in image)",
-        "Vertical 9:16 striking futuristic finale visual matching part 4 (no text in image)"
-      ],
-      "thumbnail_prompt": "Bold high-contrast vertical 9:16 futuristic AI cover art, glowing neon accents, no text"
-    }}
-    """
+Use this exact high-retention storytelling structure:
+- 0-3s: Punchy, curiosity-gap hook (never say "welcome back" or "today we talk about").
+- 3-25s: 2-3 fast, clear beats explaining what happened and why people are shocked or worried.
+- 25-32s: A short debate question that makes viewers comment.
+
+Return ONLY valid JSON with these exact keys:
+{{
+  "title": "Catchy curiosity/debate title under 75 chars",
+  "description": "2 short sentences summarizing the topic + a question for the comments",
+  "hashtags": ["#Shorts", "#AI", "#TechNews", "#AITools", "#Viral"],
+  "tags": ["AI news", "AI tools", "tech shorts", "artificial intelligence", "viral tech"],
+  "voiceover": "Natural, energetic spoken script of 75-90 words. Zero emojis, zero stage directions.",
+  "scene_prompts": [
+    "Vertical 9:16 moody 3D cinematic animation matching scene 1 (no text, no watermark)",
+    "Vertical 9:16 moody 3D cinematic animation matching scene 2 (no text, no watermark)",
+    "Vertical 9:16 moody 3D cinematic animation matching scene 3 (no text, no watermark)",
+    "Vertical 9:16 moody 3D cinematic animation matching scene 4 (no text, no watermark)"
+  ]
+}}
+"""
 
     last_err = None
     for model_name in MODELS_TO_TRY:
@@ -73,7 +83,7 @@ def generate_short_plan():
                     contents=script_prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
-                        temperature=0.9,
+                        temperature=0.85,
                     ),
                 )
                 plan = json.loads(response.text)
@@ -84,12 +94,13 @@ def generate_short_plan():
             except Exception as e:
                 last_err = e
                 print(f"{model_name} failed: {e}")
-                time.sleep(5)
+                time.sleep(4)
 
     raise RuntimeError(f"All Gemini models failed. Last error: {last_err}")
 
+
 async def make_voiceover_and_subs(text):
-    communicate = edge_tts.Communicate(text, voice="en-US-ChristopherNeural", rate="+5%")
+    communicate = edge_tts.Communicate(text, voice="en-US-AndrewNeural", rate="+6%")
     submaker = edge_tts.SubMaker()
     with open("voice.mp3", "wb") as audio_file:
         async for chunk in communicate.stream():
@@ -101,50 +112,89 @@ async def make_voiceover_and_subs(text):
     with open("captions.srt", "w", encoding="utf-8") as srt_file:
         srt_file.write(srt_content)
 
+
+def get_audio_duration(path):
+    cmd = [
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", path,
+    ]
+    return float(subprocess.check_output(cmd).decode().strip())
+
+
 def make_fallback_background(out_path, width=1080, height=1920, index=0):
     c0, c1 = FALLBACK_PALETTES[index % len(FALLBACK_PALETTES)]
     cmd = [
-        "ffmpeg", "-y",
-        "-f", "lavfi",
+        "ffmpeg", "-y", "-f", "lavfi",
         "-i", f"gradients=s={width}x{height}:c0={c0}:c1={c1}:x0=0:y0=0:x1={width}:y1={height}:duration=1",
-        "-frames:v", "1",
-        out_path,
+        "-frames:v", "1", out_path,
     ]
     try:
         subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         subprocess.check_call([
-            "ffmpeg", "-y",
-            "-f", "lavfi",
+            "ffmpeg", "-y", "-f", "lavfi",
             "-i", f"color=c={c0}:s={width}x{height}:d=1",
-            "-frames:v", "1",
-            out_path,
+            "-frames:v", "1", out_path,
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(f"Created free local background: {out_path}")
 
-def download_image(prompt, out_path, width=1080, height=1920, index=0):
-    try:
-        encoded = urllib.parse.quote(prompt)
-        url = f"https://image.pollinations.ai/prompt/{encoded}?width={width}&height={height}&nologo=true"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp, open(out_path, "wb") as f:
-            f.write(resp.read())
-        print(f"Downloaded image: {out_path}")
-    except Exception as e:
-        print(f"Image API failed ({e}); using free local gradient background instead.")
-        make_fallback_background(out_path, width=width, height=height, index=index)
 
-def get_audio_duration(path):
+def get_flow_clips():
+    clips_dir = Path("clips")
+    if not clips_dir.exists():
+        return []
+    return sorted(
+        str(p) for p in clips_dir.iterdir()
+        if p.suffix.lower() in (".mp4", ".mov", ".webm") and p.is_file()
+    )
+
+
+def render_from_clips(clip_paths, audio_path, srt_path, output_path):
+    print(f"Found {len(clip_paths)} Google Flow clip(s) in clips/. Stitching video...")
+    concat_list = "concat_clips.txt"
+    # Repeat clips in order if needed so video covers full audio length
+    with open(concat_list, "w", encoding="utf-8") as f:
+        for _ in range(3):
+            for c in clip_paths:
+                f.write(f"file '{c}'\n")
+
+    has_subs = os.path.exists(srt_path) and os.path.getsize(srt_path) > 10
+    vf = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1"
+    if has_subs:
+        vf += (
+            f",subtitles={srt_path}:force_style="
+            "'Fontsize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+            "Outline=3,Shadow=1,Alignment=2,MarginV=190'"
+        )
+
     cmd = [
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", path
+        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_list,
+        "-i", audio_path,
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-vf", vf,
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:a", "aac", "-b:a", "192k", "-shortest", output_path,
     ]
-    return float(subprocess.check_output(cmd).decode().strip())
+    subprocess.check_call(cmd)
 
-def render_vertical_video(scene_files, audio_path, srt_path, output_path):
+    # Save clean vertical thumbnail from frame 1 of the first clip
+    subprocess.run([
+        "ffmpeg", "-y", "-i", clip_paths[0],
+        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+        "-frames:v", "1", "thumbnail.jpg",
+    ], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def render_fallback_video(audio_path, srt_path, output_path):
+    print("No clips found in clips/; rendering watermark-free dark gradient fallback.")
+    scene_files = []
+    for i in range(4):
+        img_path = f"scene_{i}.jpg"
+        make_fallback_background(img_path, index=i)
+        scene_files.append(img_path)
+    make_fallback_background("thumbnail.jpg", index=0)
+
     total_dur = get_audio_duration(audio_path)
     per_scene = total_dur / len(scene_files)
-
     concat_list = "concat.txt"
     with open(concat_list, "w", encoding="utf-8") as f:
         for img in scene_files:
@@ -157,51 +207,31 @@ def render_vertical_video(scene_files, audio_path, srt_path, output_path):
     if has_subs:
         vf += (
             f",subtitles={srt_path}:force_style="
-            "'Fontsize=20,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Alignment=2,MarginV=140'"
+            "'Fontsize=22,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+            "Outline=3,Shadow=1,Alignment=2,MarginV=190'"
         )
-    else:
-        print("No subtitle cues found; rendering video without burned-in captions.")
 
-    cmd = [
-        "ffmpeg", "-y",
-        "-f", "concat", "-safe", "0", "-i", concat_list,
+    subprocess.check_call([
+        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_list,
         "-i", audio_path,
         "-vf", vf,
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
-        "-c:a", "aac", "-shortest",
-        output_path
-    ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print("FFmpeg stderr:", result.stderr)
-        if has_subs:
-            print("Retrying FFmpeg without subtitles filter...")
-            cmd_no_subs = [
-                "ffmpeg", "-y",
-                "-f", "concat", "-safe", "0", "-i", concat_list,
-                "-i", audio_path,
-                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
-                "-c:a", "aac", "-shortest",
-                output_path
-            ]
-            subprocess.check_call(cmd_no_subs)
-        else:
-            raise subprocess.CalledProcessError(result.returncode, cmd)
+        "-c:a", "aac", "-b:a", "192k", "-shortest", output_path,
+    ])
+
 
 def main():
     plan = generate_short_plan()
     asyncio.run(make_voiceover_and_subs(plan["voiceover"]))
 
-    scene_files = []
-    for i, p in enumerate(plan["scene_prompts"][:4]):
-        img_path = f"scene_{i}.jpg"
-        download_image(p, img_path, index=i)
-        scene_files.append(img_path)
+    clips = get_flow_clips()
+    if clips:
+        render_from_clips(clips, "voice.mp3", "captions.srt", "video.mp4")
+    else:
+        render_fallback_video("voice.mp3", "captions.srt", "video.mp4")
 
-    download_image(plan["thumbnail_prompt"], "thumbnail.jpg", width=1080, height=1920, index=4)
-    render_vertical_video(scene_files, "voice.mp3", "captions.srt", "video.mp4")
-    print("Generated viral AI & Tech Short successfully.")
+    print("Generated watermark-free AI & Tech Short successfully.")
+
 
 if __name__ == "__main__":
     main()
