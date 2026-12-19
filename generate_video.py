@@ -15,8 +15,8 @@ from google.genai import types
 from PIL import Image, ImageDraw, ImageFont
 
 MODELS_TO_TRY = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
 ]
 
 # High-contrast dark-mode accents (rotates each video so slides stay fresh)
@@ -229,13 +229,8 @@ def render_host_with_slides(plan: dict, audio_path: str, srt_path: str, output_p
     total_dur = get_audio_duration(audio_path)
     fade_dur = 0.45
     n = len(slide_paths)
-    # Each slide clip runs slightly longer to overlap during smooth crossfade transitions
     seg_dur = (total_dur + fade_dur * (n - 1)) / n
 
-    # Build FFmpeg inputs:
-    # 0 = looped host.mp4
-    # 1 = voice.mp3
-    # 2..n+1 = slide PNGs (looped for seg_dur each)
     inputs = [
         "-stream_loop", "-1", "-i", HOST_VIDEO,
         "-i", audio_path,
@@ -244,15 +239,12 @@ def render_host_with_slides(plan: dict, audio_path: str, srt_path: str, output_p
         inputs.extend(["-loop", "1", "-t", f"{seg_dur:.2f}", "-i", sp])
 
     filter_parts = [
-        # Prepare host video at exact 1080x1920
         "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[host]"
     ]
 
-    # Convert each slide PNG to RGBA stream for smooth alpha crossfade
     for i in range(n):
         filter_parts.append(f"[{i + 2}:v]fps=30,format=rgba,setpts=PTS-STARTPTS[s{i}]")
 
-    # Chain smooth fade transitions across the slides
     prev = "s0"
     for i in range(1, n):
         offset = max(0.1, i * (seg_dur - fade_dur))
@@ -262,7 +254,6 @@ def render_host_with_slides(plan: dict, audio_path: str, srt_path: str, output_p
         )
         prev = out_label
 
-    # Overlay the smooth slide deck onto the upper half of host.mp4
     filter_parts.append(f"[host][{prev}]overlay=x=0:y=110:shortest=1[comp]")
 
     has_subs = os.path.exists(srt_path) and os.path.getsize(srt_path) > 10
@@ -289,7 +280,6 @@ def render_host_with_slides(plan: dict, audio_path: str, srt_path: str, output_p
     ]
     subprocess.check_call(cmd)
 
-    # Save frame at 1.5s as clean vertical thumbnail
     subprocess.run([
         "ffmpeg", "-y", "-ss", "1.5", "-i", output_path,
         "-frames:v", "1", "thumbnail.jpg",
