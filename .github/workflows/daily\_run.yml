@@ -13,23 +13,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg & browser deps for Remotion
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Install Python dependencies
+      - name: Prepare video & install Remotion
+        run: |
+          mkdir -p remotion/public
+          cp host.mp4 remotion/public/host.mp4
+          cd remotion
+          npm install
+
+      - name: Render 9:16 Animated Short with Remotion
+        run: |
+          cd remotion
+          npx remotion render src/index.ts MainShort ../output_final.mp4
+
+      - name: Install Python deps for upload
         run: |
           pip install --upgrade pip
-          pip install opencv-python-headless numpy pillow google-api-python-client google-auth-httplib2 google-auth-oauthlib
-
-      - name: Generate 9:16 AI Short & metadata
-        run: python generate_video.py
+          pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib
 
       - name: Upload AI-labeled Short to YouTube
         env:
