@@ -1,0 +1,13 @@
+{
+  "name": "moja-remotion",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "remotion render src/index.ts MainShort ../output_final.mp4"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "remotion": "^4.0.200",
+    "@remotion/cli": "^4.0.200"
+  }
+}
