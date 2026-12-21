@@ -29,8 +29,8 @@ export const GlassCard: React.FC<GlassCardProps> = ({
           inset: "10% 6% -6% 6%",
           borderRadius: 48,
           background: accentColor,
-          opacity: 0.18,
-          filter: "blur(52px)",
+          opacity: 0.24,
+          filter: "blur(58px)",
           pointerEvents: "none",
           zIndex: 0,
         }}
@@ -42,12 +42,12 @@ export const GlassCard: React.FC<GlassCardProps> = ({
           position: "relative",
           zIndex: 2,
           background:
-            "linear-gradient(162deg, rgba(20, 29, 48, 0.78) 0%, rgba(9, 14, 26, 0.68) 100%)",
+            "linear-gradient(162deg, rgba(22, 31, 52, 0.82) 0%, rgba(10, 15, 28, 0.74) 100%)",
           backdropFilter: "blur(26px)",
           WebkitBackdropFilter: "blur(26px)",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: 34,
-          padding: "34px 38px",
+          border: "1px solid rgba(255, 255, 255, 0.09)",
+          borderRadius: 38,
+          padding: "44px 44px",
           boxShadow:
             "0 36px 84px rgba(2, 6, 18, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14)",
           overflow: "hidden",

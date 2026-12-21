@@ -121,7 +121,7 @@ const renderBeatModule = (
   const data = beat.data ?? {};
   if (beat.module === "kinetic_headline") {
     return (
-      <div style={{ position: "absolute", top: 255, left: 48, right: 48 }}>
+      <div style={{ position: "absolute", top: 270, left: 44, right: 44 }}>
         <KineticHeadlineBeat
           data={data as any}
           palette={palette}
@@ -133,7 +133,7 @@ const renderBeatModule = (
   }
   if (beat.module === "browser_window") {
     return (
-      <div style={{ position: "absolute", top: 235, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 205, left: 44, right: 44 }}>
         <BrowserWindowBeat
           data={data as any}
           palette={palette}
@@ -145,7 +145,7 @@ const renderBeatModule = (
   }
   if (beat.module === "terminal_diff") {
     return (
-      <div style={{ position: "absolute", top: 245, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 225, left: 44, right: 44 }}>
         <TerminalDiffBeat
           data={data as any}
           palette={palette}
@@ -156,7 +156,7 @@ const renderBeatModule = (
   }
   if (beat.module === "workflow_diagram") {
     return (
-      <div style={{ position: "absolute", top: 245, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 215, left: 44, right: 44 }}>
         <WorkflowDiagramBeat
           data={data as any}
           palette={palette}
@@ -168,7 +168,7 @@ const renderBeatModule = (
   }
   if (beat.module === "timeline_scrubber") {
     return (
-      <div style={{ position: "absolute", top: 215, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 158, left: 44, right: 44 }}>
         <TimelineScrubberBeat
           data={data as any}
           palette={palette}
@@ -180,7 +180,7 @@ const renderBeatModule = (
   }
   if (beat.module === "quote_debate") {
     return (
-      <div style={{ position: "absolute", top: 235, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 215, left: 44, right: 44 }}>
         <QuoteDebateBeat
           data={data as any}
           palette={palette}
@@ -255,7 +255,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         config: SPRING_SNAPPY,
       });
 
-  const transitionWindowFrames = 13;
+  const transitionWindowFrames = 16;
   const showPrevBeat =
     prevBeat !== null &&
     beatEnterFrame < transitionWindowFrames &&
@@ -272,6 +272,9 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const beatDur = Math.max(0.5, activeBeat.endSec - activeBeat.startSec);
   const beatProgress = (time - activeBeat.startSec) / beatDur;
   const cameraTransform = getCameraTransform(activeBeat.camera, beatProgress, time);
+
+  // Subtle idle micro-float so cards feel alive & weightless throughout every beat
+  const idleFloatY = Math.sin(time * 2.15) * 6.5;
 
   // Word-synced subtle emphasis scale pulse on the active visual focal module
   const emphasisTargets =
@@ -394,7 +397,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         <AbsoluteFill
           style={{
             transform: exitFX.transform,
-            transformOrigin: "50% 30%",
+            transformOrigin: "50% 34%",
             opacity: exitFX.opacity,
             filter: exitFX.blur > 0.2 ? `blur(${exitFX.blur}px)` : "none",
             pointerEvents: "none",
@@ -405,12 +408,12 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         </AbsoluteFill>
       )}
 
-      {/* Active top visual stage with snappy spring transition + camera drift + word-synced pulse */}
+      {/* Active top visual stage with snappy spring transition + idle float + camera drift + word-synced pulse */}
       {beatInView && (
         <AbsoluteFill
           style={{
-            transform: `${enterFX.transform} ${cameraTransform} scale(${1 + emphasisPulse * 0.018})`,
-            transformOrigin: "50% 30%",
+            transform: `translateY(${idleFloatY}px) ${enterFX.transform} ${cameraTransform} scale(${1 + emphasisPulse * 0.022})`,
+            transformOrigin: "50% 34%",
             opacity: enterFX.opacity * finalTailFade,
             filter: enterFX.blur > 0.2 ? `blur(${enterFX.blur}px)` : "none",
             pointerEvents: "none",

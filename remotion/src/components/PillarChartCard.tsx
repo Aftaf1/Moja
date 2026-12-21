@@ -50,9 +50,9 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 220,
-        left: 56,
-        right: 56,
+        top: 198,
+        left: 44,
+        right: 44,
         opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
         transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px)`,
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
@@ -64,13 +64,13 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            marginBottom: 24,
+            marginBottom: 26,
           }}
         >
           <span
             style={{
               color: PALETTE.textWhite,
-              fontSize: 23,
+              fontSize: 25,
               fontWeight: 900,
               letterSpacing: 1.8,
             }}
@@ -81,10 +81,10 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             style={{
               backgroundColor: "rgba(250, 204, 21, 0.18)",
               color: PALETTE.yellow,
-              fontSize: 19,
+              fontSize: 20,
               fontWeight: 900,
               letterSpacing: 1,
-              padding: "6px 18px",
+              padding: "7px 20px",
               borderRadius: 999,
             }}
           >
@@ -98,8 +98,8 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             display: "flex",
             alignItems: "flex-end",
             justifyContent: "space-between",
-            gap: 20,
-            height: 280,
+            gap: 22,
+            height: 330,
             padding: "0 6px",
             borderBottom: "1px solid rgba(255, 255, 255, 0.14)",
           }}

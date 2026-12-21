@@ -117,20 +117,20 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
         {/* Callout quote block with left accent rail */}
         <div
           style={{
-            borderLeft: `5px solid ${palette.primary}`,
-            paddingLeft: 26,
-            marginBottom: 28,
+            borderLeft: `6px solid ${palette.primary}`,
+            paddingLeft: 30,
+            marginBottom: 38,
           }}
         >
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
-              columnGap: 11,
-              rowGap: 8,
-              fontSize: 36,
+              columnGap: 12,
+              rowGap: 12,
+              fontSize: 44,
               fontWeight: 800,
-              lineHeight: 1.24,
+              lineHeight: 1.26,
               color: PALETTE.textWhite,
             }}
           >
@@ -144,7 +144,7 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
                   style={{
                     position: "relative",
                     display: "inline-block",
-                    padding: "0 10px 3px 10px",
+                    padding: "2px 12px 4px 12px",
                     color: pct > 45 ? "#050810" : "#ffffff",
                   }}
                 >
@@ -152,10 +152,10 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
                     style={{
                       position: "absolute",
                       inset: 0,
-                      borderRadius: 10,
+                      borderRadius: 12,
                       background: palette.primary,
-                      clipPath: `inset(0 ${100 - pct}% 0 0 round 10px)`,
-                      boxShadow: `0 0 24px ${palette.glow}`,
+                      clipPath: `inset(0 ${100 - pct}% 0 0 round 12px)`,
+                      boxShadow: `0 0 28px ${palette.glow}`,
                       zIndex: 0,
                     }}
                   />
@@ -167,11 +167,11 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
           {data?.attribution ? (
             <div
               style={{
-                marginTop: 14,
+                marginTop: 22,
                 color: PALETTE.textMuted,
-                fontSize: 18,
+                fontSize: 21,
                 fontWeight: 700,
-                letterSpacing: 1.1,
+                letterSpacing: 1.2,
               }}
             >
               — {data.attribution}
@@ -180,18 +180,18 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
         </div>
 
         {/* Two opposing tension chips */}
-        <div style={{ display: "flex", gap: 16 }}>
+        <div style={{ display: "flex", gap: 20 }}>
           <div
             style={{
               flex: 1,
-              backgroundColor: "rgba(34, 197, 94, 0.14)",
-              borderRadius: 18,
-              padding: "16px 20px",
+              backgroundColor: "rgba(34, 197, 94, 0.16)",
+              borderRadius: 20,
+              padding: "22px 24px",
               textAlign: "center",
               color: "#86efac",
-              fontSize: 19,
+              fontSize: 22,
               fontWeight: 900,
-              letterSpacing: 1.2,
+              letterSpacing: 1.3,
               opacity: pillA,
               transform: `scale(${interpolate(pillA, [0, 1], [0.88, 1])})`,
             }}
@@ -202,13 +202,13 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
             style={{
               flex: 1,
               backgroundColor: palette.secondarySoft,
-              borderRadius: 18,
-              padding: "16px 20px",
+              borderRadius: 20,
+              padding: "22px 24px",
               textAlign: "center",
               color: palette.secondary,
-              fontSize: 19,
+              fontSize: 22,
               fontWeight: 900,
-              letterSpacing: 1.2,
+              letterSpacing: 1.3,
               opacity: pillB,
               transform: `scale(${interpolate(pillB, [0, 1], [0.88, 1])})`,
             }}

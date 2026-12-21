@@ -155,13 +155,13 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                   style={{
                     position: "relative",
                     background: isActive
-                      ? `linear-gradient(145deg, rgba(24, 34, 56, 0.94) 0%, ${palette.soft} 100%)`
-                      : "rgba(12, 19, 34, 0.88)",
-                    borderRadius: 24,
-                    padding: "24px 22px",
+                      ? `linear-gradient(145deg, rgba(26, 38, 62, 0.95) 0%, ${palette.soft} 100%)`
+                      : "rgba(12, 19, 34, 0.90)",
+                    borderRadius: 26,
+                    padding: "36px 28px",
                     boxShadow: isActive
-                      ? `0 18px 42px rgba(2, 6, 18, 0.65), 0 0 36px ${c}44, inset 0 1px 0 ${c}88`
-                      : "0 14px 30px rgba(2, 6, 18, 0.48)",
+                      ? `0 20px 46px rgba(2, 6, 18, 0.66), 0 0 38px ${c}44, inset 0 1px 0 ${c}88`
+                      : "0 14px 32px rgba(2, 6, 18, 0.48)",
                     transform: `scale(${interpolate(pop, [0, 1], [0.84, isActive ? 1.04 : 1.0])})`,
                     opacity: pop,
                   }}
@@ -170,23 +170,23 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 14,
-                      marginBottom: 10,
+                      gap: 16,
+                      marginBottom: 14,
                     }}
                   >
                     <span
                       style={{
-                        width: 38,
-                        height: 38,
+                        width: 44,
+                        height: 44,
                         borderRadius: 999,
                         backgroundColor: isActive ? c : "rgba(30,41,59,0.92)",
                         color: isActive ? "#050810" : PALETTE.textWhite,
-                        fontSize: 20,
+                        fontSize: 22,
                         fontWeight: 900,
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        boxShadow: isActive ? `0 0 22px ${c}` : "none",
+                        boxShadow: isActive ? `0 0 24px ${c}` : "none",
                         opacity: isActive ? 0.8 + pulse * 0.2 : 1,
                       }}
                     >
@@ -195,8 +195,9 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                     <span
                       style={{
                         color: isActive ? c : PALETTE.textWhite,
-                        fontSize: 23,
+                        fontSize: 27,
                         fontWeight: 900,
+                        letterSpacing: 0.6,
                       }}
                     >
                       {node.label}
@@ -204,11 +205,11 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                   </div>
                   <div
                     style={{
-                      color: "#cbd5e1",
-                      fontSize: 18,
+                      color: "#e2e8f0",
+                      fontSize: 22,
                       fontWeight: 700,
-                      letterSpacing: 0.7,
-                      paddingLeft: 52,
+                      lineHeight: 1.25,
+                      paddingLeft: 60,
                     }}
                   >
                     {formatCountUp(node.sub ?? "", countProg)}

@@ -50,26 +50,30 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
     config: SPRING_BOUNCY,
   });
 
-  // Animated cursor glides along a slight arc to the CTA button and clicks
-  const clickFrame = Math.round(Math.min(1.55 * fps, durFrames * 0.5));
-  const cursorMove = spring({
-    frame: Math.max(0, localFrame - 10),
-    fps,
-    config: SPRING_SNAPPY,
+  // Smooth cubic ease-in-out curved cursor travel toward CTA button
+  const clickFrame = Math.round(Math.min(1.45 * fps, durFrames * 0.48));
+  const rawMove = interpolate(localFrame, [8, clickFrame - 3], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
   });
-  const clampedMove = Math.max(0, Math.min(1.05, cursorMove));
-  const arcOffset = Math.sin(Math.min(1, clampedMove) * Math.PI) * -46;
+  const easedMove =
+    rawMove < 0.5
+      ? 4 * rawMove * rawMove * rawMove
+      : 1 - Math.pow(-2 * rawMove + 2, 3) / 2;
+  const arcOffset = Math.sin(easedMove * Math.PI) * -68;
 
-  const cx = interpolate(clampedMove, [0, 1], [690, 195]);
-  const cy = interpolate(clampedMove, [0, 1], [355, 315]) + arcOffset;
+  const cx = interpolate(easedMove, [0, 1], [740, 215]);
+  const cy = interpolate(easedMove, [0, 1], [385, 342]) + arcOffset;
 
   const isAfterClick = localFrame >= clickFrame;
-  const rippleProgress = interpolate(
-    localFrame,
-    [clickFrame, clickFrame + 24],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
+  const ripple1 = interpolate(localFrame, [clickFrame, clickFrame + 24], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const ripple2 = interpolate(localFrame, [clickFrame + 5, clickFrame + 29], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
   const btnPress = interpolate(
     localFrame,
     [clickFrame - 2, clickFrame + 2, clickFrame + 8, clickFrame + 14],
@@ -98,16 +102,16 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
-            padding: "18px 24px",
-            backgroundColor: "rgba(15, 23, 42, 0.72)",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
+            gap: 14,
+            padding: "22px 28px",
+            backgroundColor: "rgba(15, 23, 42, 0.74)",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
           }}
         >
-          <div style={{ display: "flex", gap: 9 }}>
-            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#fb7185" }} />
-            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#facc15" }} />
-            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#4ade80" }} />
+          <div style={{ display: "flex", gap: 10 }}>
+            <span style={{ width: 15, height: 15, borderRadius: 99, backgroundColor: "#fb7185" }} />
+            <span style={{ width: 15, height: 15, borderRadius: 99, backgroundColor: "#facc15" }} />
+            <span style={{ width: 15, height: 15, borderRadius: 99, backgroundColor: "#4ade80" }} />
           </div>
           <div
             style={{
@@ -115,11 +119,11 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               display: "flex",
               alignItems: "center",
               gap: 10,
-              backgroundColor: "rgba(30, 41, 59, 0.65)",
+              backgroundColor: "rgba(30, 41, 59, 0.68)",
               borderRadius: 999,
-              padding: "8px 18px",
+              padding: "10px 20px",
               color: "#cbd5e1",
-              fontSize: 18,
+              fontSize: 20,
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
               overflow: "hidden",
               whiteSpace: "nowrap",
@@ -127,12 +131,12 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
           >
             <span
               style={{
-                width: 8,
-                height: 8,
+                width: 9,
+                height: 9,
                 flexShrink: 0,
                 borderRadius: 99,
                 backgroundColor: palette.positive,
-                boxShadow: `0 0 10px ${palette.positive}`,
+                boxShadow: `0 0 12px ${palette.positive}`,
                 opacity: liveAlpha,
               }}
             />
@@ -143,21 +147,21 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
         </div>
 
         {/* Browser page body */}
-        <div style={{ position: "relative", padding: "32px 36px 38px 36px" }}>
+        <div style={{ position: "relative", padding: "42px 42px 48px 42px" }}>
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: 18,
+              marginBottom: 24,
             }}
           >
             <span
               style={{
                 color: palette.primary,
-                fontSize: 19,
+                fontSize: 21,
                 fontWeight: 900,
-                letterSpacing: 1.6,
+                letterSpacing: 1.7,
               }}
             >
               {(data?.sourceName ?? "AI NEWS").toUpperCase()}
@@ -166,11 +170,11 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               style={{
                 backgroundColor: palette.soft,
                 color: palette.primary,
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: 900,
-                padding: "7px 16px",
+                padding: "8px 18px",
                 borderRadius: 999,
-                boxShadow: `0 0 22px ${palette.glow}`,
+                boxShadow: `0 0 24px ${palette.glow}`,
               }}
             >
               {data?.statusPill ?? "LIVE"}
@@ -180,10 +184,10 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
           <div
             style={{
               color: PALETTE.textWhite,
-              fontSize: 40,
+              fontSize: 46,
               fontWeight: 900,
               lineHeight: 1.18,
-              marginBottom: 16,
+              marginBottom: 22,
               opacity: titlePop,
               transform: `translateY(${interpolate(titlePop, [0, 1], [18, 0])}px)`,
             }}
@@ -193,12 +197,12 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
 
           <div
             style={{
-              color: "#cbd5e1",
-              fontSize: 23,
+              color: "#e2e8f0",
+              fontSize: 27,
               fontWeight: 500,
-              lineHeight: 1.4,
-              marginBottom: 28,
-              minHeight: 66,
+              lineHeight: 1.42,
+              marginBottom: 34,
+              minHeight: 74,
               opacity: snippetPop,
               transform: `translateY(${interpolate(snippetPop, [0, 1], [14, 0])}px)`,
             }}
@@ -206,7 +210,7 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
             {data?.snippet ?? ""}
           </div>
 
-          {/* Interactive CTA button with click ripple */}
+          {/* Interactive CTA button with expanding double click ripple */}
           <div
             style={{
               position: "relative",
@@ -220,48 +224,51 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
                 transform: `scale(${btnPress})`,
                 backgroundColor: isAfterClick ? palette.positive : palette.primary,
                 color: "#050810",
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: 900,
-                padding: "16px 34px",
-                borderRadius: 16,
-                boxShadow: `0 12px 38px ${
-                  isAfterClick ? "rgba(34,197,94,0.6)" : palette.glow
+                padding: "18px 38px",
+                borderRadius: 18,
+                boxShadow: `0 14px 42px ${
+                  isAfterClick ? "rgba(34,197,94,0.62)" : palette.glow
                 }`,
               }}
             >
               {isAfterClick ? "✓ Opened!" : `${data?.ctaLabel ?? "Read More"} →`}
             </div>
-            {rippleProgress > 0 && rippleProgress < 1 && (
-              <span
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  top: "50%",
-                  width: 150,
-                  height: 150,
-                  marginLeft: -75,
-                  marginTop: -75,
-                  borderRadius: "50%",
-                  border: `3px solid ${palette.positive}`,
-                  transform: `scale(${interpolate(rippleProgress, [0, 1], [0.25, 1.6])})`,
-                  opacity: interpolate(rippleProgress, [0, 1], [0.9, 0]),
-                  pointerEvents: "none",
-                }}
-              />
+            {[ripple1, ripple2].map((rp, ri) =>
+              rp > 0 && rp < 1 ? (
+                <span
+                  key={ri}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    width: 160,
+                    height: 160,
+                    marginLeft: -80,
+                    marginTop: -80,
+                    borderRadius: "50%",
+                    border: `${ri === 0 ? 3 : 2}px solid ${ri === 0 ? palette.positive : palette.primary}`,
+                    transform: `scale(${interpolate(rp, [0, 1], [0.25, ri === 0 ? 1.75 : 2.1])})`,
+                    opacity: interpolate(rp, [0, 1], [0.9, 0]),
+                    pointerEvents: "none",
+                  }}
+                />
+              ) : null
             )}
           </div>
 
           {/* Animated cursor vector */}
           <svg
-            width="42"
-            height="42"
+            width="46"
+            height="46"
             viewBox="0 0 32 32"
             style={{
               position: "absolute",
               left: cx,
               top: cy,
-              transform: `scale(${isAfterClick && rippleProgress < 0.25 ? 0.88 : 1})`,
-              filter: "drop-shadow(0 8px 14px rgba(0,0,0,0.68))",
+              transform: `scale(${isAfterClick && ripple1 < 0.25 ? 0.86 : 1})`,
+              filter: "drop-shadow(0 8px 14px rgba(0,0,0,0.72))",
               pointerEvents: "none",
               zIndex: 10,
             }}

@@ -441,7 +441,13 @@ def build_metrics_and_comparison(lead):
     if sig["price"] and not sig["is_free"]:
         metrics.append({"label": "REPORTED PRICE", "value": sig["price"], "tone": "yellow"})
 
-    if sig["is_free"]:
+    price_low = (sig["price"] or "").lower()
+    is_funding_amt = bool(
+        re.search(r"(m|b|million|billion|k)\b", price_low)
+        and "/mo" not in price_low
+        and "month" not in price_low
+    )
+    if sig["is_free"] and not is_funding_amt:
         comparison = {
             "title": "COST VS ALTERNATIVES",
             "leftLabel": "TYPICAL PAID",
@@ -450,6 +456,16 @@ def build_metrics_and_comparison(lead):
             "rightValue": "FREE",
             "badge": "$0 • FREE",
             "footnote": "Open / free access highlighted in today's report",
+        }
+    elif sig["is_free"] and is_funding_amt:
+        comparison = {
+            "title": "FUNDING & ACCESS",
+            "leftLabel": "SEED / FUNDING",
+            "leftValue": sig["price"].upper(),
+            "rightLabel": "LICENSE",
+            "rightValue": "FREE",
+            "badge": f"{sig['price'].upper()} • OPEN",
+            "footnote": f"Open-source launch reported by {lead['sourceName']}",
         }
     elif sig["price"]:
         comparison = {

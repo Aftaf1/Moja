@@ -39,8 +39,10 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
   const safeRightValue = comparison?.rightValue ?? "LIVE";
   const safeFootnote = comparison?.footnote ?? "";
   const safeMetrics = Array.isArray(metrics) ? metrics : [];
+  const leftLow = safeLeftValue.toLowerCase();
   const isPriceLeft =
-    safeLeftValue.includes("$") || safeLeftValue.toLowerCase().includes("/mo");
+    leftLow.includes("/mo") ||
+    (leftLow.includes("$") && !/(m|b|k|million|billion)\b/.test(leftLow));
 
   const enter = spring({
     frame: localFrame,
@@ -71,9 +73,9 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 240,
-        left: 56,
-        right: 56,
+        top: 220,
+        left: 44,
+        right: 44,
         opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
         transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px) scale(${interpolate(
           enter,

@@ -76,9 +76,9 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 970,
-        left: 52,
-        right: 52,
+        top: 942,
+        left: 48,
+        right: 48,
         minHeight: 165,
         display: "flex",
         alignItems: "center",

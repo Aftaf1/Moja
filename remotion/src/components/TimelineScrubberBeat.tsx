@@ -127,8 +127,8 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
           />
         </div>
 
-        {/* Vertical / 2x2 stepped timeline milestones */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* Vertical stepped timeline milestones */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           {safeEvents.map((ev, idx) => {
             const pop = spring({
               frame: Math.max(0, localFrame - idx * 5),
@@ -145,33 +145,33 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 18,
-                  padding: "16px 20px",
-                  borderRadius: 20,
+                  gap: 22,
+                  padding: "22px 24px",
+                  borderRadius: 22,
                   background: isActive
-                    ? `linear-gradient(95deg, ${palette.soft} 0%, rgba(15,23,42,0.75) 100%)`
-                    : "rgba(15, 23, 42, 0.56)",
+                    ? `linear-gradient(95deg, ${palette.soft} 0%, rgba(15,23,42,0.82) 100%)`
+                    : "rgba(15, 23, 42, 0.62)",
                   boxShadow: isActive
-                    ? `0 12px 32px rgba(0,0,0,0.48), inset 0 0 0 1px ${palette.primary}66`
+                    ? `0 14px 36px rgba(0,0,0,0.5), inset 0 0 0 1px ${palette.primary}66`
                     : "none",
-                  opacity: pop * (isActive ? 1 : isDone ? 0.86 : 0.62),
-                  transform: `translateX(${interpolate(pop, [0, 1], [-18, isActive ? 8 : 0])}px)`,
+                  opacity: pop * (isActive ? 1 : isDone ? 0.88 : 0.68),
+                  transform: `translateX(${interpolate(pop, [0, 1], [-20, isActive ? 10 : 0])}px)`,
                 }}
               >
                 <span
                   style={{
-                    minWidth: 52,
-                    height: 36,
-                    borderRadius: 12,
-                    backgroundColor: isActive ? accent : "rgba(30,41,59,0.85)",
+                    minWidth: 58,
+                    height: 44,
+                    borderRadius: 14,
+                    backgroundColor: isActive ? accent : "rgba(30,41,59,0.88)",
                     color: isActive ? "#050810" : PALETTE.textWhite,
-                    fontSize: 17,
+                    fontSize: 20,
                     fontWeight: 900,
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
                     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                    boxShadow: isActive ? `0 0 20px ${palette.glow}` : "none",
+                    boxShadow: isActive ? `0 0 22px ${palette.glow}` : "none",
                   }}
                 >
                   {ev.tag ?? `0${idx + 1}`}
@@ -180,20 +180,20 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
                   <div
                     style={{
                       color: isActive ? accent : PALETTE.textWhite,
-                      fontSize: 19,
+                      fontSize: 22,
                       fontWeight: 900,
-                      letterSpacing: 1.0,
+                      letterSpacing: 1.1,
                     }}
                   >
                     {ev.label}
                   </div>
                   <div
                     style={{
-                      color: "#cbd5e1",
-                      fontSize: 19,
+                      color: "#e2e8f0",
+                      fontSize: 23,
                       fontWeight: 500,
-                      lineHeight: 1.25,
-                      marginTop: 2,
+                      lineHeight: 1.28,
+                      marginTop: 4,
                     }}
                   >
                     {ev.desc}

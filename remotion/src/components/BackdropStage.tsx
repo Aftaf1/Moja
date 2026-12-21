@@ -353,6 +353,40 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         </>
       )}
 
+      {/* Subtle drifting architectural dot grid bridging cards and middle captions */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: `radial-gradient(${palette.primary}38 1.5px, transparent 1.5px)`,
+          backgroundSize: "44px 44px",
+          backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.45)}px`,
+          maskImage:
+            "radial-gradient(ellipse 88% 58% at 50% 48%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.08) 78%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 88% 58% at 50% 48%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.08) 78%, transparent 100%)",
+          opacity: 0.46,
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* Mid-zone soft ambient halo right behind kinetic captions */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 760 + breathe * 14,
+          left: "14%",
+          width: "72%",
+          height: 360,
+          borderRadius: "50%",
+          background: `radial-gradient(ellipse, ${palette.primary}18 0%, ${palette.secondary}0a 50%, transparent 76%)`,
+          filter: "blur(52px)",
+          pointerEvents: "none",
+        }}
+      />
+
       {/* Floating ambient bokeh motes */}
       {MOTES.map((m, i) => {
         const yOff = (m.y - t * m.sp * 1.9) % 100;
