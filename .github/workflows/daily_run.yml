@@ -23,19 +23,24 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Fetch daily AI & tech news from RSS feeds
+        run: |
+          python fetch_news.py --output news_data.json --metadata-output metadata.json
+          cat metadata.json
+
       - name: Install Blender, FFmpeg & browser deps for Remotion
         run: |
           sudo apt-get update
           sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
           blender --version
 
-      - name: Render 9:16 3D stage with Blender
+      - name: Render 12s seamless 3D cityscape loop with Blender
         run: |
           blender --background --factory-startup --python generate_character.py -- \
             --output stage_output.mp4 \
             --width 1080 --height 1920 \
             --render-width 720 --render-height 1280 \
-            --fps 30 --duration 15 --samples 4
+            --fps 30 --duration 12 --samples 4
           ffprobe -v error -show_entries stream=codec_name,pix_fmt,width,height,r_frame_rate,duration -of default=noprint_wrappers=1 stage_output.mp4
 
       - name: Prepare video & install Remotion
@@ -48,19 +53,7 @@ jobs:
       - name: Render 9:16 Animated Short with Remotion
         run: |
           cd remotion
-          npx remotion render src/index.ts MainShort ../video.mp4
-
-      - name: Create metadata.json
-        run: |
-          cat <<EOF > metadata.json
-          {
-            "title": "A Major New Study Proves This #shorts",
-            "description": "The proof is in the data. #shorts #ai #facts",
-            "tags": ["shorts", "data", "facts", "ai"],
-            "categoryId": "27",
-            "privacyStatus": "public"
-          }
-          EOF
+          npx remotion render src/index.ts MainShort ../video.mp4 --props=../news_data.json
 
       - name: Install Python deps for upload
         run: |

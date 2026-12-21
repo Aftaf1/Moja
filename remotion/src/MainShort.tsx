@@ -1,204 +1,145 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Loop,
   OffthreadVideo,
-  spring,
   interpolate,
+  spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { ComparisonStatCard } from "./components/ComparisonStatCard";
+import { PhonePreviewCard } from "./components/PhonePreviewCard";
+import { PillarChartCard } from "./components/PillarChartCard";
+import { SelectionCaption } from "./components/SelectionCaption";
+import { DEFAULT_NEWS_DATA } from "./data/defaultNews";
+import { NewsData, PALETTE } from "./types";
 
-// Edit these timestamps (in seconds) or drive them from a JSON later
-const CARDS = [
-  { start: 0.5, end: 4.5, title: "01. THE HOOK", value: "DATA SPEAKS" },
-  { start: 4.6, end: 9.5, title: "02. THE PROOF", value: "+84% GROWTH" },
-];
-
-const CAPTIONS = [
-  { start: 0.0, end: 1.8, text: "A major new study proves", highlight: "proves" },
-  { start: 1.8, end: 3.8, text: "that what schools actually", highlight: "actually" },
-  { start: 3.8, end: 6.2, text: "do across the board matters", highlight: "matters" },
-  { start: 6.2, end: 9.0, text: "the proof is in the data", highlight: "data" },
-];
-
-export const MainShort: React.FC = () => {
+export const MainShort: React.FC<NewsData> = (incomingProps) => {
+  const data: NewsData = incomingProps?.lead ? incomingProps : DEFAULT_NEWS_DATA;
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+  const totalSec = durationInFrames / fps;
   const time = frame / fps;
 
-  // Subtle Ken Burns zoom on the background host video
-  const bgScale = interpolate(frame, [0, 30 * 15], [1, 1.06], {
+  const loopSeconds = data.video.stageLoopSeconds || 12;
+  const stageLoopFrames = Math.max(1, Math.round(loopSeconds * fps));
+
+  // Subtle slow zoom drift across the full Short
+  const bgScale = interpolate(frame, [0, durationInFrames], [1.0, 1.05], {
     extrapolateRight: "clamp",
   });
 
-  // Animated chart line progress (draws from 0 to 1 between 4.6s and 8s)
-  const chartProgress = interpolate(time, [4.6, 8.0], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  // Relaxed card windows scaled cleanly to total composition length
+  const phoneStart = 0.4;
+  const phoneEnd = Math.min(totalSec * 0.34, 8.9);
 
-  const activeCaption = CAPTIONS.find((c) => time >= c.start && time < c.end);
+  const compStart = phoneEnd + 0.45;
+  const compEnd = Math.min(totalSec * 0.56, 14.2);
+
+  const pillarStart = compEnd + 0.45;
+  const pillarEnd = Math.min(totalSec * 0.87, totalSec - 3.0);
+
+  const outroStart = pillarEnd + 0.35;
+  const outroEnter = spring({
+    frame: Math.max(0, frame - outroStart * fps),
+    fps,
+    config: { damping: 14, stiffness: 115 },
+  });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
-      {/* Background Video */}
+    <AbsoluteFill style={{ backgroundColor: "#070c17", overflow: "hidden" }}>
+      {/* Seamlessly looped 12s Blender 3D cityscape stage */}
       <AbsoluteFill style={{ transform: `scale(${bgScale})` }}>
-        <OffthreadVideo
-          src={staticFile("stage_output.mp4")}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
+        <Loop durationInFrames={stageLoopFrames}>
+          <OffthreadVideo
+            src={staticFile("stage_output.mp4")}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            muted
+          />
+        </Loop>
       </AbsoluteFill>
 
-      {/* Dark subtle gradient at top & bottom for readability */}
+      {/* Atmospheric blue-slate gradient for top caption & card contrast */}
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.75) 100%)",
+            "linear-gradient(180deg, rgba(7, 12, 23, 0.78) 0%, rgba(12, 22, 42, 0.38) 38%, rgba(7, 12, 23, 0.08) 65%, rgba(7, 12, 23, 0.55) 100%)",
+          pointerEvents: "none",
         }}
       />
 
-      {/* Spring-Animated Glassmorphism Cards (Top) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 110,
-          left: 60,
-          right: 60,
-          display: "flex",
-          flexDirection: "column",
-          gap: 24,
-        }}
-      >
-        {CARDS.map((card, i) => {
-          const isVisible = time >= card.start && time <= card.end + 0.5;
-          if (!isVisible) return null;
+      {/* Top Kinetic Captions with Blue Selection-Box Highlight */}
+      <SelectionCaption captions={data.lead.captions} />
 
-          const enter = spring({
-            frame: frame - card.start * fps,
-            fps,
-            config: { damping: 14, stiffness: 120 },
-          });
+      {/* Card (c): Phone Mockup / Article Preview + Tilted Side Cards + Pills */}
+      <PhonePreviewCard
+        lead={data.lead}
+        relatedStories={data.relatedStories}
+        startSec={phoneStart}
+        endSec={phoneEnd}
+      />
 
-          const translateY = interpolate(enter, [0, 1], [-80, 0]);
-          const opacity = interpolate(enter, [0, 1], [0, 1]);
+      {/* Card (a): Comparison / Stat Glassmorphism Card with Floor Reflection */}
+      <ComparisonStatCard
+        comparison={data.lead.comparison}
+        metrics={data.lead.metrics}
+        startSec={compStart}
+        endSec={compEnd}
+      />
 
-          return (
-            <div
-              key={i}
-              style={{
-                transform: `translateY(${translateY}px)`,
-                opacity,
-                background: "rgba(18, 18, 24, 0.72)",
-                backdropFilter: "blur(18px)",
-                border: "2px solid rgba(250, 204, 21, 0.65)",
-                borderRadius: 28,
-                padding: "28px 36px",
-                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    color: "#facc15",
-                    fontSize: 28,
-                    fontWeight: 800,
-                    letterSpacing: 2,
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                >
-                  {card.title}
-                </div>
-                <div
-                  style={{
-                    color: "#ffffff",
-                    fontSize: 48,
-                    fontWeight: 900,
-                    marginTop: 6,
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                >
-                  {card.value}
-                </div>
-              </div>
+      {/* Card (b): Animated 4-Step Pillar Chart (1, 2, 3, 4) */}
+      <PillarChartCard
+        steps={data.lead.steps}
+        startSec={pillarStart}
+        endSec={pillarEnd}
+      />
 
-              {/* Animated SVG Line Chart on Card 2 */}
-              {i === 1 && (
-                <svg width="180" height="80" viewBox="0 0 180 80">
-                  <path
-                    d="M 5 70 Q 45 60, 75 40 T 135 20 T 175 8"
-                    fill="none"
-                    stroke="#facc15"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray="240"
-                    strokeDashoffset={240 * (1 - chartProgress)}
-                    style={{
-                      filter: "drop-shadow(0px 0px 8px rgba(250,204,21,0.8))",
-                    }}
-                  />
-                </svg>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Kinetic Yellow Captions (Bottom) */}
-      {activeCaption && (
+      {/* Clean outro source attribution pill above the presenter */}
+      {time >= outroStart && (
         <div
           style={{
             position: "absolute",
-            bottom: 280,
-            left: 60,
-            right: 60,
-            textAlign: "center",
+            top: 390,
+            left: 80,
+            right: 80,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 16,
+            opacity: outroEnter,
+            transform: `translateY(${interpolate(outroEnter, [0, 1], [28, 0])}px)`,
+            fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
           }}
         >
-          <div
+          <span
             style={{
-              display: "inline-flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "14px",
-              fontSize: 64,
+              backgroundColor: PALETTE.blueSoft,
+              border: `2px solid ${PALETTE.blueBorder}`,
+              color: "#bfdbfe",
+              fontSize: 24,
               fontWeight: 900,
-              textTransform: "uppercase",
-              fontFamily: "Inter, sans-serif",
-              textShadow: "0 6px 24px rgba(0,0,0,0.9)",
-              lineHeight: 1.15,
+              letterSpacing: 1.5,
+              padding: "10px 26px",
+              borderRadius: 999,
+              boxShadow: "0 0 30px rgba(59,130,246,0.45)",
             }}
           >
-            {activeCaption.text.split(" ").map((word, idx) => {
-              const isHighlight =
-                word.toLowerCase().replace(/[^a-z0-9]/g, "") ===
-                activeCaption.highlight.toLowerCase();
-
-              const pop = spring({
-                frame: frame - activeCaption.start * fps,
-                fps,
-                config: { damping: 12, stiffness: 180 },
-              });
-
-              return (
-                <span
-                  key={idx}
-                  style={{
-                    color: isHighlight ? "#facc15" : "#ffffff",
-                    transform: isHighlight
-                      ? `scale(${interpolate(pop, [0, 1], [0.85, 1.12])})`
-                      : "scale(1)",
-                    display: "inline-block",
-                  }}
-                >
-                  {word}
-                </span>
-              );
-            })}
-          </div>
+            {data.lead.sourceName.toUpperCase()}
+          </span>
+          <span
+            style={{
+              color: PALETTE.textWhite,
+              fontSize: 36,
+              fontWeight: 900,
+              textAlign: "center",
+              lineHeight: 1.25,
+              textShadow: "0 8px 26px rgba(4,9,20,0.92)",
+            }}
+          >
+            {data.lead.sourceDomain}
+          </span>
         </div>
       )}
     </AbsoluteFill>

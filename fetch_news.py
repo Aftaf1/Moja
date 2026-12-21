@@ -1,0 +1,703 @@
+"""Daily AI, tech & viral news fetcher for Moja Shorts (zero extra dependencies).
+
+Pulls live stories from free RSS/Atom feeds (TechCrunch AI, The Verge Tech,
+and Hacker News front page), extracts key metrics/GitHub stars, ranks the top
+story + related cards, and writes structured JSON for Remotion and metadata.json
+for YouTube upload.
+
+Usage:
+    python fetch_news.py --output news_data.json --metadata-output metadata.json
+"""
+
+import argparse
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import html
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+
+FEEDS = [
+    ("TechCrunch AI", "https://techcrunch.com/category/artificial-intelligence/feed/"),
+    ("The Verge Tech", "https://www.theverge.com/rss/tech/index.xml"),
+    ("Hacker News", "https://hnrss.org/frontpage"),
+]
+
+KEYWORDS = {
+    "ai": 4,
+    "llm": 5,
+    "gpt": 4,
+    "claude": 5,
+    "gemini": 5,
+    "openai": 4,
+    "anthropic": 4,
+    "open source": 5,
+    "open-source": 5,
+    "free": 5,
+    "agent": 4,
+    "agents": 4,
+    "github": 4,
+    "release": 3,
+    "launch": 3,
+    "model": 3,
+    "benchmark": 4,
+    "viral": 4,
+    "app": 2,
+    "tool": 3,
+    "robot": 3,
+    "chip": 2,
+    "developer": 3,
+    "api": 2,
+    "browser": 2,
+    "video": 2,
+    "code": 3,
+    "coding": 3,
+}
+
+USER_AGENT = "MojaDailyShortsBot/1.0 (+https://github.com/Aftaf1/Moja)"
+REQUEST_TIMEOUT = 12
+
+
+def fetch_url(url: str, accept: str = "*/*") -> bytes:
+    req = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": accept}
+    )
+    with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+        return resp.read()
+
+
+def clean_html(raw: str) -> str:
+    if not raw:
+        return ""
+    text = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", raw)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def local_tag(tag: str) -> str:
+    return tag.split("}", 1)[-1].lower() if "}" in tag else tag.lower()
+
+
+def parse_date(raw: str) -> datetime:
+    if not raw:
+        return datetime.now(timezone.utc)
+    try:
+        dt = parsedate_to_datetime(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        pass
+    try:
+        iso = raw.strip().replace("Z", "+00:00")
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
+def extract_domain(url: str) -> str:
+    try:
+        netloc = urllib.parse.urlparse(url).netloc.lower()
+        return re.sub(r"^www\.", "", netloc) or "news"
+    except Exception:
+        return "news"
+
+
+def parse_feed(source_name: str, xml_bytes: bytes):
+    root = ET.fromstring(xml_bytes)
+    stories = []
+
+    for elem in root.iter():
+        tag = local_tag(elem.tag)
+        if tag not in ("item", "entry"):
+            continue
+
+        title = ""
+        link = ""
+        summary = ""
+        pub_raw = ""
+        raw_desc = ""
+
+        for child in elem:
+            ctag = local_tag(child.tag)
+            ctext = (child.text or "").strip()
+            if ctag == "title" and not title:
+                title = clean_html(ctext)
+            elif ctag == "link" and not link:
+                href = child.attrib.get("href", "").strip()
+                if href:
+                    link = href
+                elif ctext.startswith("http"):
+                    link = ctext
+            elif ctag in ("description", "summary", "content") and not raw_desc:
+                raw_desc = ctext
+                summary = clean_html(ctext)
+            elif ctag in ("pubdate", "published", "updated") and not pub_raw:
+                pub_raw = ctext
+
+        if not title or not link:
+            continue
+
+        # Parse HN engagement stats from hnrss description
+        points = 0
+        comments = 0
+        if source_name == "Hacker News" and raw_desc:
+            m_pts = re.search(r"Points:\s*(\d+)", raw_desc, re.I)
+            m_cmt = re.search(r"#\s*Comments:\s*(\d+)", raw_desc, re.I)
+            if m_pts:
+                points = int(m_pts.group(1))
+            if m_cmt:
+                comments = int(m_cmt.group(1))
+
+        # Remove raw URLs and HN RSS boilerplate from summary text
+        summary = re.sub(r"https?://\S+", "", summary)
+        summary = re.sub(
+            r"(Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+)",
+            "",
+            summary,
+            flags=re.I,
+        )
+        summary = re.sub(r"\s+", " ", summary).strip(" .;-–|")
+        domain = extract_domain(link)
+        if len(summary) < 20:
+            if source_name == "Hacker News" and points > 0:
+                summary = (
+                    f"Trending on Hacker News with {points} points and "
+                    f"{comments} comments from {domain}."
+                )
+            else:
+                summary = ""
+
+        stories.append(
+            {
+                "title": title[:160],
+                "summary": summary[:320],
+                "sourceName": source_name,
+                "sourceDomain": domain,
+                "url": link,
+                "publishedAt": parse_date(pub_raw).isoformat(),
+                "points": points,
+                "comments": comments,
+                "stars": 0,
+                "_published_dt": parse_date(pub_raw),
+            }
+        )
+    return stories
+
+
+def fetch_github_stars(url: str) -> int:
+    m = re.match(r"https?://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", url)
+    if not m:
+        return 0
+    owner, repo = m.group(1), re.sub(r"\.git$", "", m.group(2))
+    if owner.lower() in ("topics", "explore", "features", "trending", "blog"):
+        return 0
+    try:
+        api_url = f"https://api.github.com/repos/{owner}/{repo}"
+        data = json.loads(fetch_url(api_url, accept="application/vnd.github+json").decode("utf-8"))
+        return int(data.get("stargazers_count", 0))
+    except Exception:
+        return 0
+
+
+def format_compact(n: int) -> str:
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K"
+    return str(n)
+
+
+def extract_story_signals(story):
+    blob = f"{story['title']} {story['summary']}"
+    low = blob.lower()
+
+    price_match = re.search(r"\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|month|b|m|k|million|billion))?", blob, re.I)
+    pct_match = re.search(r"\b\d{1,3}(?:\.\d+)?%", blob)
+    mult_match = re.search(r"\b\d+(?:\.\d+)?x\b", blob, re.I)
+    is_free = bool(re.search(r"\b(free|open[- ]source|mit license|apache 2\.0)\b", low))
+
+    return {
+        "price": price_match.group(0).replace(" ", "") if price_match else "",
+        "percent": pct_match.group(0) if pct_match else "",
+        "multiplier": mult_match.group(0).upper() if mult_match else "",
+        "is_free": is_free,
+    }
+
+
+def score_story(story) -> float:
+    blob = f"{story['title']} {story['summary']}".lower()
+    score = 0.0
+
+    for kw, weight in KEYWORDS.items():
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            score += weight
+
+    sig = extract_story_signals(story)
+    if sig["price"]:
+        score += 3.0
+    if sig["percent"]:
+        score += 3.0
+    if sig["multiplier"]:
+        score += 2.5
+    if sig["is_free"]:
+        score += 2.5
+
+    if story["points"] > 0:
+        score += min(10.0, story["points"] / 40.0)
+    if story["comments"] > 0:
+        score += min(5.0, story["comments"] / 35.0)
+
+    # Freshness boost (within last 48 hours)
+    age_hours = max(
+        0.0, (datetime.now(timezone.utc) - story["_published_dt"]).total_seconds() / 3600.0
+    )
+    if age_hours <= 12:
+        score += 5.0
+    elif age_hours <= 24:
+        score += 3.5
+    elif age_hours <= 48:
+        score += 2.0
+
+    if story["sourceName"] == "TechCrunch AI":
+        score += 1.5
+    return score
+
+
+def deduplicate(stories):
+    seen = set()
+    unique = []
+    for s in stories:
+        key = re.sub(r"[^a-z0-9]", "", s["title"].lower())[:48]
+        if key in seen or s["url"] in seen:
+            continue
+        seen.add(key)
+        seen.add(s["url"])
+        unique.append(s)
+    return unique
+
+
+def short_headline(title: str, max_words: int = 8) -> str:
+    clean = re.sub(r"\s*[\|\-–—:]\s*(TechCrunch|The Verge|Hacker News).*$", "", title, flags=re.I).strip()
+    words = clean.split()
+    return " ".join(words[:max_words]) + ("…" if len(words) > max_words else "")
+
+
+def choose_highlight(text: str) -> str:
+    words = [w.strip(".,!?:;\"'()") for w in text.split()]
+    priority = [
+        "free", "open", "ai", "new", "stars", "github", "launches", "breaks",
+        "beats", "faster", "model", "agent", "agents", "million", "billion",
+    ]
+    for w in words:
+        if any(ch.isdigit() for ch in w) or "$" in w or "%" in w:
+            return w
+    for p in priority:
+        for w in words:
+            if w.lower() == p:
+                return w
+    return max(words, key=len) if words else ""
+
+
+def split_summary_steps(summary: str, title: str):
+    if summary:
+        raw_parts = [
+            p.strip(" .;-–")
+            for p in re.split(r"(?<=[.!?])\s+|;\s+", summary)
+            if len(p.strip()) > 14
+        ]
+    else:
+        raw_parts = []
+
+    defaults = [
+        "Live story spotted",
+        "Core tech shift",
+        "Why builders care",
+        "Try or track it",
+    ]
+    heights = [34, 56, 78, 96]
+    steps = []
+    for idx in range(4):
+        if idx < len(raw_parts):
+            words = raw_parts[idx].split()
+            label = " ".join(words[:3]).upper()
+            desc = " ".join(words[:7])
+        else:
+            label = defaults[idx].upper()
+            desc = defaults[idx] if idx > 0 else short_headline(title, 5)
+        steps.append(
+            {
+                "num": idx + 1,
+                "label": label[:18],
+                "desc": desc[:42],
+                "heightPct": heights[idx],
+            }
+        )
+    return steps
+
+
+def short_source_label(source_name: str) -> str:
+    low = source_name.lower()
+    if "hacker" in low:
+        return "HN"
+    if "techcrunch" in low:
+        return "TC AI"
+    if "verge" in low:
+        return "VERGE"
+    return source_name.split()[0].upper()
+
+
+def build_metrics_and_comparison(lead):
+    sig = extract_story_signals(lead)
+    metrics = []
+
+    if lead["stars"] > 0:
+        metrics.append({"label": "GITHUB STARS", "value": format_compact(lead["stars"]), "tone": "emerald"})
+    if lead["points"] > 0:
+        metrics.append({"label": "HN POINTS", "value": str(lead["points"]), "tone": "blue"})
+    if lead["comments"] > 0:
+        metrics.append({"label": "DISCUSSIONS", "value": str(lead["comments"]), "tone": "yellow"})
+    if sig["percent"]:
+        metrics.append({"label": "KEY CHANGE", "value": sig["percent"], "tone": "emerald"})
+    if sig["multiplier"]:
+        metrics.append({"label": "SPEED / SCALE", "value": sig["multiplier"], "tone": "emerald"})
+    if sig["price"] and not sig["is_free"]:
+        metrics.append({"label": "REPORTED PRICE", "value": sig["price"], "tone": "yellow"})
+
+    if sig["is_free"]:
+        comparison = {
+            "title": "COST VS ALTERNATIVES",
+            "leftLabel": "TYPICAL PAID",
+            "leftValue": sig["price"] or "$20/mo",
+            "rightLabel": "THIS RELEASE",
+            "rightValue": "FREE",
+            "badge": "$0 • FREE",
+            "footnote": "Open / free access highlighted in today's report",
+        }
+    elif sig["price"]:
+        comparison = {
+            "title": "PRICE & IMPACT SNAPSHOT",
+            "leftLabel": "HEADLINE COST",
+            "leftValue": sig["price"],
+            "rightLabel": "SOURCE SIGNAL",
+            "rightValue": (
+                f"{format_compact(lead['stars'])} ★"
+                if lead["stars"] > 0
+                else (f"{lead['points']} PTS" if lead["points"] > 0 else "TRENDING")
+            ),
+            "badge": sig["price"].upper(),
+            "footnote": f"Reported via {lead['sourceName']}",
+        }
+    elif lead["stars"] > 0:
+        comparison = {
+            "title": "OPEN-SOURCE MOMENTUM",
+            "leftLabel": "TYPICAL TOOL",
+            "leftValue": "$20/mo",
+            "rightLabel": "GITHUB STARS",
+            "rightValue": f"{format_compact(lead['stars'])} ★",
+            "badge": "OPEN SOURCE",
+            "footnote": f"Live star count from {lead['sourceDomain']}",
+        }
+    else:
+        comparison = {
+            "title": "TODAY'S SIGNAL CHECK",
+            "leftLabel": "SOURCE",
+            "leftValue": short_source_label(lead["sourceName"]),
+            "rightLabel": "MOMENTUM",
+            "rightValue": (
+                f"{lead['points']} PTS"
+                if lead["points"] > 0
+                else (sig["percent"] or "VIRAL")
+            ),
+            "badge": "DAILY BRIEF",
+            "footnote": f"Tracked across {lead['sourceDomain']}",
+        }
+
+    # Ensure at least 2 clean stat items for card layout
+    if len(metrics) < 2:
+        metrics.append({"label": "CATEGORY", "value": "AI & TECH", "tone": "blue"})
+    if len(metrics) < 2:
+        metrics.append({"label": "ACCESS", "value": "FREE" if sig["is_free"] else "LIVE", "tone": "emerald"})
+
+    return metrics[:3], comparison, sig
+
+
+def build_captions(lead, comparison, sig):
+    short_title = short_headline(lead["title"], max_words=6)
+    summary_words = [
+        w for w in (lead["summary"] or lead["title"]).split() if not w.startswith("http")
+    ]
+    mid_phrase = " ".join(summary_words[:6]).rstrip(".,;:") if summary_words else short_title
+
+    beat2_text = (
+        f"It shifts access to {comparison['rightValue']}"
+        if sig["is_free"] or lead["stars"] > 0
+        else (
+            f"{lead['points']} points and {lead['comments']} comments"
+            if lead["points"] > 0
+            else mid_phrase
+        )
+    )
+    beat3_text = f"Trending on {lead['sourceName']} now"
+    beat4_text = "How it works in 4 steps"
+    beat5_text = "Follow for daily AI breakdowns"
+
+    raw_beats = [
+        (0.5, 4.4, short_title),
+        (5.0, 8.8, beat3_text),
+        (9.5, 13.6, beat2_text),
+        (14.3, 18.6, beat4_text),
+        (19.3, 23.0, f"Source: {lead['sourceDomain']}"),
+        (23.5, 25.7, beat5_text),
+    ]
+    captions = []
+    for start, end, text in raw_beats:
+        cleaned = " ".join(text.split()[:7]).strip()
+        captions.append(
+            {
+                "start": start,
+                "end": end,
+                "text": cleaned,
+                "highlight": choose_highlight(cleaned),
+            }
+        )
+    return captions
+
+
+def fallback_payload():
+    now_iso = datetime.now(timezone.utc).isoformat()
+    return {
+        "generatedAt": now_iso,
+        "lead": {
+            "headline": "Open-Source AI Agents Hit Major Free Milestone",
+            "summary": "Builders now have a free open-source stack that rivals $20/mo tools. Setup takes minutes with local models, automation hooks, and live GitHub templates.",
+            "sourceName": "TechCrunch AI",
+            "sourceDomain": "techcrunch.com",
+            "url": "https://techcrunch.com/category/artificial-intelligence/",
+            "publishedAt": now_iso,
+            "points": 412,
+            "comments": 138,
+            "stars": 14200,
+            "metrics": [
+                {"label": "GITHUB STARS", "value": "14.2K", "tone": "emerald"},
+                {"label": "HN POINTS", "value": "412", "tone": "blue"},
+                {"label": "COST", "value": "FREE", "tone": "emerald"},
+            ],
+            "comparison": {
+                "title": "COST VS ALTERNATIVES",
+                "leftLabel": "TYPICAL PAID",
+                "leftValue": "$20/mo",
+                "rightLabel": "THIS RELEASE",
+                "rightValue": "FREE",
+                "badge": "$0 • FREE",
+                "footnote": "Fallback demo story (live RSS unreachable)",
+            },
+            "badges": ["$0 • FREE", "STEP 1/4", "TECHCRUNCH AI"],
+            "steps": [
+                {"num": 1, "label": "PICK MODEL", "desc": "Grab open weights", "heightPct": 34},
+                {"num": 2, "label": "CONNECT API", "desc": "Wire live data", "heightPct": 56},
+                {"num": 3, "label": "AUTOMATE", "desc": "Schedule daily runs", "heightPct": 78},
+                {"num": 4, "label": "PUBLISH", "desc": "Ship crisp Shorts", "heightPct": 96},
+            ],
+            "captions": [
+                {"start": 0.5, "end": 4.4, "text": "Free open-source AI agents are here", "highlight": "Free"},
+                {"start": 5.0, "end": 8.8, "text": "Trending across TechCrunch and HN", "highlight": "Trending"},
+                {"start": 9.5, "end": 13.6, "text": "Skip the $20/mo subscription wall", "highlight": "$20/mo"},
+                {"start": 14.3, "end": 18.6, "text": "How it works in 4 steps", "highlight": "4"},
+                {"start": 19.3, "end": 23.0, "text": "Over 14.2K developers starred it", "highlight": "14.2K"},
+                {"start": 23.5, "end": 25.7, "text": "Follow for daily AI breakdowns", "highlight": "daily"},
+            ],
+        },
+        "relatedStories": [
+            {
+                "headline": "New Benchmark Tracks Real-World Agent Reliability",
+                "sourceName": "The Verge Tech",
+                "sourceDomain": "theverge.com",
+                "url": "https://www.theverge.com/tech",
+                "metric": "TRENDING",
+            },
+            {
+                "headline": "Local Inference Speeds Jump Across Consumer CPUs",
+                "sourceName": "Hacker News",
+                "sourceDomain": "news.ycombinator.com",
+                "url": "https://news.ycombinator.com",
+                "metric": "328 PTS",
+            },
+        ],
+        "video": {
+            "title": "Free Open-Source AI Agents Just Beat $20/mo Tools #Shorts",
+            "description": "Today's top AI & tech story breakdown.",
+            "tags": ["shorts", "ai", "opensource", "technews", "automation"],
+            "hashtags": ["#Shorts", "#AI", "#TechNews"],
+            "durationSeconds": 26,
+            "stageLoopSeconds": 12,
+        },
+    }
+
+
+def pick_diverse_related(ranked_stories, lead_source: str, count: int = 2):
+    chosen = []
+    seen_sources = {lead_source}
+    # First pass: prefer different RSS sources for visual variety on side cards
+    for s in ranked_stories[1:]:
+        if s["sourceName"] not in seen_sources:
+            chosen.append(s)
+            seen_sources.add(s["sourceName"])
+            if len(chosen) >= count:
+                return chosen
+    # Fill remaining slots from top ranked if needed
+    for s in ranked_stories[1:]:
+        if s not in chosen:
+            chosen.append(s)
+            if len(chosen) >= count:
+                return chosen
+    return chosen
+
+
+def build_payload(ranked_stories):
+    lead = ranked_stories[0]
+    if "github.com/" in lead["url"].lower():
+        lead["stars"] = fetch_github_stars(lead["url"])
+
+    metrics, comparison, sig = build_metrics_and_comparison(lead)
+    steps = split_summary_steps(lead["summary"], lead["title"])
+    captions = build_captions(lead, comparison, sig)
+
+    badges = [
+        comparison["badge"],
+        "STEP 1/4",
+        lead["sourceName"].upper(),
+    ]
+
+    related = []
+    for s in pick_diverse_related(ranked_stories, lead["sourceName"], count=2):
+        metric_lbl = (
+            f"{s['points']} PTS"
+            if s["points"] > 0
+            else short_source_label(s["sourceName"])
+        )
+        related.append(
+            {
+                "headline": short_headline(s["title"], 7),
+                "sourceName": s["sourceName"],
+                "sourceDomain": s["sourceDomain"],
+                "url": s["url"],
+                "metric": metric_lbl,
+            }
+        )
+
+    title = short_headline(lead["title"], max_words=10)
+    if "#Shorts" not in title and len(title) <= 91:
+        video_title = f"{title} #Shorts"
+    else:
+        video_title = title[:100]
+
+    desc_parts = [
+        lead["summary"] or lead["title"],
+        f"Source ({lead['sourceName']}): {lead['url']}",
+    ]
+    if related:
+        desc_parts.append(
+            "Also trending: " + " | ".join(r["headline"] for r in related)
+        )
+
+    return {
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "lead": {
+            "headline": lead["title"],
+            "summary": lead["summary"] or lead["title"],
+            "sourceName": lead["sourceName"],
+            "sourceDomain": lead["sourceDomain"],
+            "url": lead["url"],
+            "publishedAt": lead["publishedAt"],
+            "points": lead["points"],
+            "comments": lead["comments"],
+            "stars": lead["stars"],
+            "metrics": metrics,
+            "comparison": comparison,
+            "badges": badges,
+            "steps": steps,
+            "captions": captions,
+        },
+        "relatedStories": related,
+        "video": {
+            "title": video_title,
+            "description": "\n\n".join(desc_parts)[:4500],
+            "tags": ["shorts", "ai", "technews", "facts", "viral"],
+            "hashtags": ["#Shorts", "#AI", "#TechNews"],
+            "durationSeconds": 26,
+            "stageLoopSeconds": 12,
+        },
+    }
+
+
+def write_json(path: str, payload: dict):
+    out_abs = os.path.abspath(path)
+    out_dir = os.path.dirname(out_abs)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(out_abs, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+    print(f"Wrote {out_abs}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Fetch daily AI & tech RSS stories.")
+    parser.add_argument("--output", default="news_data.json", help="Path for news JSON")
+    parser.add_argument(
+        "--metadata-output",
+        default="metadata.json",
+        help="Path for YouTube upload metadata JSON",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero if all RSS feeds fail instead of using fallback data",
+    )
+    args = parser.parse_args()
+
+    all_stories = []
+    for source_name, url in FEEDS:
+        try:
+            raw = fetch_url(url, accept="application/rss+xml, application/atom+xml, application/xml, text/xml")
+            parsed = parse_feed(source_name, raw)
+            print(f"Fetched {len(parsed)} stories from {source_name}")
+            all_stories.extend(parsed)
+        except Exception as exc:
+            print(f"WARN: failed to fetch {source_name} ({url}): {exc}")
+
+    unique = deduplicate(all_stories)
+    if not unique:
+        if args.strict:
+            raise RuntimeError("No stories fetched from any RSS feed.")
+        print("WARN: all RSS feeds failed; using fallback story payload.")
+        payload = fallback_payload()
+    else:
+        ranked = sorted(unique, key=score_story, reverse=True)
+        payload = build_payload(ranked)
+        print(f"Selected lead story: {payload['lead']['headline']} ({payload['lead']['sourceName']})")
+
+    write_json(args.output, payload)
+
+    metadata = {
+        "title": payload["video"]["title"],
+        "description": payload["video"]["description"],
+        "tags": payload["video"]["tags"],
+        "hashtags": payload["video"]["hashtags"],
+        "categoryId": "28",
+        "privacyStatus": "public",
+    }
+    write_json(args.metadata_output, metadata)
+
+
+if __name__ == "__main__":
+    main()

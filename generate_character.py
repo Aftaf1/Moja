@@ -1,23 +1,26 @@
-"""Procedural Blender 3D stage generator for Moja YouTube Shorts.
+"""Procedural Blender 3D atmospheric cityscape stage generator for Moja Shorts.
 
-Builds a dark studio podium with glowing #facc15 yellow accents and an animated
-stylized geometric/robotic AI presenter framed for 9:16 vertical Shorts overlays
-in Remotion (leaving clear headroom for top cards and bottom captions).
+Builds a dark isometric-inspired 3D cityscape/block skyline with zero-noise
+Mist-pass blue-slate fog, subtle glowing blue (#3b82f6) and yellow (#facc15)
+accents, a sleek glossy dark floor plane, and an animated stylized 3D robotic
+presenter framed cleanly in the lower-center so Remotion's top kinetic captions
+and center glassmorphism UI cards sit over open atmospheric sky.
 
-Designed for reliable headless CPU rendering on Ubuntu / GitHub Actions using
-Cycles at 720x1280 upscaled via FFmpeg (Lanczos) to 1080x1920 H.264 (yuv420p).
+All animations are strictly periodic over --duration (default 12s / 360 frames)
+so the rendered clip loops seamlessly inside Remotion for 24-30s+ Shorts.
 
 Usage:
     blender --background --factory-startup --python generate_character.py -- \
         --output stage_output.mp4 \
         --width 1080 --height 1920 \
         --render-width 720 --render-height 1280 \
-        --fps 30 --duration 15
+        --fps 30 --duration 12 --samples 4
 """
 
 import argparse
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -27,17 +30,22 @@ import bpy
 from mathutils import Vector
 
 
-# ---------------- PALETTE (matching Remotion MainShort.tsx) ----------------
-HEX_BG = "#07090f"
-HEX_FLOOR = "#11151f"
-HEX_PODIUM = "#181d28"
-HEX_YELLOW = "#facc15"
+# ---------------- PALETTE (matching Remotion UI system) ----------------
+HEX_BG = "#070c17"
+HEX_FOG = "#16233b"
+HEX_FLOOR = "#090e18"
+HEX_BLOCK_DARK = "#0f1728"
+HEX_BLOCK_MID = "#162138"
+HEX_BLOCK_LIGHT = "#1d2c4a"
+HEX_BLUE = "#3b82f6"
 HEX_CYAN = "#38bdf8"
-HEX_ARMOR = "#202736"
-HEX_ARMOR_DARK = "#121620"
-HEX_METAL = "#738096"
-HEX_VISOR = "#07090e"
-# ---------------------------------------------------------------------------
+HEX_EMERALD = "#22c55e"
+HEX_YELLOW = "#facc15"
+HEX_ARMOR = "#222c40"
+HEX_ARMOR_DARK = "#121826"
+HEX_METAL = "#8091ab"
+HEX_VISOR = "#050810"
+# -----------------------------------------------------------------------
 
 
 def srgb_channel_to_linear(c: float) -> float:
@@ -61,19 +69,22 @@ def parse_args():
     else:
         argv = []
 
-    parser = argparse.ArgumentParser(description="Render 9:16 3D stage video.")
+    parser = argparse.ArgumentParser(description="Render 9:16 3D cityscape loop.")
     parser.add_argument("--output", default="stage_output.mp4", help="Output MP4 path")
     parser.add_argument("--width", type=int, default=1080, help="Final video width")
     parser.add_argument("--height", type=int, default=1920, help="Final video height")
     parser.add_argument("--render-width", type=int, default=720, help="Cycles render width")
     parser.add_argument("--render-height", type=int, default=1280, help="Cycles render height")
     parser.add_argument("--fps", type=int, default=30, help="Frame rate")
-    parser.add_argument("--duration", type=float, default=15.0, help="Duration in seconds")
+    parser.add_argument(
+        "--duration", type=float, default=12.0, help="Seamless loop duration in seconds"
+    )
     parser.add_argument("--samples", type=int, default=4, help="Cycles CPU samples per frame")
+    parser.add_argument("--scene-seed", type=int, default=42, help="Cityscape layout seed")
     parser.add_argument(
         "--preview-frames",
         default="",
-        help="Optional comma-separated frame numbers to render (e.g. 1,225,450)",
+        help="Optional comma-separated frame numbers to render (e.g. 1,180,359)",
     )
     parser.add_argument(
         "--keep-frames-dir",
@@ -103,8 +114,6 @@ def make_material(
     metallic: float = 0.0,
     roughness: float = 0.5,
     specular: float = 0.5,
-    emission_hex: str = None,
-    emission_strength: float = 0.0,
     coat_weight: float = 0.0,
 ):
     mat = bpy.data.materials.new(name=name)
@@ -119,11 +128,6 @@ def make_material(
     set_bsdf_input(bsdf, ["Roughness"], roughness)
     set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], specular)
     set_bsdf_input(bsdf, ["Coat Weight", "Clearcoat"], coat_weight)
-
-    if emission_hex and emission_strength > 0.0:
-        set_bsdf_input(bsdf, ["Emission Color", "Emission"], hex_to_rgba(emission_hex))
-        set_bsdf_input(bsdf, ["Emission Strength"], emission_strength)
-
     return mat
 
 
@@ -142,8 +146,7 @@ def make_emission_material(
     emit.inputs["Strength"].default_value = strength
     links.new(emit.outputs["Emission"], out.inputs["Surface"])
 
-    # Skip MIS light sampling on small decorative emissive meshes so Cycles CPU
-    # avoids building/traversing expensive light trees across hundreds of tris.
+    # Disable MIS light sampling on decorative glows so Cycles CPU skips heavy light trees
     if hasattr(mat, "cycles") and hasattr(mat.cycles, "emission_sampling"):
         mat.cycles.emission_sampling = "AUTO" if light_sample else "NONE"
     return mat
@@ -157,7 +160,7 @@ def set_smooth(obj):
     mesh.update()
 
 
-def add_bevel(obj, width: float = 0.03, segments: int = 3):
+def add_bevel(obj, width: float = 0.03, segments: int = 2):
     mod = obj.modifiers.new(name="Bevel", type="BEVEL")
     mod.width = width
     mod.segments = segments
@@ -182,7 +185,8 @@ def add_box(
     mat=None,
     parent=None,
     bevel=0.0,
-    segments=3,
+    segments=2,
+    smooth=True,
 ):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=location, rotation=rotation)
     obj = bpy.context.active_object
@@ -191,7 +195,8 @@ def add_box(
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel > 0.0:
         add_bevel(obj, width=bevel, segments=segments)
-    set_smooth(obj)
+    if smooth:
+        set_smooth(obj)
     if mat is not None:
         obj.data.materials.append(mat)
     if parent is not None:
@@ -205,7 +210,7 @@ def add_cylinder(
     depth: float,
     location=(0, 0, 0),
     rotation=(0, 0, 0),
-    vertices: int = 48,
+    vertices: int = 40,
     mat=None,
     parent=None,
     bevel: float = 0.0,
@@ -235,8 +240,8 @@ def add_sphere(
     radius: float,
     location=(0, 0, 0),
     scale=(1, 1, 1),
-    segments: int = 32,
-    rings: int = 16,
+    segments: int = 28,
+    rings: int = 14,
     mat=None,
     parent=None,
 ):
@@ -261,7 +266,7 @@ def add_torus(
     location=(0, 0, 0),
     rotation=(0, 0, 0),
     major_segments: int = 64,
-    minor_segments: int = 16,
+    minor_segments: int = 12,
     mat=None,
     parent=None,
 ):
@@ -297,220 +302,245 @@ def add_area_light(name: str, location, target, color_rgb, energy: float, size: 
     return light_obj
 
 
-def build_stage(mats):
-    # Main reflective studio floor
-    add_cylinder(
-        "StudioFloor",
-        radius=14.0,
-        depth=0.2,
-        location=(0.0, 0.0, -0.1),
-        vertices=64,
+def build_cityscape_stage(mats, seed: int):
+    rng = random.Random(seed)
+
+    # Sleek glossy dark floor plane catching soft presenter + skyline reflections
+    add_box(
+        "GlossyStudioFloor",
+        size=(36.0, 36.0, 0.2),
+        location=(0.0, 4.0, -0.1),
         mat=mats["floor"],
+        smooth=False,
     )
 
-    # Curved dark cyclorama backdrop shell behind the stage
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=64, radius=12.0, depth=12.0, location=(0.0, 1.5, 5.8)
-    )
-    cyc = bpy.context.active_object
-    cyc.name = "StudioBackdrop"
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.normals_make_consistent(inside=True)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    set_smooth(cyc)
-    cyc.data.materials.append(mats["backdrop"])
-
-    # Two-tier dark podium with glowing yellow rings
-    podium_lower = add_cylinder(
-        "PodiumLower",
-        radius=1.18,
-        depth=0.14,
-        location=(0.0, 0.0, 0.07),
-        vertices=64,
-        mat=mats["podium"],
-        bevel=0.02,
-        segments=3,
+    # Minimal flush recessed anchor rings beneath the presenter's feet
+    add_torus(
+        "FloorAnchorBlue",
+        major_radius=0.92,
+        minor_radius=0.014,
+        location=(0.0, 0.0, 0.008),
+        mat=mats["blue_glow_soft"],
     )
     add_torus(
-        "PodiumRingOuter",
-        major_radius=1.19,
-        minor_radius=0.022,
-        location=(0.0, 0.0, 0.13),
-        mat=mats["yellow_glow"],
-    )
-    add_cylinder(
-        "PodiumUpper",
-        radius=0.86,
-        depth=0.14,
-        location=(0.0, 0.0, 0.20),
-        vertices=64,
-        mat=mats["podium"],
-        bevel=0.02,
-        segments=3,
+        "FloorAnchorOuter",
+        major_radius=1.55,
+        minor_radius=0.009,
+        location=(0.0, 0.0, 0.006),
+        mat=mats["cyan_glow_dim"],
     )
     add_torus(
-        "PodiumRingInner",
-        major_radius=0.865,
-        minor_radius=0.02,
-        location=(0.0, 0.0, 0.255),
+        "FloorAnchorYellow",
+        major_radius=0.62,
+        minor_radius=0.008,
+        location=(0.0, 0.0, 0.009),
         mat=mats["yellow_glow_soft"],
     )
-    # Soft floor accent ring around podium
-    add_torus(
-        "FloorAccentRing",
-        major_radius=1.85,
-        minor_radius=0.012,
-        location=(0.0, 0.0, 0.012),
-        mat=mats["cyan_glow_soft"],
-    )
 
-    # Background vertical light pillars for depth and AI-studio framing
-    pillar_specs = [
-        (-1.65, 2.35, 3.8, mats["yellow_glow_soft"], 0.032),
-        (1.65, 2.35, 3.8, mats["cyan_glow_soft"], 0.032),
-        (-2.55, 3.0, 4.6, mats["cyan_glow_dim"], 0.022),
-        (2.55, 3.0, 4.6, mats["yellow_glow_dim"], 0.022),
+    # Isometric-inspired stepped architectural cityscape blocks
+    city_root = create_empty("CityscapeRoot", location=(0.0, 0.0, 0.0))
+    block_mats = [mats["block_dark"], mats["block_mid"], mats["block_light"]]
+
+    # Hand-placed framing monoliths (left/right corridors & rear skyline)
+    rows = [
+        # (y_center, x_positions, height_range, footprint_range, rot_deg)
+        (2.8, [-2.95, -1.85, 1.85, 2.95], (1.2, 3.0), (0.72, 1.05), 45.0),
+        (4.6, [-4.1, -2.7, -1.35, 1.35, 2.7, 4.1], (1.8, 4.6), (0.85, 1.35), 45.0),
+        (6.8, [-5.0, -3.4, -1.9, -0.35, 1.1, 2.55, 4.0, 5.2], (2.6, 6.2), (1.0, 1.55), 45.0),
+        (9.6, [-6.2, -4.4, -2.6, -0.9, 0.85, 2.5, 4.3, 6.1], (3.4, 7.6), (1.2, 1.9), 45.0),
+        (12.8, [-7.2, -5.0, -2.8, -0.6, 1.5, 3.6, 5.8, 7.5], (4.2, 8.8), (1.45, 2.2), 45.0),
     ]
-    for idx, (px, py, ph, pmat, pr) in enumerate(pillar_specs):
-        add_box(
-            f"BackdropPillar_{idx}",
-            size=(0.14, 0.14, ph),
-            location=(px, py, ph * 0.5),
-            mat=mats["armor_dark"],
-            bevel=0.015,
-            segments=2,
-        )
-        add_cylinder(
-            f"BackdropLightStrip_{idx}",
-            radius=pr,
-            depth=ph * 0.86,
-            location=(px, py - 0.075, ph * 0.5),
-            vertices=16,
-            mat=pmat,
-        )
 
-    # Floating holographic halo rings behind the presenter
-    halo_root = create_empty("HaloRoot", location=(0.0, 0.95, 1.56))
-    halo_outer = add_torus(
-        "HaloOuter",
-        major_radius=1.08,
-        minor_radius=0.018,
-        rotation=(math.radians(90), 0.0, 0.0),
-        major_segments=72,
-        mat=mats["yellow_glow_soft"],
-        parent=halo_root,
-    )
-    halo_inner = add_torus(
-        "HaloInner",
-        major_radius=0.84,
-        minor_radius=0.012,
-        rotation=(math.radians(78), math.radians(18), 0.0),
-        major_segments=64,
-        mat=mats["cyan_glow_soft"],
-        parent=halo_root,
-    )
+    glow_idx = 0
+    block_idx = 0
+    for row_i, (ry, xs, h_rng, f_rng, base_rot) in enumerate(rows):
+        for bx in xs:
+            w = rng.uniform(*f_rng)
+            d = rng.uniform(*f_rng)
+            h = rng.uniform(*h_rng)
+            # Keep the center-rear lane slightly lower so upper sky stays spacious for cards
+            if abs(bx) < 1.5 and row_i <= 1:
+                h *= 0.65
+            elif abs(bx) > 2.4:
+                h *= 1.12
 
-    # Small floating geometric data particles for parallax
+            jx = bx + rng.uniform(-0.22, 0.22)
+            jy = ry + rng.uniform(-0.35, 0.35)
+            rz = math.radians(base_rot + rng.choice([0.0, 90.0]))
+
+            bmat = block_mats[(block_idx + row_i) % len(block_mats)]
+            add_box(
+                f"CityBlock_{block_idx}",
+                size=(w, d, h),
+                location=(jx, jy, h * 0.5),
+                rotation=(0.0, 0.0, rz),
+                mat=bmat,
+                parent=city_root,
+                bevel=0.04,
+                segments=2,
+                smooth=False,
+            )
+
+            # Stepped rooftop cap on some towers for crisp isometric block silhouette
+            if rng.random() < 0.55:
+                cap_h = rng.uniform(0.22, 0.55)
+                add_box(
+                    f"CityCap_{block_idx}",
+                    size=(w * 0.68, d * 0.68, cap_h),
+                    location=(jx, jy, h + cap_h * 0.5),
+                    rotation=(0.0, 0.0, rz),
+                    mat=mats["block_dark"],
+                    parent=city_root,
+                    bevel=0.025,
+                    segments=2,
+                    smooth=False,
+                )
+
+            # Subtle glowing architectural trim / window bars on front-facing edges
+            if rng.random() < 0.72:
+                accent_choice = rng.random()
+                if accent_choice < 0.52:
+                    emat = mats["blue_glow_soft"]
+                elif accent_choice < 0.80:
+                    emat = mats["cyan_glow_dim"]
+                else:
+                    emat = mats["yellow_glow_soft"]
+
+                strip_z = rng.uniform(h * 0.38, h * 0.86)
+                face_dist = min(w, d) * 0.505
+                # Horizontal neon floor-band accent
+                add_box(
+                    f"CityBand_{glow_idx}",
+                    size=(w * 0.72, 0.04, 0.055),
+                    location=(jx, jy - face_dist * 0.85, strip_z),
+                    rotation=(0.0, 0.0, rz),
+                    mat=emat,
+                    parent=city_root,
+                    smooth=False,
+                )
+                glow_idx += 1
+
+            # Occasional vertical skyline light strip on hero flanking blocks
+            if abs(bx) >= 1.7 and row_i in (0, 1, 2) and rng.random() < 0.65:
+                vmat = mats["yellow_glow_soft"] if bx < 0 and rng.random() < 0.4 else mats["blue_glow"]
+                add_box(
+                    f"CityVert_{glow_idx}",
+                    size=(0.05, 0.05, h * 0.68),
+                    location=(
+                        jx + (-0.32 if bx > 0 else 0.32),
+                        jy - min(w, d) * 0.54,
+                        h * 0.46,
+                    ),
+                    rotation=(0.0, 0.0, rz),
+                    mat=vmat,
+                    parent=city_root,
+                    smooth=False,
+                )
+                glow_idx += 1
+
+            block_idx += 1
+
+    # Subtle glowing isometric data cubes drifting smoothly across mid-ground
     particles = []
-    particle_coords = [
-        (-1.05, 0.55, 2.25, 0.055, "yellow_glow"),
-        (1.08, 0.72, 2.02, 0.048, "cyan_glow_soft"),
-        (-1.22, -0.15, 1.25, 0.042, "cyan_glow_soft"),
-        (1.18, 0.25, 1.10, 0.05, "yellow_glow_soft"),
-        (0.68, 1.15, 2.48, 0.04, "yellow_glow_soft"),
-        (-0.78, 1.25, 2.55, 0.042, "cyan_glow_dim"),
+    particle_specs = [
+        (-1.35, 1.35, 2.35, 0.095, "blue_glow_soft"),
+        (1.45, 1.65, 2.65, 0.085, "yellow_glow_soft"),
+        (-2.05, 2.25, 3.25, 0.11, "cyan_glow_dim"),
+        (2.15, 2.05, 1.95, 0.09, "blue_glow_soft"),
+        (-1.05, 2.85, 3.65, 0.08, "emerald_glow_soft"),
+        (0.95, 3.15, 3.45, 0.075, "yellow_glow_soft"),
     ]
-    for idx, (x, y, z, r, mkey) in enumerate(particle_coords):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(x, y, z))
-        p = bpy.context.active_object
-        p.name = f"DataNode_{idx}"
-        p.data.materials.append(mats[mkey])
-        particles.append((p, (x, y, z), idx))
+    for idx, (x, y, z, s, mkey) in enumerate(particle_specs):
+        cube = add_box(
+            f"FloatingBlock_{idx}",
+            size=(s, s, s),
+            location=(x, y, z),
+            rotation=(math.radians(35), math.radians(45), 0.0),
+            mat=mats[mkey],
+            bevel=0.012,
+            segments=1,
+            smooth=False,
+        )
+        particles.append((cube, (x, y, z), idx))
 
-    return {
-        "podium": podium_lower,
-        "halo_outer": halo_outer,
-        "halo_inner": halo_inner,
-        "particles": particles,
-    }
+    return {"particles": particles}
 
 
 def build_presenter(mats):
-    # Top of upper podium is at z = 0.27
-    root = create_empty("HostRoot", location=(0.0, 0.0, 0.27))
+    # Feet rest directly on glossy floor (z = 0.0)
+    root = create_empty("HostRoot", location=(0.0, 0.0, 0.0))
 
-    # --- Legs & Feet (grounded firmly at local z = 0.0) ---
-    for side, sx in (("Left", -0.19), ("Right", 0.19)):
+    # --- Legs & Feet ---
+    for side, sx in (("Left", -0.18), ("Right", 0.18)):
         add_box(
             f"Foot_{side}",
-            size=(0.20, 0.30, 0.10),
-            location=(sx, -0.04, 0.05),
+            size=(0.19, 0.29, 0.095),
+            location=(sx, -0.04, 0.0475),
             mat=mats["armor_dark"],
             parent=root,
-            bevel=0.025,
+            bevel=0.024,
             segments=3,
         )
         add_box(
             f"FootTrim_{side}",
-            size=(0.14, 0.04, 0.03),
-            location=(sx, -0.185, 0.045),
-            mat=mats["yellow_glow_soft"],
+            size=(0.13, 0.035, 0.026),
+            location=(sx, -0.18, 0.04),
+            mat=mats["blue_glow"],
             parent=root,
-            bevel=0.008,
+            bevel=0.007,
             segments=2,
         )
         add_cylinder(
             f"Shin_{side}",
-            radius=0.075,
-            depth=0.38,
-            location=(sx, 0.0, 0.29),
+            radius=0.072,
+            depth=0.36,
+            location=(sx, 0.0, 0.27),
             mat=mats["armor"],
             parent=root,
-            bevel=0.015,
+            bevel=0.014,
         )
         add_sphere(
             f"Knee_{side}",
-            radius=0.08,
-            location=(sx, 0.0, 0.49),
+            radius=0.078,
+            location=(sx, 0.0, 0.46),
             mat=mats["metal"],
             parent=root,
         )
         add_cylinder(
             f"Thigh_{side}",
-            radius=0.085,
-            depth=0.30,
-            location=(sx, 0.0, 0.65),
+            radius=0.082,
+            depth=0.29,
+            location=(sx, 0.0, 0.62),
             mat=mats["armor"],
             parent=root,
-            bevel=0.015,
+            bevel=0.014,
         )
 
     # --- Pelvis & Waist ---
     add_box(
         "Pelvis",
-        size=(0.50, 0.32, 0.16),
-        location=(0.0, 0.0, 0.82),
+        size=(0.48, 0.30, 0.15),
+        location=(0.0, 0.0, 0.78),
         mat=mats["armor_dark"],
         parent=root,
-        bevel=0.035,
+        bevel=0.034,
     )
     add_cylinder(
         "WaistCore",
-        radius=0.145,
-        depth=0.16,
-        location=(0.0, 0.0, 0.96),
+        radius=0.14,
+        depth=0.15,
+        location=(0.0, 0.0, 0.91),
         mat=mats["metal"],
         parent=root,
     )
 
-    # --- Torso Pivot (breathing & lean) ---
-    torso_pivot = create_empty("TorsoPivot", location=(0.0, 0.0, 0.98), parent=root)
+    # --- Torso Pivot ---
+    torso_pivot = create_empty("TorsoPivot", location=(0.0, 0.0, 0.94), parent=root)
 
     add_box(
         "ChestMain",
-        size=(0.64, 0.38, 0.56),
-        location=(0.0, 0.0, 0.30),
+        size=(0.62, 0.36, 0.54),
+        location=(0.0, 0.0, 0.29),
         mat=mats["armor"],
         parent=torso_pivot,
         bevel=0.075,
@@ -518,194 +548,188 @@ def build_presenter(mats):
     )
     add_box(
         "ChestFrontPlate",
-        size=(0.44, 0.08, 0.36),
-        location=(0.0, -0.18, 0.32),
+        size=(0.42, 0.08, 0.34),
+        location=(0.0, -0.175, 0.31),
         mat=mats["armor_dark"],
         parent=torso_pivot,
-        bevel=0.03,
+        bevel=0.028,
         segments=3,
     )
-    # Glowing yellow core emblem on chest
-    chest_ring = add_torus(
+    # Glowing blue outer core + yellow inner center
+    add_torus(
         "ChestCoreRing",
-        major_radius=0.095,
-        minor_radius=0.018,
-        location=(0.0, -0.222, 0.33),
+        major_radius=0.092,
+        minor_radius=0.017,
+        location=(0.0, -0.216, 0.315),
         rotation=(math.radians(90), 0.0, 0.0),
-        mat=mats["yellow_glow"],
+        mat=mats["blue_glow"],
         parent=torso_pivot,
     )
     chest_core = add_cylinder(
         "ChestCoreCenter",
-        radius=0.052,
+        radius=0.05,
         depth=0.02,
-        location=(0.0, -0.222, 0.33),
+        location=(0.0, -0.216, 0.315),
         rotation=(math.radians(90), 0.0, 0.0),
         mat=mats["yellow_glow_bright"],
         parent=torso_pivot,
     )
-    # Subtle side collar strips
-    for side, sx in (("Left", -0.27), ("Right", 0.27)):
+    for side, sx in (("Left", -0.26), ("Right", 0.26)):
         add_box(
             f"CollarAccent_{side}",
-            size=(0.06, 0.24, 0.03),
-            location=(sx, -0.02, 0.585),
+            size=(0.055, 0.22, 0.028),
+            location=(sx, -0.02, 0.565),
             mat=mats["cyan_glow_soft"],
             parent=torso_pivot,
-            bevel=0.008,
+            bevel=0.007,
         )
 
     # --- Neck & Head Pivot ---
     add_cylinder(
         "Neck",
-        radius=0.09,
-        depth=0.14,
-        location=(0.0, 0.0, 0.62),
+        radius=0.088,
+        depth=0.13,
+        location=(0.0, 0.0, 0.59),
         mat=mats["metal"],
         parent=torso_pivot,
     )
-    head_pivot = create_empty("HeadPivot", location=(0.0, 0.0, 0.68), parent=torso_pivot)
+    head_pivot = create_empty("HeadPivot", location=(0.0, 0.0, 0.65), parent=torso_pivot)
 
     add_box(
         "HeadShell",
-        size=(0.56, 0.44, 0.44),
-        location=(0.0, 0.0, 0.24),
+        size=(0.55, 0.43, 0.43),
+        location=(0.0, 0.0, 0.235),
         mat=mats["armor"],
         parent=head_pivot,
         bevel=0.105,
-        segments=5,
-    )
-    # Glossy recessed visor
-    add_box(
-        "Visor",
-        size=(0.45, 0.08, 0.29),
-        location=(0.0, -0.205, 0.245),
-        mat=mats["visor"],
-        parent=head_pivot,
-        bevel=0.045,
         segments=4,
     )
-    # Expressive glowing yellow eyes
+    add_box(
+        "Visor",
+        size=(0.44, 0.08, 0.28),
+        location=(0.0, -0.20, 0.24),
+        mat=mats["visor"],
+        parent=head_pivot,
+        bevel=0.044,
+        segments=3,
+    )
     eyes = []
     for side, ex in (("Left", -0.105), ("Right", 0.105)):
         eye = add_box(
             f"Eye_{side}",
-            size=(0.075, 0.025, 0.095),
-            location=(ex, -0.248, 0.28),
+            size=(0.072, 0.024, 0.09),
+            location=(ex, -0.242, 0.275),
             mat=mats["yellow_glow_bright"],
             parent=head_pivot,
-            bevel=0.02,
-            segments=3,
+            bevel=0.018,
+            segments=2,
         )
         eyes.append(eye)
 
-    # Animated speaking waveform mouth bars (5 glowing bars)
     mouth_bars = []
     for i in range(5):
-        mx = (i - 2) * 0.042
+        mx = (i - 2) * 0.041
         bar = add_box(
             f"MouthBar_{i}",
-            size=(0.022, 0.02, 0.028),
-            location=(mx, -0.248, 0.175),
-            mat=mats["yellow_glow"],
+            size=(0.021, 0.018, 0.026),
+            location=(mx, -0.242, 0.172),
+            mat=mats["cyan_glow_soft"],
             parent=head_pivot,
-            bevel=0.006,
+            bevel=0.005,
             segments=2,
         )
         mouth_bars.append(bar)
 
-    # Side ear pods & cyan ring accents
-    for side, sx in (("Left", -0.305), ("Right", 0.305)):
+    for side, sx in (("Left", -0.298), ("Right", 0.298)):
         add_cylinder(
             f"EarPod_{side}",
-            radius=0.085,
-            depth=0.07,
-            location=(sx, 0.0, 0.24),
+            radius=0.082,
+            depth=0.068,
+            location=(sx, 0.0, 0.235),
             rotation=(0.0, math.radians(90), 0.0),
             mat=mats["armor_dark"],
             parent=head_pivot,
-            bevel=0.015,
+            bevel=0.014,
         )
         add_torus(
             f"EarRing_{side}",
-            major_radius=0.068,
-            minor_radius=0.012,
-            location=(sx + (0.036 if sx > 0 else -0.036), 0.0, 0.24),
+            major_radius=0.066,
+            minor_radius=0.011,
+            location=(sx + (0.035 if sx > 0 else -0.035), 0.0, 0.235),
             rotation=(0.0, math.radians(90), 0.0),
-            mat=mats["cyan_glow_soft"],
+            mat=mats["blue_glow"],
             parent=head_pivot,
         )
 
-    # Sleek top antenna fin with glowing beacon tip
     add_cylinder(
         "AntennaStem",
-        radius=0.016,
-        depth=0.14,
-        location=(0.0, 0.0, 0.51),
+        radius=0.015,
+        depth=0.13,
+        location=(0.0, 0.0, 0.495),
         mat=mats["metal"],
         parent=head_pivot,
     )
     add_sphere(
         "AntennaTip",
-        radius=0.038,
-        location=(0.0, 0.0, 0.59),
-        mat=mats["yellow_glow_bright"],
+        radius=0.036,
+        location=(0.0, 0.0, 0.57),
+        mat=mats["emerald_glow"],
         parent=head_pivot,
     )
 
-    # --- Arms (Left & Right Pivots with Elbow Pivots) ---
+    # --- Arms ---
     arm_pivots = {}
     for side, sign in (("Left", -1.0), ("Right", 1.0)):
         shoulder = create_empty(
-            f"{side}ShoulderPivot", location=(sign * 0.41, 0.0, 0.48), parent=torso_pivot
+            f"{side}ShoulderPivot", location=(sign * 0.40, 0.0, 0.46), parent=torso_pivot
         )
         add_sphere(
             f"ShoulderJoint_{side}",
-            radius=0.095,
+            radius=0.09,
             location=(0.0, 0.0, 0.0),
             mat=mats["metal"],
             parent=shoulder,
         )
         add_cylinder(
             f"UpperArm_{side}",
-            radius=0.068,
-            depth=0.28,
-            location=(0.0, 0.0, -0.16),
+            radius=0.065,
+            depth=0.27,
+            location=(0.0, 0.0, -0.155),
             mat=mats["armor"],
             parent=shoulder,
-            bevel=0.015,
+            bevel=0.014,
         )
         elbow = create_empty(
-            f"{side}ElbowPivot", location=(0.0, 0.0, -0.31), parent=shoulder
+            f"{side}ElbowPivot", location=(0.0, 0.0, -0.30), parent=shoulder
         )
         add_sphere(
             f"ElbowJoint_{side}",
-            radius=0.068,
+            radius=0.065,
             location=(0.0, 0.0, 0.0),
             mat=mats["metal"],
             parent=elbow,
         )
         add_cylinder(
             f"Forearm_{side}",
-            radius=0.064,
-            depth=0.26,
-            location=(0.0, 0.0, -0.15),
+            radius=0.061,
+            depth=0.25,
+            location=(0.0, 0.0, -0.145),
             mat=mats["armor"],
             parent=elbow,
-            bevel=0.014,
+            bevel=0.013,
         )
         add_torus(
             f"WristGlow_{side}",
-            major_radius=0.066,
-            minor_radius=0.012,
-            location=(0.0, 0.0, -0.255),
-            mat=mats["yellow_glow"],
+            major_radius=0.064,
+            minor_radius=0.011,
+            location=(0.0, 0.0, -0.245),
+            mat=mats["blue_glow"] if side == "Left" else mats["yellow_glow"],
             parent=elbow,
         )
         add_sphere(
             f"Hand_{side}",
-            radius=0.072,
-            location=(0.0, -0.01, -0.32),
+            radius=0.07,
+            location=(0.0, -0.01, -0.31),
             scale=(0.85, 1.0, 1.15),
             mat=mats["armor_dark"],
             parent=elbow,
@@ -718,59 +742,64 @@ def build_presenter(mats):
         "head": head_pivot,
         "eyes": eyes,
         "mouth_bars": mouth_bars,
-        "chest_ring": chest_ring,
         "chest_core": chest_core,
         "arms": arm_pivots,
     }
 
 
 def setup_lighting_and_world(scene):
-    world = bpy.data.worlds.new("StudioWorld")
+    world = bpy.data.worlds.new("CityscapeWorld")
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg is not None:
-        bg.inputs["Color"].default_value = hex_to_rgba("#0d1322")
-        bg.inputs["Strength"].default_value = 0.55
+        bg.inputs["Color"].default_value = hex_to_rgba(HEX_BG)
+        bg.inputs["Strength"].default_value = 0.65
 
-    # Warm key, cool soft fill, crisp cyan rim, subtle yellow kicker
+    # Configure Mist pass for crisp, zero-noise blue-slate atmospheric depth fog
+    world.mist_settings.use_mist = True
+    world.mist_settings.start = 4.6
+    world.mist_settings.depth = 13.5
+    world.mist_settings.falloff = "QUADRATIC"
+
+    # Four focused studio lights (keeps Cycles CPU fast)
     add_area_light(
         "KeyLight",
-        location=(-2.8, -3.6, 3.8),
-        target=(0.0, 0.0, 1.50),
-        color_rgb=(1.0, 0.96, 0.90),
+        location=(-2.8, -3.5, 3.6),
+        target=(0.0, 0.0, 1.25),
+        color_rgb=(0.94, 0.96, 1.0),
         energy=300.0,
         size=2.4,
     )
     add_area_light(
         "FillLight",
-        location=(3.0, -2.8, 2.3),
-        target=(0.0, 0.0, 1.45),
-        color_rgb=(0.68, 0.84, 1.0),
-        energy=120.0,
+        location=(3.1, -2.7, 2.2),
+        target=(0.0, 0.0, 1.2),
+        color_rgb=(0.56, 0.76, 1.0),
+        energy=135.0,
         size=3.2,
     )
     add_area_light(
         "RimLightCyan",
-        location=(2.3, 2.4, 3.1),
-        target=(0.0, 0.0, 1.65),
+        location=(2.4, 2.2, 2.8),
+        target=(0.0, 0.0, 1.35),
         color_rgb=hex_to_rgba(HEX_CYAN)[:3],
-        energy=320.0,
+        energy=340.0,
         size=1.8,
     )
     add_area_light(
         "RimLightYellow",
-        location=(-2.3, 2.1, 1.65),
-        target=(0.0, 0.0, 1.35),
+        location=(-2.4, 2.0, 1.55),
+        target=(0.0, 0.0, 1.05),
         color_rgb=hex_to_rgba(HEX_YELLOW)[:3],
-        energy=220.0,
+        energy=185.0,
         size=1.5,
     )
 
 
 def setup_camera(scene, focus_target):
     cam_data = bpy.data.cameras.new("StageCamera")
-    cam_data.lens = 45.0
+    cam_data.lens = 36.0
     cam_data.sensor_width = 36.0
     cam_data.dof.use_dof = False
 
@@ -785,7 +814,8 @@ def setup_camera(scene, focus_target):
     return cam_obj
 
 
-def animate_scene(stage, rig, cam_obj, total_frames: int, fps: int):
+def animate_scene_seamless(stage, rig, cam_obj, total_frames: int):
+    """All curves use integer multiples of 2*pi*u so frame N loops cleanly into frame 1."""
     torso = rig["torso"]
     head = rig["head"]
     left_shoulder, left_elbow = rig["arms"]["Left"]
@@ -793,131 +823,115 @@ def animate_scene(stage, rig, cam_obj, total_frames: int, fps: int):
     eyes = rig["eyes"]
     mouth_bars = rig["mouth_bars"]
     chest_core = rig["chest_core"]
-    halo_outer = stage["halo_outer"]
-    halo_inner = stage["halo_inner"]
     particles = stage["particles"]
 
-    # Smooth continuous animation keyed at 2-frame intervals
     step = 2
-    blink_times = [2.4, 5.8, 9.1, 12.6]
+    blink_phases = [0.22, 0.56, 0.84]
+    frames = list(range(1, total_frames + 1, step))
+    if frames[-1] != total_frames + 1:
+        frames.append(total_frames + 1)
 
-    for f in range(1, total_frames + 1, step):
-        t = (f - 1) / float(fps)
-        progress = (f - 1) / max(1.0, float(total_frames - 1))
+    for f in frames:
+        u = (f - 1) / float(total_frames)
+        tau = 2.0 * math.pi * u
 
-        # Torso idle breathing & subtle turn
-        torso.location.z = 0.98 + 0.014 * math.sin(t * 2.1)
+        # Torso idle breathing & slight presenter turn
+        torso.location.z = 0.94 + 0.014 * math.sin(2.0 * tau)
         torso.rotation_euler = (
-            math.radians(1.8 * math.sin(t * 1.1)),
+            math.radians(1.6 * math.sin(tau)),
             0.0,
-            math.radians(4.5 * math.sin(t * 0.65)),
+            math.radians(4.8 * math.sin(tau)),
         )
         torso.keyframe_insert(data_path="location", frame=f)
         torso.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        # Head expressive nods & turns
+        # Head nods & gentle gaze sway
         head.rotation_euler = (
-            math.radians(4.0 * math.sin(t * 2.6 + 0.3) - 1.5),
-            math.radians(2.8 * math.sin(t * 1.4)),
-            math.radians(7.0 * math.sin(t * 0.95 + 0.5)),
+            math.radians(3.8 * math.sin(3.0 * tau + 0.3) - 2.0),
+            math.radians(2.6 * math.sin(2.0 * tau)),
+            math.radians(7.2 * math.sin(tau + 0.5)),
         )
         head.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        # Natural presenter arm gestures splayed outward for a strong silhouette:
-        # 0.5-4.5s hook emphasis (right hand lifts outward), 4.6-9.5s proof (both hands open)
-        right_emphasis = math.exp(-((t - 2.3) / 1.4) ** 2)
-        both_emphasis = math.exp(-((t - 6.8) / 2.2) ** 2)
-        outro_emphasis = math.exp(-((t - 11.8) / 1.8) ** 2)
+        # Expressive open-arm presenter gestures (strictly periodic)
+        r_raise = 0.42 + 0.36 * math.sin(tau - 0.6) + 0.14 * math.sin(2.0 * tau)
+        l_raise = 0.34 + 0.30 * math.sin(tau + 1.9) + 0.10 * math.sin(2.0 * tau + 0.8)
 
-        r_raise = 0.25 + 0.55 * right_emphasis + 0.50 * both_emphasis + 0.35 * outro_emphasis
-        l_raise = 0.20 + 0.48 * both_emphasis + 0.22 * outro_emphasis
-
-        # Negative Y rotation swings right arm (+X side) outward; positive Y swings left arm outward
         right_shoulder.rotation_euler = (
-            math.radians(-16.0 - 28.0 * r_raise + 6.0 * math.sin(t * 2.8)),
-            math.radians(-22.0 - 20.0 * r_raise),
-            math.radians(10.0 + 6.0 * math.sin(t * 1.5)),
+            math.radians(-16.0 - 26.0 * r_raise + 5.0 * math.sin(2.0 * tau)),
+            math.radians(-22.0 - 18.0 * r_raise),
+            math.radians(10.0 + 6.0 * math.sin(tau)),
         )
         right_elbow.rotation_euler = (
-            math.radians(-26.0 - 24.0 * r_raise + 6.0 * math.sin(t * 3.4)),
-            math.radians(-16.0 * r_raise),
+            math.radians(-24.0 - 22.0 * r_raise + 5.0 * math.sin(3.0 * tau)),
+            math.radians(-14.0 * r_raise),
             0.0,
         )
 
         left_shoulder.rotation_euler = (
-            math.radians(-14.0 - 26.0 * l_raise + 5.0 * math.sin(t * 2.5 + 1.1)),
-            math.radians(22.0 + 20.0 * l_raise),
-            math.radians(-10.0 - 6.0 * math.sin(t * 1.3 + 0.7)),
+            math.radians(-14.0 - 24.0 * l_raise + 5.0 * math.sin(2.0 * tau + 1.1)),
+            math.radians(22.0 + 18.0 * l_raise),
+            math.radians(-10.0 - 6.0 * math.sin(tau + 0.7)),
         )
         left_elbow.rotation_euler = (
-            math.radians(-22.0 - 22.0 * l_raise + 5.0 * math.sin(t * 3.1 + 0.8)),
-            math.radians(16.0 * l_raise),
+            math.radians(-20.0 - 20.0 * l_raise + 5.0 * math.sin(3.0 * tau + 0.8)),
+            math.radians(14.0 * l_raise),
             0.0,
         )
 
         for obj in (right_shoulder, right_elbow, left_shoulder, left_elbow):
             obj.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        # Eye blink curve
+        # Natural eye blinks
         eye_scale_z = 1.0
-        for bt in blink_times:
-            d = abs(t - bt)
-            if d < 0.14:
-                eye_scale_z = min(eye_scale_z, max(0.08, (d / 0.14) ** 1.6))
+        for bp in blink_phases:
+            d = min(abs(u - bp), 1.0 - abs(u - bp))
+            if d < 0.015:
+                eye_scale_z = min(eye_scale_z, max(0.08, (d / 0.015) ** 1.6))
         for eye in eyes:
             eye.scale.z = eye_scale_z
             eye.keyframe_insert(data_path="scale", frame=f)
 
         # Speaking audio-waveform mouth bars
-        talk_envelope = 0.25 if (0.3 <= t <= 9.6 or 10.6 <= t <= 13.8) else 0.08
         for i, bar in enumerate(mouth_bars):
-            phase = t * (9.5 + i * 1.4) + i * 1.1
-            bar_h = 0.55 + talk_envelope * 3.6 * (0.5 + 0.5 * math.sin(phase)) * (
-                1.0 - 0.18 * abs(i - 2)
+            freq = 6 + i * 2
+            bar_h = 0.58 + 1.05 * (0.5 + 0.5 * math.sin(freq * tau + i * 1.1)) * (
+                1.0 - 0.16 * abs(i - 2)
             )
             bar.scale.z = bar_h
             bar.keyframe_insert(data_path="scale", frame=f)
 
         # Chest core gentle pulse
-        pulse = 0.92 + 0.16 * math.sin(t * 3.8)
+        pulse = 0.92 + 0.16 * math.sin(4.0 * tau)
         chest_core.scale = (pulse, pulse, 1.0)
         chest_core.keyframe_insert(data_path="scale", frame=f)
 
-        # Rotating holographic stage rings
-        halo_outer.rotation_euler = (
-            math.radians(90),
-            math.radians(t * 14.0),
-            0.0,
-        )
-        halo_inner.rotation_euler = (
-            math.radians(78 + 5.0 * math.sin(t * 0.9)),
-            math.radians(-t * 22.0 + 18.0),
-            0.0,
-        )
-        halo_outer.keyframe_insert(data_path="rotation_euler", frame=f)
-        halo_inner.keyframe_insert(data_path="rotation_euler", frame=f)
-
-        # Floating background data nodes
-        for p, (bx, by, bz), idx in particles:
-            p.location = (
-                bx + 0.08 * math.sin(t * 0.8 + idx * 1.7),
-                by,
-                bz + 0.14 * math.sin(t * 1.2 + idx * 1.3),
+        # Floating isometric data blocks (exact seamless orbits)
+        for cube, (bx, by, bz), idx in particles:
+            cube.location = (
+                bx + 0.12 * math.sin(tau + idx * 1.1),
+                by + 0.08 * math.cos(tau + idx * 0.9),
+                bz + 0.16 * math.sin(2.0 * tau + idx * 1.4),
             )
-            p.rotation_euler = (t * 0.6 + idx, t * 0.9 + idx * 0.5, 0.0)
-            p.keyframe_insert(data_path="location", frame=f)
-            p.keyframe_insert(data_path="rotation_euler", frame=f)
+            cube.rotation_euler = (
+                math.radians(35) + tau * (1 if idx % 2 == 0 else -1),
+                math.radians(45) + tau,
+                0.0,
+            )
+            cube.keyframe_insert(data_path="location", frame=f)
+            cube.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        # Subtle vertical portrait camera drift & push-in (keeps full podium framed)
+        # Seamless gentle camera sway (keeps lower-center host & open upper sky)
         cam_obj.location = (
-            0.30 * math.sin(progress * math.pi * 1.5 - 0.4),
-            -6.45 + 0.48 * progress,
-            1.78 + 0.08 * math.sin(t * 0.7),
+            0.34 * math.sin(tau),
+            -6.05 + 0.24 * math.cos(tau),
+            1.65 + 0.08 * math.sin(tau),
         )
         cam_obj.keyframe_insert(data_path="location", frame=f)
 
 
 def setup_compositor(scene):
+    scene.view_layers[0].use_pass_mist = True
     scene.use_nodes = True
     tree = scene.node_tree
     nodes = tree.nodes
@@ -925,15 +939,34 @@ def setup_compositor(scene):
     nodes.clear()
 
     rl = nodes.new("CompositorNodeRLayers")
+
+    # Atmospheric blue-slate Mist-pass depth fog (fast, noise-free)
+    fog_color = nodes.new("CompositorNodeRGB")
+    fog_color.outputs[0].default_value = hex_to_rgba(HEX_FOG)
+
+    mist_scale = nodes.new("CompositorNodeMath")
+    mist_scale.operation = "MULTIPLY"
+    mist_scale.inputs[1].default_value = 0.82
+    mist_scale.use_clamp = True
+
+    mix_fog = nodes.new("CompositorNodeMixRGB")
+    mix_fog.blend_type = "MIX"
+
+    # Subtle bloom around emissive city accents & presenter visor/core
     glare = nodes.new("CompositorNodeGlare")
     glare.glare_type = "FOG_GLOW"
     glare.quality = "MEDIUM"
-    glare.threshold = 1.6
+    glare.threshold = 1.75
     glare.size = 7
-    glare.mix = -0.15
+    glare.mix = -0.22
 
     comp = nodes.new("CompositorNodeComposite")
-    links.new(rl.outputs["Image"], glare.inputs["Image"])
+
+    links.new(rl.outputs["Mist"], mist_scale.inputs[0])
+    links.new(mist_scale.outputs["Value"], mix_fog.inputs["Fac"])
+    links.new(rl.outputs["Image"], mix_fog.inputs[1])
+    links.new(fog_color.outputs["RGBA"], mix_fog.inputs[2])
+    links.new(mix_fog.outputs["Image"], glare.inputs["Image"])
     links.new(glare.outputs["Image"], comp.inputs["Image"])
 
 
@@ -965,7 +998,6 @@ def configure_render(scene, args, total_frames: int):
     scene.cycles.sample_clamp_indirect = 4.0
     scene.cycles.use_denoising = False
 
-    # Enable OpenImageDenoise only if compiled into this Blender build
     try:
         denoiser_prop = scene.cycles.bl_rna.properties.get("denoiser")
         available = (
@@ -980,7 +1012,6 @@ def configure_render(scene, args, total_frames: int):
     except Exception as exc:
         print(f"Denoising disabled (fallback): {exc}")
 
-    # Modern filmic/AgX tone mapping
     try:
         scene.view_settings.view_transform = "AgX"
         scene.view_settings.look = "AgX - Medium High Contrast"
@@ -990,7 +1021,7 @@ def configure_render(scene, args, total_frames: int):
             scene.view_settings.look = "Medium High Contrast"
         except Exception:
             pass
-    scene.view_settings.exposure = 0.15
+    scene.view_settings.exposure = 0.18
 
     scene.render.use_persistent_data = True
     setup_compositor(scene)
@@ -1016,13 +1047,13 @@ def encode_mp4(frames_dir: str, output_path: str, fps: int, width: int, height: 
         "-i",
         os.path.join(frames_dir, "frame_%04d.png"),
         "-vf",
-        f"hqdn3d=2.5:2.0:4.0:3.5,scale={width}:{height}:flags=lanczos",
+        f"hqdn3d=2.2:1.8:3.8:3.2,scale={width}:{height}:flags=lanczos",
         "-c:v",
         "libx264",
         "-pix_fmt",
         "yuv420p",
         "-crf",
-        "20",
+        "21",
         "-preset",
         "fast",
         "-an",
@@ -1043,30 +1074,55 @@ def main():
     scene = bpy.context.scene
 
     mats = {
-        "backdrop": make_material("BackdropMat", "#0b101d", metallic=0.0, roughness=0.92),
-        "floor": make_material("FloorMat", HEX_FLOOR, metallic=0.32, roughness=0.34, coat_weight=0.15),
-        "podium": make_material("PodiumMat", HEX_PODIUM, metallic=0.45, roughness=0.34),
-        "armor": make_material("ArmorMat", HEX_ARMOR, metallic=0.42, roughness=0.30, coat_weight=0.22),
-        "armor_dark": make_material("ArmorDarkMat", HEX_ARMOR_DARK, metallic=0.35, roughness=0.38),
-        "metal": make_material("MetalMat", HEX_METAL, metallic=0.88, roughness=0.25),
-        "visor": make_material("VisorMat", HEX_VISOR, metallic=0.2, roughness=0.06, coat_weight=0.8),
-        "yellow_glow_bright": make_emission_material("YellowGlowBright", HEX_YELLOW, strength=9.5),
-        "yellow_glow": make_emission_material("YellowGlow", HEX_YELLOW, strength=6.5),
-        "yellow_glow_soft": make_emission_material("YellowGlowSoft", HEX_YELLOW, strength=3.8),
-        "yellow_glow_dim": make_emission_material("YellowGlowDim", HEX_YELLOW, strength=1.8),
-        "cyan_glow_soft": make_emission_material("CyanGlowSoft", HEX_CYAN, strength=3.4),
-        "cyan_glow_dim": make_emission_material("CyanGlowDim", HEX_CYAN, strength=1.5),
+        "floor": make_material(
+            "GlossyFloorMat", HEX_FLOOR, metallic=0.52, roughness=0.16, coat_weight=0.55
+        ),
+        "block_dark": make_material(
+            "BlockDarkMat", HEX_BLOCK_DARK, metallic=0.35, roughness=0.45
+        ),
+        "block_mid": make_material(
+            "BlockMidMat", HEX_BLOCK_MID, metallic=0.30, roughness=0.48
+        ),
+        "block_light": make_material(
+            "BlockLightMat", HEX_BLOCK_LIGHT, metallic=0.25, roughness=0.52
+        ),
+        "armor": make_material(
+            "ArmorMat", HEX_ARMOR, metallic=0.44, roughness=0.28, coat_weight=0.24
+        ),
+        "armor_dark": make_material(
+            "ArmorDarkMat", HEX_ARMOR_DARK, metallic=0.38, roughness=0.36
+        ),
+        "metal": make_material("MetalMat", HEX_METAL, metallic=0.88, roughness=0.24),
+        "visor": make_material(
+            "VisorMat", HEX_VISOR, metallic=0.20, roughness=0.05, coat_weight=0.85
+        ),
+        "blue_glow": make_emission_material("BlueGlow", HEX_BLUE, strength=6.0),
+        "blue_glow_soft": make_emission_material("BlueGlowSoft", HEX_BLUE, strength=3.4),
+        "cyan_glow_soft": make_emission_material("CyanGlowSoft", HEX_CYAN, strength=3.2),
+        "cyan_glow_dim": make_emission_material("CyanGlowDim", HEX_CYAN, strength=1.7),
+        "emerald_glow": make_emission_material("EmeraldGlow", HEX_EMERALD, strength=6.0),
+        "emerald_glow_soft": make_emission_material(
+            "EmeraldGlowSoft", HEX_EMERALD, strength=3.0
+        ),
+        "yellow_glow_bright": make_emission_material(
+            "YellowGlowBright", HEX_YELLOW, strength=9.0
+        ),
+        "yellow_glow": make_emission_material("YellowGlow", HEX_YELLOW, strength=5.8),
+        "yellow_glow_soft": make_emission_material(
+            "YellowGlowSoft", HEX_YELLOW, strength=3.2
+        ),
     }
 
-    stage = build_stage(mats)
+    stage = build_cityscape_stage(mats, seed=args.scene_seed)
     rig = build_presenter(mats)
     setup_lighting_and_world(scene)
 
-    # Frame target centered slightly lower so full podium & headroom frame cleanly
-    focus_target = create_empty("CameraTarget", location=(0.0, 0.0, 1.32))
+    # Aim camera high (z=2.35) so the presenter sits cleanly in lower-center
+    # and the upper 55-60% stays open for Remotion captions & UI cards.
+    focus_target = create_empty("CameraTarget", location=(0.0, 0.0, 2.32))
     cam_obj = setup_camera(scene, focus_target)
 
-    animate_scene(stage, rig, cam_obj, total_frames, args.fps)
+    animate_scene_seamless(stage, rig, cam_obj, total_frames)
     configure_render(scene, args, total_frames)
 
     cleanup_dir = None
