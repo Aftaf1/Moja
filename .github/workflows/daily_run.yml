@@ -23,15 +23,25 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg & browser deps for Remotion
+      - name: Install Blender, FFmpeg & browser deps for Remotion
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+          sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+          blender --version
+
+      - name: Render 9:16 3D stage with Blender
+        run: |
+          blender --background --factory-startup --python generate_character.py -- \
+            --output stage_output.mp4 \
+            --width 1080 --height 1920 \
+            --render-width 720 --render-height 1280 \
+            --fps 30 --duration 15 --samples 4
+          ffprobe -v error -show_entries stream=codec_name,pix_fmt,width,height,r_frame_rate,duration -of default=noprint_wrappers=1 stage_output.mp4
 
       - name: Prepare video & install Remotion
         run: |
           mkdir -p remotion/public
-          cp host.mp4 remotion/public/host.mp4
+          cp stage_output.mp4 remotion/public/stage_output.mp4
           cd remotion
           npm install
 

@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 # ---------------- CONFIGURATION ----------------
-INPUT_VIDEO = "host.mp4"   # Path to your source video
+INPUT_VIDEO = "stage_output.mp4"   # Path to your source video
 OUTPUT_VIDEO = "output_final.mp4"  # Path for the exported video
 
 # Watermark mask settings (bottom-right corner)

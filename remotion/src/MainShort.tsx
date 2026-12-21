@@ -45,7 +45,7 @@ export const MainShort: React.FC = () => {
       {/* Background Video */}
       <AbsoluteFill style={{ transform: `scale(${bgScale})` }}>
         <OffthreadVideo
-          src={staticFile("host.mp4")}
+          src={staticFile("stage_output.mp4")}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
       </AbsoluteFill>

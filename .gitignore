@@ -1,0 +1,9 @@
+# Generated media & build outputs
+stage_output.mp4
+video.mp4
+output_final.mp4
+metadata.json
+remotion/public/
+remotion/node_modules/
+__pycache__/
+*.pyc
