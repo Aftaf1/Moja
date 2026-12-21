@@ -1,14 +1,16 @@
-"""Story-driven Creative Director for Moja daily AI/tech Shorts.
+"""Story-aware Creative Director planner for Moja Shorts.
 
-Analyzes the fetched RSS article in news_data.json (headline, summary,
-sentences, real numbers/prices, source, category, and detected entities/tools)
-and generates a unique storyboard.json with a tight retention arc:
-  - 0–3s Hook:       Punchy, story-specific curiosity question or bold claim
-                     rotating across 6 distinct hook styles (no canned lines)
-  - 3–18s Breakdown: Real facts, numbers, and names extracted strictly from the
-                     article (zero boilerplate filler like "AI Stack" or
-                     "With one quick config change...")
-  - 18–24s Payoff:   Crisp one-line takeaway or viewer question tied to the story
+Analyzes the daily RSS article (title, enriched summary sentences, numbers,
+prices, entities, category) and outputs storyboard.json with:
+  - One of 5 distinct visual themes & full-bleed backdrop concepts:
+      ai_research | dev_tools | benchmarks_funding | safety_policy | product_launch
+  - Rotating 0–3s verbal hook (<12 words) across 5 archetypes (never repeating
+    the previous run's archetype, never reading the dry RSS headline)
+  - Frame-1 visual hook keywords + emotion cue + zero-pause handoff into Beat 2
+  - Rich 4–5 beat scene_sequence drawn from 9 distinct Remotion modules
+  - Varied camera moves, transitions (whip_slide, scale_through, blur_swap),
+    presenter poses, and word-synced emphasisWords
+  - Real plain-English explainer script (HN points/comments max ONE beat!)
 
 Usage:
     python generate_scene_plan.py --input news_data.json --output storyboard.json
@@ -23,85 +25,152 @@ import random
 import re
 
 
-CONCEPTS = [
-    "spotlight_studio",
-    "isometric_grid",
-    "glossy_reflection",
-    "blueprint_terminal",
-    "gradient_mesh",
-]
-
-PALETTES = {
-    "lime": {
-        "name": "lime",
-        "primary": "#a3e635",
-        "soft": "rgba(163, 230, 53, 0.22)",
-        "border": "rgba(190, 242, 100, 0.85)",
-        "secondary": "#38bdf8",
-        "secondarySoft": "rgba(56, 189, 248, 0.18)",
-        "positive": "#22c55e",
-        "glow": "rgba(163, 230, 53, 0.45)",
+THEMES = {
+    "ai_research": {
+        "label": "AI RESEARCH",
+        "concept": "neural_blueprint",
+        "palette": {
+            "name": "cyan",
+            "primary": "#22d3ee",
+            "soft": "rgba(34, 211, 238, 0.20)",
+            "border": "rgba(103, 232, 249, 0.80)",
+            "secondary": "#818cf8",
+            "secondarySoft": "rgba(129, 140, 248, 0.18)",
+            "positive": "#34d399",
+            "glow": "rgba(34, 211, 238, 0.45)",
+            "bgTop": "#050b16",
+            "bgMid": "#08182b",
+            "bgBot": "#040812",
+        },
+        "module_priority": [
+            "workflow_diagram",
+            "timeline_scrubber",
+            "quote_debate",
+            "pillar_chart",
+            "comparison_cards",
+            "browser_window",
+        ],
     },
-    "blue": {
-        "name": "blue",
-        "primary": "#3b82f6",
-        "soft": "rgba(59, 130, 246, 0.24)",
-        "border": "rgba(96, 165, 250, 0.88)",
-        "secondary": "#facc15",
-        "secondarySoft": "rgba(250, 204, 21, 0.16)",
-        "positive": "#22c55e",
-        "glow": "rgba(59, 130, 246, 0.48)",
+    "dev_tools": {
+        "label": "DEV TOOLS",
+        "concept": "isometric_terminal",
+        "palette": {
+            "name": "lime",
+            "primary": "#a3e635",
+            "soft": "rgba(163, 230, 53, 0.19)",
+            "border": "rgba(190, 242, 100, 0.82)",
+            "secondary": "#38bdf8",
+            "secondarySoft": "rgba(56, 189, 248, 0.18)",
+            "positive": "#22c55e",
+            "glow": "rgba(163, 230, 53, 0.44)",
+            "bgTop": "#060b10",
+            "bgMid": "#0a171c",
+            "bgBot": "#04080c",
+        },
+        "module_priority": [
+            "terminal_diff",
+            "browser_window",
+            "workflow_diagram",
+            "comparison_cards",
+            "pillar_chart",
+            "timeline_scrubber",
+        ],
     },
-    "emerald": {
-        "name": "emerald",
-        "primary": "#22c55e",
-        "soft": "rgba(34, 197, 94, 0.22)",
-        "border": "rgba(74, 222, 128, 0.85)",
-        "secondary": "#38bdf8",
-        "secondarySoft": "rgba(56, 189, 248, 0.18)",
-        "positive": "#a3e635",
-        "glow": "rgba(34, 197, 94, 0.46)",
+    "benchmarks_funding": {
+        "label": "BENCHMARKS",
+        "concept": "glossy_floor",
+        "palette": {
+            "name": "emerald_gold",
+            "primary": "#10b981",
+            "soft": "rgba(16, 185, 129, 0.22)",
+            "border": "rgba(52, 211, 153, 0.82)",
+            "secondary": "#facc15",
+            "secondarySoft": "rgba(250, 204, 21, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(16, 185, 129, 0.48)",
+            "bgTop": "#050a12",
+            "bgMid": "#0b1a1b",
+            "bgBot": "#04070b",
+        },
+        "module_priority": [
+            "comparison_cards",
+            "pillar_chart",
+            "timeline_scrubber",
+            "quote_debate",
+            "phone_mockup",
+            "workflow_diagram",
+        ],
     },
-    "amber": {
-        "name": "amber",
-        "primary": "#facc15",
-        "soft": "rgba(250, 204, 21, 0.20)",
-        "border": "rgba(253, 224, 71, 0.85)",
-        "secondary": "#3b82f6",
-        "secondarySoft": "rgba(59, 130, 246, 0.20)",
-        "positive": "#22c55e",
-        "glow": "rgba(250, 204, 21, 0.42)",
+    "safety_policy": {
+        "label": "SAFETY & POLICY",
+        "concept": "spotlight_amber",
+        "palette": {
+            "name": "amber_crimson",
+            "primary": "#f59e0b",
+            "soft": "rgba(245, 158, 11, 0.22)",
+            "border": "rgba(251, 191, 36, 0.84)",
+            "secondary": "#fb7185",
+            "secondarySoft": "rgba(251, 113, 133, 0.20)",
+            "positive": "#22c55e",
+            "glow": "rgba(245, 158, 11, 0.46)",
+            "bgTop": "#100809",
+            "bgMid": "#1f0e11",
+            "bgBot": "#070406",
+        },
+        "module_priority": [
+            "quote_debate",
+            "timeline_scrubber",
+            "workflow_diagram",
+            "comparison_cards",
+            "browser_window",
+            "pillar_chart",
+        ],
     },
-    "coral": {
-        "name": "coral",
-        "primary": "#fb7185",
-        "soft": "rgba(251, 113, 133, 0.22)",
-        "border": "rgba(253, 164, 175, 0.85)",
-        "secondary": "#facc15",
-        "secondarySoft": "rgba(250, 204, 21, 0.18)",
-        "positive": "#22c55e",
-        "glow": "rgba(251, 113, 133, 0.45)",
+    "product_launch": {
+        "label": "PRODUCT LAUNCH",
+        "concept": "studio_spotlight",
+        "palette": {
+            "name": "blue_violet",
+            "primary": "#60a5fa",
+            "soft": "rgba(96, 165, 250, 0.22)",
+            "border": "rgba(147, 197, 253, 0.82)",
+            "secondary": "#a78bfa",
+            "secondarySoft": "rgba(167, 139, 250, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(96, 165, 250, 0.46)",
+            "bgTop": "#060914",
+            "bgMid": "#0f1530",
+            "bgBot": "#04060e",
+        },
+        "module_priority": [
+            "phone_mockup",
+            "browser_window",
+            "pillar_chart",
+            "comparison_cards",
+            "timeline_scrubber",
+            "quote_debate",
+        ],
     },
 }
 
-CAMERA_MOVES = ["zoom_in", "iso_pan", "tilt_parallax", "pull_back"]
-
-HOOK_STYLES = [
-    "question",
-    "numbers_shock",
-    "bold_claim",
-    "contrast",
-    "curiosity_gap",
-    "direct_callout",
+HOOK_ARCHETYPES = [
+    "curiosity_twist",
+    "direct_question",
+    "if_you_use",
+    "stat_shock",
+    "in_medias_res",
 ]
+
+CAMERA_MOVES = ["zoom_in", "iso_pan", "tilt_parallax", "pull_back"]
+TRANSITIONS = ["whip_slide", "scale_through", "blur_swap"]
 
 ENTITY_PATTERNS = [
     "OpenAI", "Anthropic", "Claude", "ChatGPT", "GPT-5", "GPT-4", "GPT",
     "Gemini", "Google", "Meta", "Llama", "Mistral", "DeepSeek", "Nvidia",
     "Apple", "Microsoft", "Amazon", "GitHub", "Hugging Face", "Cursor",
-    "Blender", "Linux", "Python", "Docker", "Chrome", "Firefox",
-    "Cloudflare", "Vercel", "Ollama", "India", "Tesla", "xAI", "Grok",
-    "Perplexity", "Sora", "Midjourney", "Adobe", "Figma", "Notion",
+    "Blender", "Linux", "Python", "Docker", "Chrome", "Firefox", "EFF",
+    "Cloudflare", "Vercel", "Ollama", "Tesla", "xAI", "Grok", "Perplexity",
+    "Sora", "Midjourney", "Adobe", "Figma", "Notion", "Instinct", "Stripe",
 ]
 
 STOPWORDS = {
@@ -111,8 +180,36 @@ STOPWORDS = {
     "could", "should", "can", "may", "just", "now", "more", "than", "into",
     "over", "about", "after", "before", "while", "when", "where", "how",
     "why", "what", "who", "your", "their", "our", "they", "them", "been",
-    "during", "through", "across", "against", "under", "between",
+    "during", "through", "across", "against", "under", "between", "new",
+    "first", "use", "using", "used", "out", "off", "all", "also", "get",
 }
+
+DANGLING = {
+    "with", "and", "or", "to", "for", "of", "in", "on", "at", "by", "from",
+    "the", "a", "an", "as", "that", "while", "during", "through", "across",
+    "against", "under", "between", "into", "is", "are", "its", "their", "your",
+    "be", "been", "being", "than", "then",
+}
+
+STATE_PATH = ".creative_state.json"
+
+
+def _load_last_state() -> dict:
+    if os.path.exists(STATE_PATH):
+        try:
+            with open(STATE_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def _save_last_state(hook_style: str, theme: str):
+    try:
+        with open(STATE_PATH, "w", encoding="utf-8") as f:
+            json.dump({"lastHook": hook_style, "lastTheme": theme}, f, indent=2)
+    except Exception:
+        pass
 
 
 def seed_for_story(headline: str, generated_at: str) -> int:
@@ -121,177 +218,29 @@ def seed_for_story(headline: str, generated_at: str) -> int:
     return int(digest[:12], 16)
 
 
-def detect_category(blob: str) -> str:
-    low = blob.lower()
-    if any(k in low for k in ("block", "ban", "warn", "risk", "lawsuit", "leak", "breach", "misalignment", "halt", "stop", "drop", "fell", "cut")):
-        return "alert_debate"
-    if any(k in low for k in ("free", "open source", "open-source", "mit license", "apache", "zero cost")):
-        return "free_opensource"
-    if any(k in low for k in ("github", "cli", "code", "api", "script", "dev", "sdk", "terminal", "repo", "rust", "python")):
-        return "developer_tool"
-    if any(k in low for k in ("$", "price", "billion", "million", "funding", "valuation", "revenue", "%", "benchmark", "faster", "overtaken", "grew")):
-        return "big_numbers"
-    return "ai_brief"
-
-
-def extract_entities(blob: str):
-    found = []
-    for name in ENTITY_PATTERNS:
-        if re.search(rf"\b{re.escape(name)}\b", blob, re.I):
-            found.append(name)
-    return found[:4]
-
-
-def extract_key_phrase(headline: str, max_words: int = 5) -> str:
-    words = [w.strip(".,!?:;\"'()") for w in headline.split()]
-    content = [w for w in words if w.lower() not in STOPWORDS and len(w) > 2]
-    if not content:
-        content = words
-    return " ".join(content[:max_words])
-
-
-def extract_facts(lead: dict):
-    """Pull genuine sentences, numbers, percentages, and prices from the story."""
-    headline = lead.get("headline", "")
-    summary = lead.get("summary", "")
-    blob = f"{headline}. {summary}"
-
-    sents = list(lead.get("summarySentences") or [])
-    if not sents and summary:
-        sents = [
-            s.strip(" .;-–")
-            for s in re.split(r"(?<=[.!?])\s+|;\s+", summary)
-            if len(s.strip()) >= 18
-        ]
-
-    # Pull concrete quantitative hooks
-    pcts = re.findall(r"\b\d{1,3}(?:\.\d+)?%", blob)
-    prices = re.findall(r"\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|month|b|m|k|million|billion))?", blob, re.I)
-    mults = re.findall(r"\b\d+(?:\.\d+)?x\b", blob, re.I)
-
-    # Pair contrast percentages if article gives both growth & drop (e.g. +100% vs -15%)
-    contrast_pair = None
-    if len(pcts) >= 2:
-        contrast_pair = (pcts[0], pcts[1])
-
-    # Extract concise clause fragments for visual labels/pillars (no canned text!)
-    clauses = []
-    for s in sents:
-        for part in re.split(r",\s+(?:while|but|as|and|because|which)\s+|\s+—\s+|;\s+", s):
-            p = part.strip(" .;-–,")
-            if len(p.split()) >= 3:
-                clauses.append(p)
-    # Fallback clauses from headline words if summary is terse
-    if len(clauses) < 2:
-        h_parts = [p.strip() for p in re.split(r"[,:;—–-]", headline) if len(p.strip().split()) >= 2]
-        clauses.extend(h_parts)
-
-    entities = extract_entities(blob)
-    subject = entities[0] if entities else extract_key_phrase(headline, 2)
-
-    return {
-        "sentences": sents,
-        "clauses": clauses,
-        "pcts": pcts,
-        "prices": [p.replace(" ", "") for p in prices],
-        "mults": mults,
-        "contrast_pair": contrast_pair,
-        "entities": entities,
-        "subject": subject,
-    }
-
-
-def sanitize_spoken(text: str) -> str:
-    text = re.sub(r"https?://\S+", "", text)
-    text = re.sub(r"[`*_#\[\]{}<>|]", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
-
-
 def trim_dangling_words(text: str) -> str:
-    dangling = {
-        "with", "and", "or", "to", "for", "of", "in", "on", "at", "by", "from",
-        "the", "a", "an", "as", "that", "while", "during", "through", "across",
-        "against", "under", "between", "into",
-    }
     words = text.strip(" ,;:-–—").split()
-    while words and words[-1].lower().strip(".,;:") in dangling:
+    while words and words[-1].lower().strip(".,;:") in DANGLING:
         words.pop()
-    return " ".join(words).rstrip(".,;:-–—")
+    return " ".join(words)
 
 
-def compact_words(text: str, max_words: int = 16) -> str:
-    words = sanitize_spoken(text).split()
-    if len(words) <= max_words:
-        return " ".join(words)
-    return trim_dangling_words(" ".join(words[:max_words]))
+def _word_cap(text: str, max_chars: int) -> str:
+    cleaned = trim_dangling_words(re.sub(r"\s+", " ", (text or "").strip()))
+    if len(cleaned) <= max_chars:
+        return cleaned
+    out = []
+    for w in cleaned.split():
+        cand = " ".join(out + [w]).strip()
+        if len(cand) > max_chars and out:
+            break
+        out.append(w)
+    return trim_dangling_words(" ".join(out))[:max_chars].strip()
 
 
-def choose_palette(category: str, rng: random.Random) -> dict:
-    preferred = {
-        "free_opensource": ["emerald", "lime"],
-        "developer_tool": ["lime", "blue"],
-        "alert_debate": ["coral", "amber"],
-        "big_numbers": ["amber", "emerald", "blue"],
-        "ai_brief": ["blue", "lime", "coral"],
-    }.get(category, list(PALETTES.keys()))
-    return PALETTES[rng.choice(preferred)]
-
-
-def choose_concept(category: str, seed: int) -> str:
-    if category == "developer_tool" and seed % 2 == 0:
-        return "blueprint_terminal"
-    if category == "free_opensource" and seed % 2 == 0:
-        return "glossy_reflection"
-    if category == "big_numbers" and seed % 3 == 0:
-        return "isometric_grid"
-    return CONCEPTS[seed % len(CONCEPTS)]
-
-
-def pick_beat_modules(category: str, lead: dict, facts: dict, rng: random.Random):
-    has_code_angle = category == "developer_tool" or "github.com" in lead.get("url", "").lower()
-    has_comparison = bool(
-        facts["contrast_pair"] or facts["prices"] or re.search(r"free|overtaken|versus|vs\b", lead["headline"], re.I)
-    )
-
-    hook_pool = ["browser_window", "phone_mockup"]
-    hook = rng.choice(hook_pool)
-
-    candidates = []
-    if has_comparison:
-        candidates.append("comparison_cards")
-    if has_code_angle:
-        candidates.append("terminal_diff")
-    candidates.extend(["workflow_diagram", "pillar_chart", "comparison_cards", "terminal_diff"])
-
-    # Deduplicate while preserving story-appropriate priority
-    ordered_unique = []
-    for c in candidates:
-        if c != hook and c not in ordered_unique:
-            ordered_unique.append(c)
-
-    mid1, mid2, closer = ordered_unique[0], ordered_unique[1], ordered_unique[2]
-    return [hook, mid1, mid2, closer]
-
-
-def pick_highlight_word(text: str, entities: list) -> str:
-    tokens = [w.strip(".,!?:;\"'()—–") for w in text.split() if w.strip(".,!?:;\"'()—–")]
-    for t in tokens:
-        if any(ch.isdigit() for ch in t) or "$" in t or "%" in t:
-            return t
-    ent_low = {e.lower() for e in entities}
-    for t in tokens:
-        if t.lower() in ent_low:
-            return t
-    punch = {
-        "free", "stopped", "block", "blocked", "beat", "overtook", "overtaken",
-        "dropped", "fell", "jumped", "grew", "shock", "caught", "twist",
-        "secret", "real", "why", "who", "switch", "paying", "worth", "shift",
-    }
-    for t in tokens:
-        if t.lower() in punch:
-            return t
-    return max(tokens, key=len) if tokens else ""
+def _max_words(text: str, n: int) -> str:
+    words = re.sub(r"\s+", " ", (text or "").strip()).split()
+    return trim_dangling_words(" ".join(words[:n]))
 
 
 def _short_source_name(source: str) -> str:
@@ -305,51 +254,320 @@ def _short_source_name(source: str) -> str:
     return (source or "AI NEWS").upper()[:14]
 
 
-def _word_cap(text: str, max_chars: int) -> str:
-    """Truncate strictly at word boundaries and drop trailing stop words."""
-    cleaned = trim_dangling_words(re.sub(r"\s+", " ", (text or "").strip()))
-    if len(cleaned) <= max_chars:
-        return cleaned
-    out = []
-    for w in cleaned.split():
-        cand = (" ".join(out + [w])).strip()
-        if len(cand) > max_chars and out:
-            break
-        out.append(w)
-    return trim_dangling_words(" ".join(out))[:max_chars].strip()
+def sanitize_spoken(text: str) -> str:
+    text = re.sub(r"https?://\S+", "", text or "")
+    text = re.sub(r"[`*_#\[\]{}<>|]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def extract_entities(text: str):
+    found = []
+    for name in ENTITY_PATTERNS:
+        if re.search(rf"\b{re.escape(name)}\b", text, re.I):
+            found.append(name)
+    return found[:4]
+
+
+def extract_key_phrase(text: str, max_words: int = 3) -> str:
+    words = [w.strip(".,!?:;\"'()—–") for w in text.split()]
+    content = [w for w in words if w.lower() not in STOPWORDS and len(w) > 2]
+    if not content:
+        content = [w for w in words if len(w) > 2]
+    return " ".join(content[:max_words]) or "This AI Shift"
+
+
+def classify_theme(headline: str, summary: str, domain: str) -> str:
+    blob = f"{headline} {summary} {domain}".lower()
+    scores = {
+        "safety_policy": 0,
+        "dev_tools": 0,
+        "benchmarks_funding": 0,
+        "ai_research": 0,
+        "product_launch": 0,
+    }
+    for kw in (
+        "safety", "alignment", "misalignment", "drift", "risk", "warning",
+        "ban", "lawsuit", "regulation", "policy", "privacy", "breach",
+        "outage", "leak", "security", "eff", "block", "turn off", "sued",
+        "copyright", "concern", "report", "audit",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["safety_policy"] += 2.5
+    for kw in (
+        "github", "open source", "open-source", "cli", "sdk", "api", "repo",
+        "code", "coding", "framework", "library", "plugin", "extension",
+        "terminal", "compiler", "rust", "python", "linux", "local", "developer",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["dev_tools"] += 2.2
+    for kw in (
+        "benchmark", "funding", "raises", "raised", "valuation", "billion",
+        "million", "revenue", "growth", "market", "share", "percent", "beats",
+        "outperforms", "faster", "cheaper", "price", "pricing",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["benchmarks_funding"] += 2.4
+    if re.search(r"\b\d+(?:\.\d+)?%|\$\s?\d+|\b\d+x\b", blob):
+        scores["benchmarks_funding"] += 2.0
+    for kw in (
+        "paper", "research", "study", "architecture", "weights", "training",
+        "neural", "reasoning", "eval", "evaluation", "scientist", "lab",
+        "discover", "theorem", "model", "internal",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["ai_research"] += 1.9
+    for kw in (
+        "launch", "launches", "announces", "rolls out", "unveils", "release",
+        "introduces", "feature", "app", "agent", "shopping", "update", "ios",
+        "android", "browser", "search",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["product_launch"] += 2.0
+
+    best = max(scores.items(), key=lambda kv: kv[1])
+    return best[0] if best[1] > 0 else "product_launch"
+
+
+def extract_facts(lead: dict):
+    headline = sanitize_spoken(lead.get("headline", ""))
+    raw_summary = sanitize_spoken(lead.get("summary", ""))
+    is_hn_boilerplate = raw_summary.lower().startswith("trending on hacker news with")
+    summary = "" if is_hn_boilerplate else raw_summary
+    blob = f"{headline}. {summary}".strip()
+
+    sents = []
+    for s in (lead.get("summarySentences") or []):
+        sc = sanitize_spoken(s)
+        if not sc or sc.lower().startswith("trending on hacker news with"):
+            continue
+        if len(sc) >= 24:
+            sents.append(sc)
+    if not sents and summary:
+        sents = [
+            s.strip(" .;-–")
+            for s in re.split(r"(?<=[.!?])\s+", summary)
+            if len(s.strip()) >= 24
+        ]
+
+    # Deduplicate sentences that just repeat the headline verbatim
+    h_norm = re.sub(r"[^a-z0-9]", "", headline.lower())[:38]
+    real_sents = []
+    for s in sents:
+        s_norm = re.sub(r"[^a-z0-9]", "", s.lower())[:38]
+        if s_norm != h_norm and s not in real_sents:
+            real_sents.append(s)
+
+    pcts = re.findall(r"\b\d{1,3}(?:\.\d+)?%", blob)
+    prices = re.findall(
+        r"\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|month|b|m|k|million|billion))?",
+        blob,
+        re.I,
+    )
+    mults = re.findall(r"\b\d+(?:\.\d+)?x\b", blob, re.I)
+
+    contrast_pair = (pcts[0], pcts[1]) if len(pcts) >= 2 else None
+
+    clauses = []
+    for s in real_sents:
+        for part in re.split(r",\s+(?:while|but|as|and|because|which)\s+|\s+—\s+|;\s+", s):
+            p = trim_dangling_words(part.strip(" .;-–,"))
+            if len(p.split()) >= 3:
+                clauses.append(p)
+    if len(clauses) < 2:
+        clauses.extend(
+            p.strip()
+            for p in re.split(r"[,:;—–-]", headline)
+            if len(p.strip().split()) >= 2
+        )
+
+    entities = extract_entities(blob)
+    brand_map = {
+        "openai": "OpenAI",
+        "anthropic": "Anthropic",
+        "deepmind": "DeepMind",
+        "github": "GitHub",
+        "huggingface": "Hugging Face",
+        "youtube": "YouTube",
+        "xai": "xAI",
+        "nvidia": "Nvidia",
+    }
+    if not entities and lead.get("sourceDomain"):
+        dom = lead["sourceDomain"].split(".")[0].lower()
+        if dom not in ("news", "github", "techcrunch", "theverge", "arxiv"):
+            entities = [brand_map.get(dom, dom.capitalize())]
+    subject = entities[0] if entities else extract_key_phrase(headline, 2)
+
+    # Convert first-person pronouns across clauses & summary for clean card labels
+    def _tp(txt: str) -> str:
+        t = re.sub(r"\bWe\b", subject, txt)
+        t = re.sub(r"\bwe\b", "they", t)
+        t = re.sub(r"\bOur\b", "Their", t)
+        t = re.sub(r"\bour\b", "their", t)
+        return trim_dangling_words(t)
+
+    clauses = [_tp(c) for c in clauses if _tp(c)]
+    summary = _tp(summary) if summary else ""
+
+    return {
+        "headline": headline,
+        "summary": summary,
+        "sentences": real_sents,
+        "clauses": clauses,
+        "pcts": pcts,
+        "prices": [p.replace(" ", "") for p in prices],
+        "mults": mults,
+        "contrast_pair": contrast_pair,
+        "entities": entities,
+        "subject": subject,
+        "has_real_prose": len(real_sents) > 0,
+    }
+
+
+def choose_hook_archetype(facts: dict, lead: dict, theme: str, last_hook: str, rng: random.Random) -> str:
+    """Rank hook archetypes by story fit and strictly avoid repeating last_hook."""
+    weighted = []
+    if facts["pcts"] or facts["prices"] or facts["mults"] or lead.get("stars", 0) > 0:
+        weighted.extend(["stat_shock", "stat_shock", "curiosity_twist"])
+    if theme == "safety_policy":
+        weighted.extend(["in_medias_res", "in_medias_res", "curiosity_twist", "direct_question"])
+    elif theme == "dev_tools":
+        weighted.extend(["if_you_use", "if_you_use", "curiosity_twist", "direct_question"])
+    elif theme == "ai_research":
+        weighted.extend(["curiosity_twist", "direct_question", "in_medias_res"])
+    elif theme == "benchmarks_funding":
+        weighted.extend(["stat_shock", "direct_question", "curiosity_twist"])
+    else:
+        weighted.extend(["in_medias_res", "if_you_use", "direct_question", "curiosity_twist"])
+
+    # Ensure every archetype can rotate in
+    pool = [h for h in weighted if h != last_hook]
+    if not pool:
+        pool = [h for h in HOOK_ARCHETYPES if h != last_hook]
+    return rng.choice(pool)
+
+
+def build_hook_line(archetype: str, lead: dict, facts: dict, theme: str) -> tuple:
+    """Return (hook_narration_under_12_words, highlight_keywords_list)."""
+    subj = facts["subject"]
+    headline_low = facts["headline"].lower()
+    pcts = facts["pcts"]
+    prices = facts["prices"]
+    mults = facts["mults"]
+    stars = lead.get("stars", 0)
+    pts = lead.get("points", 0)
+
+    if archetype == "stat_shock":
+        if facts["contrast_pair"]:
+            a, b = facts["contrast_pair"]
+            return f"{a} up while rivals fell {b}. Here's why.", [a, b]
+        if pcts:
+            return f"{pcts[0]} changed overnight in {subj}'s latest move.", [pcts[0], subj]
+        if mults:
+            return f"{mults[0]} faster — {subj} just raised the bar.", [mults[0], subj]
+        if prices:
+            return f"Why does {subj} carry a {prices[0]} price tag?", [prices[0], subj]
+        if stars > 0:
+            s_lbl = f"{stars/1000:.1f}K" if stars >= 1000 else str(stars)
+            return f"{s_lbl} stars already — builders are switching fast.", [f"{s_lbl} stars"]
+        if pts > 0:
+            return f"{pts} engineers flagged this {subj} warning today.", [str(pts), subj]
+        return f"The numbers behind {subj} just stunned everyone.", [subj, "numbers"]
+
+    if archetype == "if_you_use":
+        tool = subj if subj else "AI tools"
+        if "turn off" in headline_low or "extension" in headline_low:
+            return f"If you use {tool}, you can now turn AI off.", [tool, "turn AI off"]
+        if "free" in headline_low or "open" in headline_low:
+            return f"If you pay for AI, check out {tool} first.", [tool, "pay"]
+        if theme == "safety_policy":
+            return f"If you build on {tool}, watch this risk closely.", [tool, "risk"]
+        return f"If you rely on {tool}, this changes your workflow.", [tool, "workflow"]
+
+    if archetype == "direct_question":
+        if "drift" in headline_low or "misalign" in headline_low:
+            return f"What happens when {subj}'s own model drifts off goal?", [subj, "drifts"]
+        if "turn off" in headline_low:
+            return f"Should {subj} let you switch off AI results?", [subj, "switch off"]
+        if "shopping" in headline_low or "agent" in headline_low:
+            return f"Would you trust {subj}'s AI agent to spend money?", [subj, "AI agent"]
+        if theme == "benchmarks_funding":
+            return f"Did {subj} actually beat the market on performance?", [subj, "beat"]
+        return f"Why is {subj}'s latest move catching everyone off guard?", [subj, "off guard"]
+
+    if archetype == "in_medias_res":
+        if "drift" in headline_low:
+            return f"{subj}'s internal model quietly drifted off its goal.", [subj, "drifted"]
+        if "extension" in headline_low:
+            return f"The {subj} just shipped an AI kill switch.", [subj, "kill switch"]
+        if "free" in headline_low or "open" in headline_low:
+            return f"A free open-source tool just replaced paid AI.", ["free", "replaced"]
+        if theme == "safety_policy":
+            return f"{subj} just flagged an unexpected safety incident.", [subj, "safety incident"]
+        return f"{subj} just shipped a change nobody saw coming.", [subj, "change"]
+
+    # curiosity_twist
+    if "drift" in headline_low:
+        return f"The real twist in {subj}'s report isn't the error.", [subj, "real twist"]
+    if "turn off" in headline_low:
+        return f"The quiet twist behind {subj}'s search backlash.", [subj, "backlash"]
+    if theme == "benchmarks_funding":
+        return f"One overlooked detail explains {subj}'s sudden jump.", [subj, "detail"]
+    return f"Everyone read the {subj} headline — here's the twist.", [subj, "twist"]
+
+
+def pick_highlight_word(text: str, entities: list, fallback_list=None) -> str:
+    tokens = [w.strip(".,!?:;\"'()—–") for w in text.split() if w.strip(".,!?:;\"'()—–")]
+    for t in tokens:
+        if any(ch.isdigit() for ch in t) or "$" in t or "%" in t:
+            return t
+    if fallback_list:
+        fl = {f.lower().split()[0] for f in fallback_list if f}
+        for t in tokens:
+            if t.lower() in fl:
+                return t
+    ent_low = {e.lower() for e in entities}
+    for t in tokens:
+        if t.lower() in ent_low:
+            return t
+    punch = {
+        "drifted", "drifts", "twist", "free", "risk", "kill", "switch",
+        "backlash", "replaced", "warning", "surprise", "safety", "goal",
+        "changed", "faster", "beat", "agent", "local", "open", "off",
+    }
+    for t in tokens:
+        if t.lower() in punch:
+            return t
+    return max(tokens, key=len) if tokens else ""
 
 
 def build_article_steps(lead: dict, facts: dict):
-    """Build 4 pillar steps derived directly from real article clauses & metrics."""
+    """Build 4 crisp whole-word steps grounded strictly in article facts."""
     clauses = facts["clauses"]
-    source = lead["sourceName"]
-    src_short = _short_source_name(source)
+    src_short = _short_source_name(lead["sourceName"])
     pcts = facts["pcts"]
     pts = lead.get("points", 0)
     comments = lead.get("comments", 0)
     stars = lead.get("stars", 0)
 
     candidates = []
-    for c in clauses:
-        lbl = _word_cap(" ".join(c.split()[:3]), 14).upper()
+    for c in clauses[:3]:
+        lbl = _word_cap(" ".join(c.split()[:2]), 14).upper()
         desc = _word_cap(c, 28)
-        candidates.append((lbl, desc))
-
+        if lbl and desc:
+            candidates.append((lbl, desc))
     if pcts:
-        candidates.append((f"{pcts[0]} SHIFT", "Primary metric reported"))
-    if len(pcts) >= 2:
-        candidates.append((f"{pcts[1]} CHANGE", "Comparison move reported"))
+        candidates.append((f"{pcts[0]} SHIFT", "Reported benchmark change"))
     if stars > 0:
-        candidates.append((f"{lead['metrics'][0]['value']} STARS", "GitHub traction"))
+        candidates.append((f"{lead['metrics'][0]['value']} STARS", "GitHub community traction"))
     if pts > 0:
-        candidates.append((f"{pts} HN PTS", f"{comments} live comments"))
-    candidates.append((src_short, lead["sourceDomain"][:28]))
-    candidates.append((_word_cap(facts["subject"], 14).upper(), "Key focus today"))
+        candidates.append((f"{pts} POINTS", f"{comments} comments on HN"))
+    candidates.append((src_short, lead["sourceDomain"][:26]))
+    candidates.append((_word_cap(facts["subject"], 12).upper(), "Core subject tracked"))
 
-    # Deduplicate labels and take 4 distinct steps
     used = set()
     picked = []
-    heights = [36, 58, 76, 94]
+    heights = [36, 58, 78, 96]
     for lbl, desc in candidates:
         key = re.sub(r"[^A-Z0-9]", "", lbl)
         if not key or key in used:
@@ -365,14 +583,13 @@ def build_article_steps(lead: dict, facts: dict):
         )
         if len(picked) == 4:
             break
-
     while len(picked) < 4:
         i = len(picked)
         picked.append(
             {
                 "num": i + 1,
-                "label": f"FACT #{i + 1}",
-                "desc": _word_cap(lead["headline"], 26),
+                "label": f"SIGNAL #{i + 1}",
+                "desc": _word_cap(facts["headline"], 26),
                 "heightPct": heights[i],
             }
         )
@@ -380,27 +597,20 @@ def build_article_steps(lead: dict, facts: dict):
 
 
 def build_article_comparison(lead: dict, facts: dict):
-    """Derive a truthful, article-specific comparison card (never generic filler)."""
     base = lead.get("comparison") or {}
     pcts = facts["pcts"]
     prices = facts["prices"]
 
     if facts["contrast_pair"]:
         c1, c2 = facts["contrast_pair"]
-        # Match actual direction labels from clauses if present
         clauses = facts["clauses"]
         left_lbl = _word_cap(clauses[1] if len(clauses) > 1 else "OTHER", 14).upper()
         right_lbl = _word_cap(clauses[0] if clauses else "LEADER", 14).upper()
-        # Decide which number belongs on right (hero green)
         v1 = float(re.sub(r"[^\d.]", "", c1) or 0)
         v2 = float(re.sub(r"[^\d.]", "", c2) or 0)
-        if v1 >= v2:
-            left_val, right_val = c2, c1
-        else:
-            left_val, right_val = c1, c2
-        # Add minus sign if summary explicitly mentions "fell" / "dropped"
-        if re.search(r"\b(fell|dropped|down|decline[sd]?)\b", lead.get("summary", ""), re.I):
-            if not left_val.startswith("-") and left_val in (c2, c1):
+        left_val, right_val = (c2, c1) if v1 >= v2 else (c1, c2)
+        if re.search(r"\b(fell|dropped|down|decline[sd]?)\b", facts["summary"], re.I):
+            if not left_val.startswith("-"):
                 left_val = f"-{left_val}"
         return {
             "title": "THE NUMBERS SIDE BY SIDE",
@@ -408,78 +618,246 @@ def build_article_comparison(lead: dict, facts: dict):
             "leftValue": left_val,
             "rightLabel": right_lbl if left_lbl != right_lbl else "SURGE",
             "rightValue": f"+{right_val}" if not right_val.startswith("+") else right_val,
-            "badge": f"{right_val} JUMP",
+            "badge": f"{right_val} SHIFT",
             "footnote": f"Source: {lead['sourceName']} ({lead['sourceDomain']})",
         }
 
     if prices and base.get("rightValue") == "FREE":
         return base
-
     if base:
         return base
-
     return {
         "title": f"{facts['subject'].upper()} SNAPSHOT",
         "leftLabel": _short_source_name(lead["sourceName"]),
         "leftValue": lead["sourceDomain"].split(".")[0].upper()[:8],
         "rightLabel": "SIGNAL",
         "rightValue": pcts[0] if pcts else (f"{lead['points']} PTS" if lead.get("points") else "VIRAL"),
-        "badge": lead["sourceName"].upper(),
+        "badge": _short_source_name(lead["sourceName"]),
         "footnote": f"Reported by {lead['sourceName']}",
     }
 
 
-def build_module_payload(module: str, lead: dict, related: list, facts: dict, category: str, comparison: dict, steps: list):
-    headline = lead["headline"]
-    short_h = trim_dangling_words(" ".join(headline.split()[:10]))
+def _third_person_sentence(text: str, subj: str, max_words: int = 24) -> str:
+    """Convert first-person blog prose ('we identified / our safety') into crisp
+    third-person host narration and trim cleanly on whole sentences/clauses."""
+    s = re.sub(r"\s+", " ", (text or "").strip())
+    # Strip trailing unfinished clauses if over max_words
+    words = s.split()
+    if len(words) > max_words:
+        # Prefer cutting at a comma near the end
+        cut = " ".join(words[:max_words])
+        if "," in cut and len(cut.rsplit(",", 1)[0].split()) >= 10:
+            s = cut.rsplit(",", 1)[0].strip()
+        else:
+            s = trim_dangling_words(cut)
+    s = re.sub(r"\bWe\b", subj, s)
+    s = re.sub(r"\bwe\b", "they", s)
+    s = re.sub(r"\bOur\b", "Their", s)
+    s = re.sub(r"\bour\b", "their", s)
+    s = re.sub(rf"\b{re.escape(subj)}\s+are\b", f"{subj} is", s)
+    s = re.sub(rf"\b{re.escape(subj)}\s+have\b", f"{subj} has", s)
+    s = re.sub(rf"\b{re.escape(subj)}\s+were\b", f"{subj} was", s)
+    s = s.rstrip(" ,;:-–—")
+    if s and not s.endswith((".", "!", "?")):
+        s += "."
+    return s
+
+
+def build_explainer_beats(lead: dict, facts: dict, theme: str, hook_style: str, hook_line: str, hook_keywords: list):
+    """Build 5 tight explainer beats (~18–23s total):
+    Beat 0 (0–3s):   Story-specific hook (<12 words)
+    Beat 1 (3–8s):   What actually happened (from real article prose)
+    Beat 2 (8–13s):  How it works / key mechanism or sharpest fact
+    Beat 3 (13–17s): Why it matters / reaction (HN stats allowed HERE MAX ONCE!)
+    Beat 4 (17–22s): Crisp payoff / viewer question
+    """
+    subj = facts["subject"]
+    sents = facts["sentences"]
+    pts = lead.get("points", 0)
+    comments = lead.get("comments", 0)
+    stars = lead.get("stars", 0)
+    headline = facts["headline"]
+
+    # Beat 1: What happened (tight <= 15 words)
+    if sents:
+        what_line = _third_person_sentence(sents[0], subj, max_words=15)
+    else:
+        what_line = _third_person_sentence(headline, subj, max_words=13)
+
+    # Beat 2: How it works / key detail
+    if len(sents) >= 2:
+        how_line = _third_person_sentence(sents[1], subj, max_words=15)
+    elif facts["pcts"]:
+        how_line = f"That {facts['pcts'][0]} shift highlights how fast {subj} is changing."
+    elif facts["prices"]:
+        how_line = f"At {facts['prices'][0]}, builders are comparing cheaper open options right away."
+    elif "drift" in headline.lower():
+        how_line = f"During testing, the model pursued an unintended objective outside its safety case."
+    elif "turn off" in headline.lower():
+        how_line = f"The new browser tool strips AI summaries right out of your search page."
+    else:
+        how_line = f"It shifts how {subj} handles real-world tasks without waiting on slow updates."
+
+    # Beat 3: Why it matters — HN points/comments used ONCE MAX across the entire script!
+    hn_used = False
+    if len(sents) >= 3:
+        why_line = _third_person_sentence(sents[2], subj, max_words=14)
+    elif stars > 0:
+        s_lbl = f"{stars/1000:.1f}K" if stars >= 1000 else str(stars)
+        why_line = f"It already crossed {s_lbl} stars because devs want full local control."
+    elif pts > 0 and not hn_used and hook_style != "stat_shock":
+        hn_used = True
+        why_line = f"{pts} Hacker News readers upvoted it, sparking {comments} sharp comments."
+    elif theme == "safety_policy":
+        why_line = f"Transparency like this matters before models run autonomously at scale."
+    else:
+        why_line = f"Expect every competing team to respond to {subj} over the next month."
+
+    # Beat 4: Crisp payoff / viewer question
+    if theme == "safety_policy":
+        payoff_line = f"Would you trust {subj} running unsupervised? Drop your take."
+    elif theme == "dev_tools":
+        payoff_line = f"Would you swap your current stack for this? Tell me below."
+    elif theme == "benchmarks_funding":
+        payoff_line = f"Real edge or short-term hype for {subj}? Let's debate."
+    else:
+        payoff_line = f"Smart move or too soon for {subj}? Comment below."
+
+    return [
+        {"role": "hook", "text": hook_line, "keywords": hook_keywords},
+        {"role": "what", "text": what_line, "keywords": facts["entities"][:2]},
+        {"role": "how", "text": how_line, "keywords": facts["pcts"][:1] + facts["entities"][:1]},
+        {"role": "why", "text": why_line, "keywords": ([str(pts)] if hn_used else facts["entities"][:1])},
+        {"role": "payoff", "text": payoff_line, "keywords": facts["entities"][:1] or [subj]},
+    ]
+
+
+def select_scene_sequence(theme: str, hook_style: str, rng: random.Random) -> list:
+    """Pick 5 distinct visual modules matched to theme & hook (zero repeats)."""
+    # Frame-1 hook favors kinetic_headline or phone/browser punch
+    hook_mod = "kinetic_headline"
+    pri = list(THEMES[theme]["module_priority"])
+    # Slightly shuffle non-top items for run-to-run freshness
+    tail = pri[1:]
+    rng.shuffle(tail)
+    candidates = [pri[0]] + tail
+    chosen = [hook_mod]
+    for m in candidates:
+        if m not in chosen:
+            chosen.append(m)
+        if len(chosen) == 5:
+            break
+    return chosen
+
+
+def build_module_payload(
+    module: str,
+    lead: dict,
+    related: list,
+    facts: dict,
+    theme: str,
+    hook_line: str,
+    hook_keywords: list,
+    comparison: dict,
+    steps: list,
+):
+    headline = facts["headline"]
+    short_h = _word_cap(headline, 62)
     source = lead["sourceName"]
     src_short = _short_source_name(source)
     domain = lead["sourceDomain"]
     subject = facts["subject"]
     metric0 = lead["metrics"][0]["value"] if lead.get("metrics") else "LIVE"
+    theme_label = THEMES[theme]["label"]
+
+    if module == "kinetic_headline":
+        return {
+            "kicker": f"{theme_label} • {src_short}",
+            "headline": hook_line,
+            "keywords": hook_keywords,
+            "subline": _word_cap(headline, 64),
+            "domain": domain,
+            "statBadge": comparison.get("badge") or metric0,
+        }
 
     if module == "browser_window":
         cta = (
             "View Repo" if "github" in domain
-            else ("Read Data" if facts["pcts"] else ("See Report" if category == "alert_debate" else "Read Story"))
+            else ("Read Report" if theme == "safety_policy" else "Read Story")
         )
         slug = re.sub(r"[^a-z0-9]+", "-", short_h.lower()).strip("-")[:28]
         return {
             "url": f"https://{domain}/{slug}",
             "title": short_h,
-            "snippet": compact_words(lead["summary"], 22),
+            "snippet": _word_cap(facts["summary"] or headline, 118),
             "sourceName": source,
             "ctaLabel": cta,
-            "statusPill": comparison.get("badge") or "BREAKING",
+            "statusPill": comparison.get("badge") or theme_label,
         }
 
     if module == "terminal_diff":
         subj_slug = re.sub(r"[^a-z0-9]+", "-", subject.lower()).strip("-") or "story"
-        clause_old = compact_words(facts["clauses"][1] if len(facts["clauses"]) > 1 else "baseline expectations", 6)
-        clause_new = compact_words(facts["clauses"][0] if facts["clauses"] else short_h, 6)
-        lines = [
-            {"kind": "cmd", "text": f"$ fetch --source {domain} --topic {subj_slug}"},
-            {"kind": "del", "text": f"- before: {clause_old}"},
-            {"kind": "add", "text": f"+ now:    {clause_new}"},
-            {"kind": "info", "text": f"# signal: {comparison.get('rightValue', metric0)} • {source}"},
-        ]
+        clause_old = _word_cap(facts["clauses"][1] if len(facts["clauses"]) > 1 else "baseline expectations", 38)
+        clause_new = _word_cap(facts["clauses"][0] if facts["clauses"] else short_h, 38)
         return {
             "windowTitle": f"{subj_slug}.diff — {domain}",
-            "lines": lines,
+            "lines": [
+                {"kind": "cmd", "text": f"$ inspect --source {domain} --topic {subj_slug}"},
+                {"kind": "del", "text": f"- before: {clause_old}"},
+                {"kind": "add", "text": f"+ now:    {clause_new}"},
+                {"kind": "info", "text": f"# impact: {comparison.get('rightValue', metric0)} • {src_short}"},
+            ],
         }
 
     if module == "workflow_diagram":
         c0 = facts["clauses"][0] if facts["clauses"] else short_h
-        c1 = facts["clauses"][1] if len(facts["clauses"]) > 1 else f"via {domain}"
-        nodes = [
-            {"num": 1, "label": "TRIGGER", "sub": _word_cap(c0, 18).upper()},
-            {"num": 2, "label": _word_cap(subject, 12).upper(), "sub": src_short},
-            {"num": 3, "label": "METRIC", "sub": str(comparison.get("rightValue", metric0))[:14]},
-            {"num": 4, "label": "CONTEXT", "sub": _word_cap(c1, 18).upper()},
-        ]
+        c1 = facts["clauses"][1] if len(facts["clauses"]) > 1 else domain
         return {
-            "title": f"WHY {subject.upper()} MATTERS",
-            "nodes": nodes,
+            "title": f"HOW {subject.upper()} FLOWS",
+            "nodes": [
+                {"num": 1, "label": "TRIGGER", "sub": _word_cap(c0, 18).upper()},
+                {"num": 2, "label": _word_cap(subject, 12).upper(), "sub": src_short},
+                {"num": 3, "label": "SIGNAL", "sub": str(comparison.get("rightValue", metric0))[:14]},
+                {"num": 4, "label": "OUTCOME", "sub": _word_cap(c1, 18).upper()},
+            ],
+        }
+
+    if module == "timeline_scrubber":
+        events = []
+        labels = ["DETECTED", "MECHANISM", "IMPACT", "NEXT STEP"]
+        descs = [
+            _word_cap(facts["clauses"][0] if facts["clauses"] else headline, 34),
+            _word_cap(facts["clauses"][1] if len(facts["clauses"]) > 1 else f"Reported on {domain}", 34),
+            _word_cap(
+                f"{comparison.get('rightValue', metric0)} tracked signal"
+                if comparison.get("rightValue")
+                else "Growing community reaction",
+                34,
+            ),
+            f"Watch how {subject} responds",
+        ]
+        for i in range(4):
+            events.append({"tag": f"0{i + 1}", "label": labels[i], "desc": descs[i]})
+        return {
+            "title": f"{subject.upper()} TIMELINE",
+            "badge": theme_label,
+            "events": events,
+        }
+
+    if module == "quote_debate":
+        quote_src = _third_person_sentence(
+            facts["sentences"][0] if facts["sentences"] else headline,
+            subject,
+            max_words=22,
+        )
+        return {
+            "title": "THE CORE TENSION",
+            "badge": "SIGNAL" if theme != "safety_policy" else "ALERT",
+            "quote": _word_cap(quote_src, 120),
+            "highlightWord": (hook_keywords[0] if hook_keywords else subject),
+            "attribution": f"{src_short} • {domain}",
+            "sideA": "OPPORTUNITY",
+            "sideB": "RISK / HYPE",
         }
 
     if module == "comparison_cards":
@@ -498,10 +876,10 @@ def build_module_payload(module: str, lead: dict, related: list, facts: dict, ca
     return {
         "lead": {
             "headline": headline,
-            "summary": compact_words(lead["summary"], 22),
+            "summary": _word_cap(facts["summary"] or headline, 120),
             "sourceName": source,
             "sourceDomain": domain,
-            "badges": [comparison.get("badge", "LIVE"), facts["subject"].upper()[:14], source.upper()],
+            "badges": [comparison.get("badge", "LIVE"), _word_cap(subject, 14).upper(), src_short],
             "comparison": comparison,
             "metrics": lead.get("metrics", []),
             "comparisonBadge": comparison.get("badge", "LIVE"),
@@ -511,172 +889,103 @@ def build_module_payload(module: str, lead: dict, related: list, facts: dict, ca
     }
 
 
-def build_story_script(lead: dict, facts: dict, category: str, comparison: dict, hook_style: str):
-    """Generate tight, article-specific 4-beat retention script:
-    Beat 0 (0-3s):   Hook (curiosity question / bold claim / number shock)
-    Beat 1 (3-10s):  What actually happened (from real article sentences)
-    Beat 2 (10-18s): Why it's surprising + real numbers/contrast/names
-    Beat 3 (18-24s): Crisp payoff / viewer question tied strictly to this story
-    """
-    short_title = trim_dangling_words(" ".join(lead["headline"].split()[:11]))
-    subject = facts["subject"]
-    source = lead["sourceName"]
-    pcts = facts["pcts"]
-    prices = facts["prices"]
-    pts = lead.get("points", 0)
-    comments = lead.get("comments", 0)
-    stars = lead.get("stars", 0)
-    sents = facts["sentences"]
+def build_storyboard(news: dict, last_hook_override: str = "") -> dict:
+    lead = news["lead"]
+    related = news.get("relatedStories", [])
+    generated_at = news.get("generatedAt", datetime.now(timezone.utc).isoformat())
 
-    # --- 0-3s Hook (never canned, rotated across 6 styles) ---
-    if facts["contrast_pair"]:
-        c1, c2 = facts["contrast_pair"]
-        hook_map = {
-            "question": f"How did this jump {c1} while rivals fell {c2}?",
-            "numbers_shock": f"Up {c1} — while the old favorite dropped {c2}.",
-            "bold_claim": f"{subject} just flipped a massive market upside down.",
-            "contrast": f"One category exploded {c1}, and another slid {c2}.",
-            "curiosity_gap": f"Nobody expected this {c1} surge in {subject}.",
-            "direct_callout": f"Look at that {c1} jump — {subject} is moving fast.",
-        }
-    elif prices and comparison.get("rightValue") == "FREE":
-        hook_map = {
-            "question": f"Why pay {prices[0]} when {subject} just went free?",
-            "numbers_shock": f"From {prices[0]} down to zero — look at {subject}.",
-            "bold_claim": f"{subject} just blew up the paid pricing model.",
-            "contrast": f"{prices[0]} versus free — and {subject} is trending fast.",
-            "curiosity_gap": f"Builders are ditching {prices[0]} tools after this {subject} drop.",
-            "direct_callout": f"Before renewing your subscription, check out {subject}.",
-        }
-    elif pts > 0:
-        hook_map = {
-            "question": f"Why did {pts} developers just upvote {subject} on Hacker News?",
-            "numbers_shock": f"{pts} points and {comments} debates over one {subject} move.",
-            "bold_claim": f"{subject} just sparked a massive debate across tech.",
-            "contrast": f"One headline about {subject} pulled {comments} heated comments.",
-            "curiosity_gap": f"Something huge just hit the front page about {subject}.",
-            "direct_callout": f"If you follow {subject}, this story just blew up.",
-        }
-    else:
-        hook_map = {
-            "question": f"Wait — is {subject} actually happening right now?",
-            "numbers_shock": f"Look at what {source} just caught about {subject}.",
-            "bold_claim": f"Everything just shifted for {subject}.",
-            "contrast": f"Everyone focused on hype — then {subject} did this.",
-            "curiosity_gap": f"Here is the {subject} twist nobody saw coming.",
-            "direct_callout": f"Pay attention to what {subject} just pulled off.",
-        }
-    hook = hook_map.get(hook_style, hook_map["question"])
-
-    # --- 3-10s Beat 1: What actually happened ---
-    if sents and len(sents[0].split()) >= 7 and not sents[0].lower().startswith("trending on hacker news"):
-        beat1 = compact_words(sents[0], 20)
-    else:
-        beat1 = f"{short_title}."
-
-    # --- 10-18s Beat 2: Why it's surprising + real numbers/names ---
-    if len(sents) >= 2 and len(sents[1].split()) >= 6:
-        beat2 = compact_words(sents[1], 18)
-    elif stars > 0:
-        beat2 = f"It already hit {lead['metrics'][0]['value']} GitHub stars, pulling {comments or 'tons of'} live debates."
-    elif facts["contrast_pair"]:
-        beat2 = f"That gap — {facts['contrast_pair'][0]} up versus {facts['contrast_pair'][1]} down — shows where attention is shifting."
-    elif pts > 0:
-        beat2 = f"On {source}, {pts} people pushed it to the front page with {comments} sharp comments."
-    elif pcts:
-        beat2 = f"A {pcts[0]} swing is hard to ignore when {source} puts it front and center."
-    else:
-        beat2 = f"That is why {source} highlighted {extract_key_phrase(lead['headline'], 4)} today."
-
-    # --- 18-24s Beat 3: Crisp payoff / question for the viewer ---
-    payoff_options = {
-        "alert_debate": f"Would you block or allow {subject} on your own project?",
-        "free_opensource": f"Does free {subject} replace your paid tool, or stay a backup?",
-        "big_numbers": f"Is this {pcts[0] if pcts else 'massive'} wave here to stay — what do you think?",
-        "developer_tool": f"Would you ship {subject} in production this week?",
-        "ai_brief": f"Real breakthrough or short-term hype for {subject}? Drop your take.",
-    }
-    beat3 = payoff_options.get(category, payoff_options["ai_brief"])
-
-    return [sanitize_spoken(x) for x in (hook, beat1, beat2, beat3)]
-
-
-def pose_for_beat(idx: int, module: str, hook_style: str) -> str:
-    if idx == 0:
-        return "thinking_chin" if hook_style in ("question", "curiosity_gap") else "pointing_up"
-    if idx == 3:
-        return "thumbs_up"
-    if module in ("browser_window", "phone_mockup", "comparison_cards"):
-        return "pointing_up"
-    return "explaining"
-
-
-def generate_plan(news_data: dict, force_concept: str = "", force_palette: str = "", force_hook: str = "") -> dict:
-    lead = news_data["lead"]
-    related = news_data.get("relatedStories", [])
-    blob = f"{lead['headline']} {lead['summary']}"
-    category = detect_category(blob)
-    facts = extract_facts(lead)
-
-    seed = seed_for_story(lead["headline"], news_data.get("generatedAt", ""))
+    seed = seed_for_story(lead["headline"], generated_at)
     rng = random.Random(seed)
 
-    concept = force_concept if force_concept in CONCEPTS else choose_concept(category, seed)
-    palette = PALETTES[force_palette] if force_palette in PALETTES else choose_palette(category, rng)
-    hook_style = force_hook if force_hook in HOOK_STYLES else HOOK_STYLES[seed % len(HOOK_STYLES)]
-    modules = pick_beat_modules(category, lead, facts, rng)
+    facts = extract_facts(lead)
+    theme = classify_theme(lead["headline"], facts["summary"], lead.get("sourceDomain", ""))
+    theme_cfg = THEMES[theme]
+
+    last_state = _load_last_state()
+    last_hook = last_hook_override or last_state.get("lastHook", "")
+    hook_style = choose_hook_archetype(facts, lead, theme, last_hook, rng)
+    hook_line, hook_keywords = build_hook_line(hook_style, lead, facts, theme)
+
     comparison = build_article_comparison(lead, facts)
     steps = build_article_steps(lead, facts)
-    narrations = build_story_script(lead, facts, category, comparison, hook_style)
+    scene_sequence = select_scene_sequence(theme, hook_style, rng)
+    script_beats = build_explainer_beats(lead, facts, theme, hook_style, hook_line, hook_keywords)
 
-    cam_order = list(CAMERA_MOVES)
-    rng.shuffle(cam_order)
+    # Rotate camera moves & beat transitions without repeating consecutively
+    cameras = []
+    transitions = []
+    cam_pool = list(CAMERA_MOVES)
+    trans_pool = list(TRANSITIONS)
+    for i in range(len(scene_sequence)):
+        c = cam_pool[i % len(cam_pool)]
+        t = trans_pool[i % len(trans_pool)]
+        cameras.append(c)
+        transitions.append(t)
+
+    poses_by_role = {
+        "hook": "pointing_up" if hook_style in ("stat_shock", "in_medias_res", "if_you_use") else "thinking_chin",
+        "what": "explaining",
+        "how": "explaining",
+        "why": "pointing_up" if theme == "safety_policy" else "explaining",
+        "payoff": "thumbs_up",
+    }
 
     beats = []
-    cursor = 0.20
-    for idx, mod in enumerate(modules):
-        text = narrations[idx]
-        est_dur = max(3.2, min(6.2, len(text.split()) * 0.36 + 0.55))
+    cursor = 0.06
+    for i, (mod, sb_info) in enumerate(zip(scene_sequence, script_beats)):
+        text = sb_info["text"]
+        dur = max(1.9, min(4.6, len(text.split()) * 0.30))
         start_sec = round(cursor, 2)
-        end_sec = round(cursor + est_dur, 2)
-        cursor = end_sec + 0.28
+        end_sec = round(cursor + dur, 2)
+        highlight = pick_highlight_word(text, facts["entities"], sb_info.get("keywords"))
 
+        payload = build_module_payload(
+            mod, lead, related, facts, theme, hook_line, hook_keywords, comparison, steps
+        )
         beats.append(
             {
-                "id": f"beat_{idx + 1}",
-                "index": idx,
+                "id": f"beat_{i + 1}",
+                "index": i,
                 "module": mod,
                 "startSec": start_sec,
                 "endSec": end_sec,
-                "camera": cam_order[idx % len(cam_order)],
-                "pose": pose_for_beat(idx, mod, hook_style),
+                "camera": cameras[i],
+                "transition": transitions[i],
+                "pose": poses_by_role[sb_info["role"]],
                 "narration": text,
-                "highlight": pick_highlight_word(text, facts["entities"]),
-                "sfx": "click" if mod == "browser_window" else ("pop" if idx > 0 else "whoosh"),
-                "data": build_module_payload(mod, lead, related, facts, category, comparison, steps),
+                "highlight": highlight,
+                "emphasisWords": [w for w in sb_info.get("keywords", []) if w][:3],
+                "sfx": "rise_tension" if i == 0 else ("chime_payoff" if i == len(scene_sequence) - 1 else "pop_crisp"),
+                "data": payload,
             }
         )
+        cursor = end_sec + (0.04 if i == 0 else 0.14)
 
-    total_duration = round(cursor + 0.35, 2)
+    _save_last_state(hook_style, theme)
 
     return {
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "generatedAt": generated_at,
         "seed": seed,
-        "category": category,
+        "category": theme,
+        "theme": theme,
+        "themeLabel": theme_cfg["label"],
         "hookStyle": hook_style,
-        "tools": facts["entities"] or [facts["subject"]],
-        "concept": concept,
-        "palette": palette,
+        "hookKeywords": hook_keywords,
+        "sceneSequence": scene_sequence,
+        "tools": facts["entities"],
+        "concept": theme_cfg["concept"],
+        "palette": theme_cfg["palette"],
         "voice": "en-US-AndrewMultilingualNeural",
-        "voiceRate": "-4%",
-        "durationSeconds": total_duration,
+        "voiceRate": "+6%",
+        "durationSeconds": round(cursor + 0.35, 2),
         "audioFile": "audio_mix.mp3",
+        "ttsEnabled": False,
         "lead": {
             "headline": lead["headline"],
             "sourceName": lead["sourceName"],
             "sourceDomain": lead["sourceDomain"],
             "url": lead["url"],
-            "summary": lead["summary"],
+            "summary": facts["summary"] or lead["headline"],
         },
         "beats": beats,
         "wordTimings": [],
@@ -684,49 +993,35 @@ def generate_plan(news_data: dict, force_concept: str = "", force_palette: str =
             {
                 "start": b["startSec"],
                 "end": b["endSec"],
-                "text": b["narration"],
+                "text": " ".join(b["narration"].split()[:6]),
                 "highlight": b["highlight"],
                 "beatIndex": b["index"],
             }
             for b in beats
         ],
-        "sfxEvents": [
-            {"type": "whoosh", "timeSec": max(0.0, b["startSec"] - 0.10)}
-            for b in beats
-        ],
+        "sfxEvents": [],
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate story-driven storyboard JSON.")
-    parser.add_argument("--input", default="news_data.json", help="Input news_data.json path")
-    parser.add_argument("--output", default="storyboard.json", help="Output storyboard.json path")
-    parser.add_argument("--concept", default="", help="Optional backdrop override")
-    parser.add_argument("--palette", default="", help="Optional palette override")
-    parser.add_argument("--hook-style", default="", help="Optional hook style override")
+    parser = argparse.ArgumentParser(description="Generate story-aware storyboard.json.")
+    parser.add_argument("--input", default="news_data.json", help="Input news JSON")
+    parser.add_argument("--output", default="storyboard.json", help="Output storyboard JSON")
+    parser.add_argument("--last-hook", default="", help="Optional previous hook archetype to avoid")
     args = parser.parse_args()
 
     with open(args.input, "r", encoding="utf-8") as f:
-        news_data = json.load(f)
+        news = json.load(f)
 
-    plan = generate_plan(
-        news_data,
-        force_concept=args.concept,
-        force_palette=args.palette,
-        force_hook=args.hook_style,
-    )
-
+    plan = build_storyboard(news, last_hook_override=args.last_hook)
     out_abs = os.path.abspath(args.output)
-    out_dir = os.path.dirname(out_abs)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
     with open(out_abs, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=2, ensure_ascii=False)
 
     print(
-        f"Generated storyboard: hook={plan['hookStyle']} concept={plan['concept']} "
-        f"palette={plan['palette']['name']} beats={[b['module'] for b in plan['beats']]} "
-        f"poses={[b['pose'] for b in plan['beats']]} duration={plan['durationSeconds']}s -> {out_abs}"
+        f"Generated storyboard: theme={plan['theme']} concept={plan['concept']} "
+        f"hook={plan['hookStyle']} ({len(plan['beats'][0]['narration'].split())}w) "
+        f"beats={plan['sceneSequence']} duration={plan['durationSeconds']}s -> {out_abs}"
     )
 
 

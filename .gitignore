@@ -7,7 +7,10 @@ news_data.json
 storyboard.json
 voiceover.mp3
 audio_mix.mp3
-remotion/public/
+remotion/public/*
+!remotion/public/sfx/
+!remotion/public/sfx/*.wav
 remotion/node_modules/
+.creative_state.json
 __pycache__/
 *.pyc

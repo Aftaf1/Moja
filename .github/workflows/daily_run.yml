@@ -42,9 +42,10 @@ jobs:
         run: |
           python generate_scene_plan.py --input news_data.json --output storyboard.json
 
-      - name: Synthesize neural voiceover + UI SFX
+      - name: Synthesize neural voiceover, synced SFX & ambient bed
         run: |
-          python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3
+          python generate_sfx.py --out-dir remotion/public/sfx
+          python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3 --sfx-dir remotion/public/sfx
 
       - name: Prepare audio & install Remotion
         run: |

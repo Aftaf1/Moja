@@ -1,6 +1,19 @@
-export type MetricTone = "blue" | "emerald" | "yellow";
+export type MetricTone = "blue" | "emerald" | "yellow" | "cyan" | "coral";
+
+export type StoryTheme =
+  | "ai_research"
+  | "dev_tools"
+  | "benchmarks_funding"
+  | "safety_policy"
+  | "product_launch";
 
 export type BackdropConcept =
+  | "neural_blueprint"
+  | "isometric_terminal"
+  | "glossy_floor"
+  | "spotlight_amber"
+  | "studio_spotlight"
+  // legacy aliases kept for backward compatibility with older props
   | "spotlight_studio"
   | "isometric_grid"
   | "glossy_reflection"
@@ -9,6 +22,15 @@ export type BackdropConcept =
 
 export type CameraMove = "zoom_in" | "iso_pan" | "tilt_parallax" | "pull_back";
 
+export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap";
+
+export type HookArchetype =
+  | "curiosity_twist"
+  | "direct_question"
+  | "if_you_use"
+  | "stat_shock"
+  | "in_medias_res";
+
 export type PresenterPose =
   | "pointing_up"
   | "thinking_chin"
@@ -16,12 +38,15 @@ export type PresenterPose =
   | "thumbs_up";
 
 export type BeatModule =
+  | "kinetic_headline"
   | "browser_window"
   | "terminal_diff"
   | "comparison_cards"
   | "pillar_chart"
   | "phone_mockup"
-  | "workflow_diagram";
+  | "workflow_diagram"
+  | "timeline_scrubber"
+  | "quote_debate";
 
 export interface AccentPalette {
   name: string;
@@ -32,6 +57,9 @@ export interface AccentPalette {
   secondarySoft: string;
   positive: string;
   glow: string;
+  bgTop?: string;
+  bgMid?: string;
+  bgBot?: string;
 }
 
 export interface MetricItem {
@@ -73,8 +101,11 @@ export interface WordTiming {
 }
 
 export interface SfxEvent {
-  type: "whoosh" | "pop" | "click";
+  type: string;
+  file?: string;
   timeSec: number;
+  volumeDb?: number;
+  reason?: string;
 }
 
 export interface RelatedStory {
@@ -92,9 +123,11 @@ export interface StoryboardBeat {
   startSec: number;
   endSec: number;
   camera: CameraMove;
+  transition?: TransitionStyle;
   pose: PresenterPose;
   narration: string;
   highlight: string;
+  emphasisWords?: string[];
   sfx: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
@@ -104,6 +137,11 @@ export interface Storyboard {
   generatedAt: string;
   seed: number;
   category: string;
+  theme?: StoryTheme;
+  themeLabel?: string;
+  hookStyle?: HookArchetype | string;
+  hookKeywords?: string[];
+  sceneSequence?: BeatModule[];
   tools: string[];
   concept: BackdropConcept;
   palette: AccentPalette;
@@ -112,6 +150,11 @@ export interface Storyboard {
   durationSeconds: number;
   audioFile?: string;
   ttsEnabled?: boolean;
+  ambientBed?: {
+    theme: string;
+    baseDb: number;
+    sidechainDucked: boolean;
+  };
   lead: {
     headline: string;
     sourceName: string;
@@ -129,12 +172,14 @@ export const PALETTE = {
   blue: "#3b82f6",
   blueSoft: "rgba(59, 130, 246, 0.22)",
   blueBorder: "rgba(96, 165, 250, 0.85)",
+  cyan: "#22d3ee",
   emerald: "#22c55e",
   emeraldSoft: "rgba(34, 197, 94, 0.18)",
   emeraldBorder: "rgba(74, 222, 128, 0.72)",
   yellow: "#facc15",
   yellowSoft: "rgba(250, 204, 21, 0.16)",
   yellowBorder: "rgba(250, 204, 21, 0.75)",
+  coral: "#fb7185",
   slateBg: "rgba(10, 16, 28, 0.78)",
   slateBorder: "rgba(148, 163, 184, 0.28)",
   textWhite: "#f8fafc",

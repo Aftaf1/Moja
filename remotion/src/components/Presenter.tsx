@@ -1,40 +1,57 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, PresenterPose, WordTiming } from "../types";
-import { SPRING_BOUNCY, SPRING_SMOOTH } from "../utils/animation";
+import { SPRING_BOUNCY } from "../utils/animation";
 
 interface PresenterProps {
   pose: PresenterPose;
   poseStartSec: number;
   palette: AccentPalette;
-  wordTimings: WordTiming[];
+  wordTimings?: WordTiming[];
 }
 
-type MouthState = "closed" | "half" | "open" | "wide_e" | "round_o";
+type MouthShape = "closed" | "half" | "open" | "wide_e" | "round_o";
 
-const getSpeechCue = (time: number, wordTimings: WordTiming[]) => {
+const pickMouthShape = (
+  wordTimings: WordTiming[] | undefined,
+  time: number
+): { shape: MouthShape; energy: number; stressed: boolean } => {
+  if (!wordTimings || wordTimings.length === 0) {
+    const wave = Math.sin(time * 9.0);
+    return {
+      shape: wave > 0.35 ? "open" : wave > -0.2 ? "half" : "closed",
+      energy: wave > 0 ? 0.55 : 0.12,
+      stressed: false,
+    };
+  }
   const active = wordTimings.find((w) => time >= w.start && time <= w.end);
   if (!active) {
-    return { mouth: "closed" as MouthState, energy: 0 };
+    return { shape: "closed", energy: 0, stressed: false };
   }
+  const w = active.word.toLowerCase().replace(/[^a-z0-9$%]/g, "");
+  const dur = Math.max(0.06, active.end - active.start);
+  const u = (time - active.start) / dur;
+  const stressed = w.length >= 6 || /\d|\$|%/.test(w);
 
-  const word = active.word.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const dur = Math.max(0.08, active.end - active.start);
-  const progress = (time - active.start) / dur;
-  const syllables = Math.max(1, Math.min(3, Math.ceil(word.length / 4)));
-  const pulse = Math.sin(progress * Math.PI * syllables);
-
-  if (pulse < 0.16) return { mouth: "closed" as MouthState, energy: 0.25 };
-  if (/[ou]/.test(word) && progress > 0.2 && progress < 0.72 && word.length <= 7) {
-    return { mouth: "round_o" as MouthState, energy: 0.85 };
+  if (u < 0.1 || u > 0.9) return { shape: "half", energy: 0.45, stressed };
+  if (/[ou]/.test(w) && (u > 0.3 && u < 0.72)) {
+    return { shape: "round_o", energy: 0.85, stressed };
   }
-  if (/[ei]/.test(word) && pulse > 0.55) {
-    return { mouth: "wide_e" as MouthState, energy: 0.9 };
+  if (/[ei]/.test(w) && w.length >= 3 && u > 0.25 && u < 0.68) {
+    return { shape: "wide_e", energy: 0.78, stressed };
   }
-  if (pulse > 0.6) return { mouth: "open" as MouthState, energy: 1.0 };
-  return { mouth: "half" as MouthState, energy: 0.6 };
+  return {
+    shape: u > 0.2 && u < 0.78 ? "open" : "half",
+    energy: stressed ? 1.0 : 0.82,
+    stressed,
+  };
 };
 
+/**
+ * Refined editorial 2D illustrated waist-up host with tapered polygon sleeves
+ * (no capsule tubes), cel-shaded jacket/collar/face/hair, clean finger anatomy,
+ * natural blink cycle, idle breathing, and voiceover-synced head/torso lean.
+ */
 export const Presenter: React.FC<PresenterProps> = ({
   pose,
   poseStartSec,
@@ -43,67 +60,55 @@ export const Presenter: React.FC<PresenterProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const time = frame / fps;
+  const time = frame / Math.max(1, fps);
 
-  const { mouth, energy } = getSpeechCue(time, wordTimings);
-
-  // Smooth spring transitions on pose switches
+  const poseFrame = Math.max(0, (time - Math.max(0, poseStartSec)) * fps);
   const poseSpring = spring({
-    frame: Math.max(0, frame - poseStartSec * fps),
+    frame: poseFrame,
     fps,
     config: SPRING_BOUNCY,
   });
-  const headSpring = spring({
-    frame: Math.max(0, frame - poseStartSec * fps - 2),
-    fps,
-    config: SPRING_SMOOTH,
-  });
 
-  // Living breathing + cadence-driven torso lean & head nods
-  const breathe = Math.sin(time * 2.1);
-  const bodyY = breathe * 4.2;
-  const speechNod = energy * Math.sin(time * 10.5) * 2.4;
-  const torsoLean =
-    (pose === "pointing_up" ? 1.8 : pose === "thinking_chin" ? -1.4 : pose === "thumbs_up" ? 1.2 : 0) *
-      headSpring +
-    Math.sin(time * 1.1) * 0.9;
+  const { shape: mouth, energy, stressed } = pickMouthShape(wordTimings, time);
 
-  const headTilt =
-    (pose === "thinking_chin"
-      ? -5.0
-      : pose === "pointing_up"
-      ? 2.8
-      : pose === "thumbs_up"
-      ? 1.8
-      : Math.sin(time * 1.4) * 1.5) *
-      headSpring +
-    speechNod * 0.65;
+  // Subtle natural idle breathing + slight voiceover-synced torso lean
+  const breatheY = Math.sin(time * 2.1) * 4.5;
+  const leanTarget =
+    pose === "thinking_chin" ? -1.8 : pose === "pointing_up" ? 1.4 : pose === "thumbs_up" ? 1.0 : 0;
+  const torsoLean = leanTarget + Math.sin(time * 1.4) * 0.7 + (stressed ? 0.9 * Math.sin(time * 6) : 0);
 
-  const headY = bodyY * 0.4 + Math.abs(speechNod) * 1.1;
-
-  // Natural asymmetric eye blink roughly every 3.5s
-  const blinkCycle = time % 3.5;
+  // Natural blinking rhythm (varies slightly every ~3.4s)
+  const blinkCycle = time % 3.4;
   const eyeOpen =
-    blinkCycle > 3.3 && blinkCycle < 3.44
-      ? interpolate(blinkCycle, [3.3, 3.36, 3.44], [1, 0.08, 1])
+    blinkCycle > 3.22 && blinkCycle < 3.36
+      ? interpolate(blinkCycle, [3.22, 3.29, 3.36], [1, 0.08, 1])
       : 1;
 
-  // Expressive eyebrow offsets
+  // Expressive head tilt + speech emphasis nod
+  const baseTilt = pose === "thinking_chin" ? -5.0 : pose === "pointing_up" ? 3.2 : pose === "thumbs_up" ? -2.2 : 0.8;
+  const headTilt = baseTilt + Math.sin(time * 1.65) * 1.3;
+  const headY = Math.sin(time * 2.1 + 0.5) * 2.2 - energy * (stressed ? 4.2 : 2.2);
+
+  // Eyebrow micro-expressions
+  const browLift = energy * 2.8 + (stressed ? 2.5 : 0);
   const leftBrowY =
-    pose === "thinking_chin" ? -3.5 : pose === "pointing_up" ? -3 : -energy * 2.2;
+    pose === "thinking_chin" ? 1.5 : pose === "pointing_up" ? -6 - browLift : -2.5 - browLift;
   const rightBrowY =
-    pose === "thinking_chin" ? 1.0 : pose === "pointing_up" ? -4.5 : -energy * 2.2;
-  const leftBrowRot = pose === "thinking_chin" ? -7 : pose === "pointing_up" ? -3 : 0;
-  const rightBrowRot = pose === "thinking_chin" ? 5 : pose === "pointing_up" ? 4 : 0;
+    pose === "thinking_chin" ? -7.5 : pose === "pointing_up" ? -6 - browLift : -2.5 - browLift;
+  const leftBrowRot = pose === "thinking_chin" ? 5 : 0;
+  const rightBrowRot = pose === "thinking_chin" ? -6 : 0;
+
+  // Subtle rim aura synced to story theme
+  const auraColor = palette.primary || "#60a5fa";
 
   return (
     <div
       style={{
         position: "absolute",
-        bottom: -24,
+        bottom: -22,
         left: 0,
         right: 0,
-        height: 690,
+        height: 675,
         display: "flex",
         justifyContent: "center",
         alignItems: "flex-end",
@@ -111,482 +116,467 @@ export const Presenter: React.FC<PresenterProps> = ({
         zIndex: 15,
       }}
     >
-      {/* Warm diffused rim backlight tying host naturally into the backdrop */}
+      {/* Subtle backlight separating host silhouette from dark backdrop */}
       <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           bottom: 40,
-          width: 720,
-          height: 580,
+          width: 580,
+          height: 500,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${palette.glow} 0%, rgba(15,23,42,0) 66%)`,
-          opacity: 0.24 + energy * 0.16,
-          filter: "blur(46px)",
-          transform: `translateY(${bodyY * 0.3}px)`,
+          background: `radial-gradient(circle, ${auraColor}28 0%, ${palette.secondary}10 46%, transparent 72%)`,
+          filter: "blur(48px)",
         }}
       />
 
       <svg
-        width="680"
-        height="680"
+        width="640"
+        height="640"
         viewBox="0 0 600 600"
         style={{
           overflow: "visible",
-          transform: `translateY(${bodyY}px) rotate(${torsoLean}deg)`,
-          transformOrigin: "50% 95%",
-          filter: "drop-shadow(0 28px 46px rgba(2, 6, 18, 0.78))",
+          transform: `translateY(${breatheY}px) rotate(${torsoLean}deg)`,
+          transformOrigin: "300px 580px",
+          filter: "drop-shadow(0 28px 54px rgba(2, 5, 14, 0.72))",
         }}
       >
         <defs>
-          <linearGradient id="skinMain" x1="0.15" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stopColor="#f8d2b0" />
-            <stop offset="65%" stopColor="#ebbc93" />
-            <stop offset="100%" stopColor="#d89d72" />
+          <linearGradient id="pSkinMain" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#fde0c3" />
+            <stop offset="68%" stopColor="#f3bd91" />
+            <stop offset="100%" stopColor="#e39d70" />
           </linearGradient>
-          <linearGradient id="skinShadow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#d5996e" />
-            <stop offset="100%" stopColor="#be7f57" />
+          <linearGradient id="pSkinCel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#dca076" />
+            <stop offset="100%" stopColor="#c78358" />
           </linearGradient>
-          <linearGradient id="hairBase" x1="0.2" y1="0" x2="0.8" y2="1">
-            <stop offset="0%" stopColor="#2e3547" />
-            <stop offset="55%" stopColor="#1b202e" />
-            <stop offset="100%" stopColor="#0f131d" />
+          <linearGradient id="pHairBase" x1="0.15" y1="0" x2="0.85" y2="1">
+            <stop offset="0%" stopColor="#262f42" />
+            <stop offset="55%" stopColor="#161c28" />
+            <stop offset="100%" stopColor="#0d111a" />
           </linearGradient>
-          <linearGradient id="jacketMain" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#263147" />
-            <stop offset="48%" stopColor="#182133" />
-            <stop offset="100%" stopColor="#0f1524" />
-          </linearGradient>
-          <linearGradient id="jacketSleeve" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#222d42" />
-            <stop offset="100%" stopColor="#111928" />
-          </linearGradient>
-          <linearGradient id="teeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f8fafc" />
-            <stop offset="100%" stopColor="#cbd5e1" />
-          </linearGradient>
-          <linearGradient id="hairShine" x1="0" y1="0" x2="1" y2="0">
+          <linearGradient id="pHairShine" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="rgba(255,255,255,0)" />
-            <stop offset="48%" stopColor={palette.primary} stopOpacity="0.45" />
+            <stop offset="45%" stopColor={auraColor} stopOpacity="0.52" />
+            <stop offset="65%" stopColor="#ffffff" stopOpacity="0.28" />
             <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </linearGradient>
+          <linearGradient id="pJacketFront" x1="0" y1="0" x2="0.6" y2="1">
+            <stop offset="0%" stopColor="#293548" />
+            <stop offset="55%" stopColor="#182132" />
+            <stop offset="100%" stopColor="#0f1624" />
+          </linearGradient>
+          <linearGradient id="pJacketShade" x1="0" y1="0" x2="1" y2="0.8">
+            <stop offset="0%" stopColor="#121a28" />
+            <stop offset="100%" stopColor="#0c121e" />
+          </linearGradient>
+          <linearGradient id="pTeeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f8fafc" />
+            <stop offset="65%" stopColor="#e2e8f0" />
+            <stop offset="100%" stopColor="#cbd5e1" />
           </linearGradient>
         </defs>
 
-        {/* --- Back Hoodie Collar Volume --- */}
+        {/* --- Back Collar Hood Silhouette --- */}
         <path
-          d="M210 356 C236 330, 364 330, 390 356 C410 378, 384 402, 300 402 C216 402, 190 378, 210 356 Z"
-          fill="#121827"
-          stroke="#0a0e18"
-          strokeWidth="3.5"
+          d="M214 358 C240 326, 360 326, 386 358 C402 380, 376 406, 300 406 C224 406, 198 380, 214 358 Z"
+          fill="#101724"
+          stroke="#070b13"
+          strokeWidth="3"
         />
 
-        {/* --- Left Arm (Behind / Explaining) --- */}
+        {/* --- Left Tapered Sleeve (Natural Cloth Polygon) --- */}
         {pose === "explaining" ? (
           <g
-            transform={`translate(${interpolate(poseSpring, [0, 1], [14, 0])}, ${
-              Math.sin(time * 3.8) * (3 + energy * 3)
+            transform={`translate(${interpolate(poseSpring, [0, 1], [12, 0])}, ${
+              Math.sin(time * 3.6) * (3 + energy * 3)
             })`}
           >
-            {/* Upper & lower sleeve curving out cleanly from shoulder */}
+            {/* Tapered forearm sleeve emerging smoothly from outer shoulder */}
             <path
-              d="M172 414 C128 456, 114 486, 128 524"
-              fill="none"
-              stroke="url(#jacketSleeve)"
-              strokeWidth="54"
-              strokeLinecap="round"
+              d="M174 378 L122 480 L162 498 L196 420 Z"
+              fill="url(#pJacketShade)"
+              stroke="#070b13"
+              strokeWidth="3"
+              strokeLinejoin="round"
             />
-            {/* Sleeve cuff */}
+            {/* Soft sleeve fold cel highlight */}
+            <path d="M174 388 L132 474 L144 480 L184 402 Z" fill="rgba(255,255,255,0.06)" />
+            {/* Ribbed knit cuff */}
             <path
-              d="M108 518 L150 506"
-              stroke="#1f2a3e"
-              strokeWidth="16"
-              strokeLinecap="round"
+              d="M118 474 L164 494 L156 512 L110 492 Z"
+              fill="#1f293b"
+              stroke="#070b13"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
             />
-            {/* Expressive open left palm with separated fingers */}
-            <g transform="translate(122, 488) rotate(-20)">
+            {/* Refined open explaining left hand */}
+            <g transform="translate(124, 466) rotate(-18)">
               <path
-                d="M-22 20 C-26 -2, -16 -18, 0 -18 C16 -18, 24 -4, 22 18 C20 34, -16 36, -22 20 Z"
-                fill="url(#skinMain)"
-                stroke="#0f1522"
-                strokeWidth="3"
+                d="M-19 20 C-22 2, -16 -14, 0 -14 C15 -14, 21 -1, 19 20 C17 31, -15 32, -19 20 Z"
+                fill="url(#pSkinMain)"
+                stroke="#111621"
+                strokeWidth="2.8"
               />
+              {/* Thumb angled gently */}
               <path
-                d="M16 4 C28 0, 35 -12, 28 -20 C22 -25, 14 -14, 12 -2 Z"
-                fill="url(#skinMain)"
-                stroke="#0f1522"
-                strokeWidth="2.6"
+                d="M15 4 C26 0, 32 -12, 26 -19 C21 -23, 14 -13, 12 -2 Z"
+                fill="url(#pSkinMain)"
+                stroke="#111621"
+                strokeWidth="2.5"
               />
-              <rect x="-20" y="-40" width="9.5" height="27" rx="4.7" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="-9" y="-48" width="10" height="33" rx="5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="2" y="-45" width="9.5" height="31" rx="4.7" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="12" y="-34" width="8.5" height="23" rx="4.2" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <path d="M-9 8 Q2 4 11 12" fill="none" stroke="#c88d65" strokeWidth="2.2" strokeLinecap="round" />
+              {/* Tapered natural fingers */}
+              <path d="M-17 -10 L-19 -36 C-19 -41 -11 -41 -10 -36 L-9 -10 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M-8 -13 L-9 -44 C-9 -49 -1 -49 0 -44 L1 -13 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M2 -12 L2 -41 C2 -46 10 -46 10 -41 L10 -12 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M11 -9 L13 -31 C13 -36 20 -35 19 -30 L17 -7 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M-9 10 Q0 4 9 11" fill="none" stroke="#c98d66" strokeWidth="2" strokeLinecap="round" />
             </g>
           </g>
         ) : (
           <path
-            d="M184 374 C144 402, 128 474, 134 612 L208 612 C208 530, 212 458, 218 404 Z"
-            fill="url(#jacketSleeve)"
-            stroke="#0a0e18"
-            strokeWidth="3.5"
+            d="M180 374 C146 404, 130 482, 126 614 L204 614 C208 524, 214 452, 218 400 Z"
+            fill="url(#pJacketShade)"
+            stroke="#070b13"
+            strokeWidth="3"
           />
         )}
 
-        {/* --- Right Relaxed Sleeve Base when arm isn't raised forward --- */}
-        {pose !== "explaining" && (
+        {/* --- Right Relaxed Sleeve when arm isn't actively posed --- */}
+        {pose === "explaining" ? null : (
           <path
-            d="M416 374 C456 402, 472 474, 466 612 L392 612 C392 530, 388 458, 382 404 Z"
-            fill="url(#jacketSleeve)"
-            stroke="#0a0e18"
-            strokeWidth="3.5"
-            opacity={pose === "pointing_up" || pose === "thumbs_up" || pose === "thinking_chin" ? 0.35 : 1}
+            d="M420 374 C454 404, 470 482, 474 614 L396 614 C392 524, 386 452, 382 400 Z"
+            fill="url(#pJacketShade)"
+            stroke="#070b13"
+            strokeWidth="3"
+            opacity="0.32"
           />
         )}
 
-        {/* --- Casual Layered Zip-Jacket / Torso (natural sloped shoulders) --- */}
+        {/* --- Torso: Open Layered Zip-Jacket + Crewneck Tee (Cel-Shaded) --- */}
         <g>
           <path
-            d="M168 386 C198 352, 232 342, 300 342 C368 342, 402 352, 432 386 L468 612 L132 612 Z"
-            fill="url(#jacketMain)"
-            stroke="#0b101b"
-            strokeWidth="3.5"
+            d="M174 378 C202 348, 238 340, 300 340 C362 340, 398 348, 426 378 L462 614 L138 614 Z"
+            fill="url(#pJacketFront)"
+            stroke="#070b13"
+            strokeWidth="3.2"
           />
-          {/* Inner off-white crewneck tee */}
+          {/* White crewneck tee */}
           <path
-            d="M244 338 C264 388, 336 388, 356 338 L374 612 L226 612 Z"
-            fill="url(#teeGrad)"
+            d="M242 338 C264 384, 336 384, 358 338 L374 614 L226 614 Z"
+            fill="url(#pTeeGrad)"
           />
-          {/* Left & right jacket front panels overlapping tee */}
+          {/* Subtle tee shadow directly beneath collar */}
           <path
-            d="M168 386 C198 352, 232 342, 250 342 L268 612 L132 612 Z"
-            fill="url(#jacketMain)"
-            stroke="#0a0e18"
-            strokeWidth="3"
+            d="M244 342 C266 386, 334 386, 356 342 L358 358 C334 398, 266 398, 242 358 Z"
+            fill="rgba(15, 23, 42, 0.12)"
           />
+          {/* Left jacket lapel panel */}
           <path
-            d="M432 386 C402 352, 368 342, 350 342 L332 612 L468 612 Z"
-            fill="url(#jacketMain)"
-            stroke="#0a0e18"
-            strokeWidth="3"
+            d="M174 378 C202 348, 234 340, 250 340 L264 614 L138 614 Z"
+            fill="url(#pJacketFront)"
+            stroke="#070b13"
+            strokeWidth="2.8"
           />
-          {/* Zipper seam highlights */}
-          <line x1="252" y1="366" x2="269" y2="608" stroke="rgba(148,163,184,0.34)" strokeWidth="3.5" />
-          <line x1="348" y1="366" x2="331" y2="608" stroke="rgba(148,163,184,0.34)" strokeWidth="3.5" />
-          {/* Natural shoulder rim lighting matching story palette */}
+          {/* Right jacket lapel panel */}
           <path
-            d="M174 382 C202 354, 230 346, 252 346"
+            d="M426 378 C398 348, 366 340, 350 340 L336 614 L462 614 Z"
+            fill="url(#pJacketFront)"
+            stroke="#070b13"
+            strokeWidth="2.8"
+          />
+          {/* Cel-shaded inner lapel crease shadows */}
+          <path d="M236 348 L252 612 L264 612 L250 340 Z" fill="rgba(5, 8, 16, 0.28)" />
+          <path d="M364 348 L348 612 L336 612 L350 340 Z" fill="rgba(5, 8, 16, 0.28)" />
+          {/* Crisp zipper edge highlights */}
+          <line x1="252" y1="364" x2="265" y2="610" stroke="rgba(148,163,184,0.38)" strokeWidth="2.8" />
+          <line x1="348" y1="364" x2="335" y2="610" stroke="rgba(148,163,184,0.38)" strokeWidth="2.8" />
+          {/* Subtle fabric fold highlights */}
+          <path d="M196 452 Q216 492 210 558" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M404 452 Q384 492 390 558" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3.5" strokeLinecap="round" />
+          {/* Theme-tinted rim light along shoulders */}
+          <path
+            d="M180 374 C206 349, 232 343, 250 343"
             fill="none"
-            stroke={palette.primary}
-            strokeWidth="4.5"
+            stroke={auraColor}
+            strokeWidth="3.6"
             strokeLinecap="round"
             opacity="0.72"
           />
           <path
-            d="M426 382 C398 354, 370 346, 348 346"
+            d="M420 374 C394 349, 368 343, 350 343"
             fill="none"
             stroke={palette.secondary}
-            strokeWidth="4"
+            strokeWidth="3.4"
             strokeLinecap="round"
-            opacity="0.6"
+            opacity="0.62"
           />
-          {/* Minimal fabric fold shading lines */}
-          <path d="M198 460 Q220 492 214 548" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4" strokeLinecap="round" />
-          <path d="M402 460 Q380 492 386 548" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="4" strokeLinecap="round" />
         </g>
 
-        {/* --- Neck & Head (human proportions + expressive face) --- */}
+        {/* --- Neck & Head (Cel-Shaded Proportions & Layered Hair) --- */}
         <g transform={`translate(300, 326) rotate(${headTilt}) translate(-300, -326) translate(0, ${headY})`}>
           {/* Neck */}
           <path
-            d="M270 290 L330 290 L336 364 C314 378, 286 378, 264 364 Z"
-            fill="url(#skinShadow)"
-            stroke="#0e1420"
+            d="M272 288 L328 288 L334 362 C314 375, 286 375, 266 362 Z"
+            fill="url(#pSkinCel)"
+            stroke="#0d121d"
+            strokeWidth="3"
+          />
+          {/* Chin cast shadow on neck */}
+          <path
+            d="M270 296 Q300 328 330 296 L332 316 Q300 336 268 316 Z"
+            fill="rgba(15, 23, 42, 0.24)"
+          />
+
+          {/* Hair back silhouette */}
+          <path
+            d="M214 206 C204 128, 240 82, 304 82 C368 82, 400 128, 388 208 C372 170, 228 170, 214 206 Z"
+            fill="#101521"
+            stroke="#070a12"
             strokeWidth="3.2"
           />
-          {/* Soft jawline shadow cast under chin */}
-          <ellipse cx="300" cy="316" rx="34" ry="15" fill="rgba(15,23,42,0.22)" />
 
-          {/* Hair back volume */}
-          <path
-            d="M212 204 C202 126, 240 82, 304 82 C368 82, 402 128, 390 208 C374 170, 226 170, 212 204 Z"
-            fill="#121723"
-            stroke="#090d16"
-            strokeWidth="3.5"
-          />
-
-          {/* Ears with inner depth */}
+          {/* Ears with soft inner fold */}
           <g>
-            <ellipse cx="215" cy="216" rx="15" ry="25" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-            <path d="M212 206 C219 208, 220 224, 213 227" fill="none" stroke="#c58962" strokeWidth="2.6" strokeLinecap="round" />
-            <ellipse cx="385" cy="216" rx="15" ry="25" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-            <path d="M388 206 C381 208, 380 224, 387 227" fill="none" stroke="#c58962" strokeWidth="2.6" strokeLinecap="round" />
+            <ellipse cx="218" cy="216" rx="14" ry="23" fill="url(#pSkinMain)" stroke="#0d121d" strokeWidth="3" />
+            <path d="M215 206 C221 209, 222 223, 216 226" fill="none" stroke="#c38760" strokeWidth="2.4" strokeLinecap="round" />
+            <ellipse cx="382" cy="216" rx="14" ry="23" fill="url(#pSkinMain)" stroke="#0d121d" strokeWidth="3" />
+            <path d="M385 206 C379 209, 378 223, 384 226" fill="none" stroke="#c38760" strokeWidth="2.4" strokeLinecap="round" />
           </g>
 
-          {/* Sculpted face & subtle jawline */}
+          {/* Sculpted face shape */}
           <path
-            d="M220 186 C220 120, 380 120, 380 186 C380 248, 360 286, 330 302 C312 312, 288 312, 270 302 C240 286, 220 248, 220 186 Z"
-            fill="url(#skinMain)"
-            stroke="#0e1420"
-            strokeWidth="3.6"
+            d="M222 186 C222 122, 378 122, 378 186 C378 246, 358 284, 330 300 C312 310, 288 310, 270 300 C242 284, 222 246, 222 186 Z"
+            fill="url(#pSkinMain)"
+            stroke="#0d121d"
+            strokeWidth="3.2"
           />
-
-          {/* Soft cheek warmth */}
-          <ellipse cx="252" cy="242" rx="18" ry="9" fill="rgba(244, 114, 182, 0.14)" />
-          <ellipse cx="348" cy="242" rx="18" ry="9" fill="rgba(244, 114, 182, 0.14)" />
-
-          {/* Layered modern hair crown & styled swoop bangs */}
+          {/* Subtle cel-shade right cheek plane */}
           <path
-            d="M214 202 C210 144, 232 98, 286 92 C332 86, 378 108, 388 168 C391 182, 390 198, 384 206 C380 176, 366 156, 344 148 C316 138, 290 156, 256 154 C234 152, 224 166, 214 202 Z"
-            fill="url(#hairBase)"
-            stroke="#0a0e17"
-            strokeWidth="3.5"
+            d="M342 152 C368 170, 374 220, 354 268 C344 288, 326 300, 306 306 C334 294, 358 258, 360 202 C362 178, 354 162, 342 152 Z"
+            fill="rgba(180, 108, 72, 0.14)"
+          />
+          {/* Warm soft blush */}
+          <ellipse cx="254" cy="242" rx="16" ry="8" fill="rgba(244, 114, 182, 0.13)" />
+          <ellipse cx="346" cy="242" rx="16" ry="8" fill="rgba(244, 114, 182, 0.13)" />
+
+          {/* Sideburns + layered modern hair crown */}
+          <path
+            d="M216 202 C212 142, 234 96, 288 90 C334 85, 378 108, 386 168 C389 182, 388 198, 382 206 L376 196 C373 170, 362 154, 340 146 C314 136, 288 154, 256 152 C236 150, 226 166, 222 198 Z"
+            fill="url(#pHairBase)"
+            stroke="#070a12"
+            strokeWidth="3.2"
             strokeLinejoin="round"
           />
-          {/* Subtle textured front lock */}
-          <path
-            d="M262 126 C292 146, 326 144, 348 134 C332 158, 298 164, 266 152 Z"
-            fill="#141925"
-          />
-          {/* Soft crown specular rim shine */}
-          <path
-            d="M242 114 C274 96, 322 96, 354 118"
-            fill="none"
-            stroke="url(#hairShine)"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
+          {/* Textured hair lock layering */}
+          <path d="M254 126 C284 148, 322 146, 350 132 C334 156, 298 164, 260 150 Z" fill="#101521" />
+          <path d="M236 138 C254 154, 274 156, 290 148" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" strokeLinecap="round" />
+          {/* Glossy crown highlight */}
+          <path d="M244 114 C276 96, 322 97, 352 117" fill="none" stroke="url(#pHairShine)" strokeWidth="6.5" strokeLinecap="round" />
 
           {/* Expressive sculpted eyebrows */}
           <path
-            d="M244 186 Q262 176 280 184"
+            d="M245 186 Q262 176 279 184"
             fill="none"
-            stroke="#1a1f2c"
-            strokeWidth="7"
+            stroke="#161b26"
+            strokeWidth="6.5"
             strokeLinecap="round"
             transform={`translate(0, ${leftBrowY}) rotate(${leftBrowRot} 262 182)`}
           />
           <path
-            d="M320 184 Q338 176 356 186"
+            d="M321 184 Q338 176 355 186"
             fill="none"
-            stroke="#1a1f2c"
-            strokeWidth="7"
+            stroke="#161b26"
+            strokeWidth="6.5"
             strokeLinecap="round"
             transform={`translate(0, ${rightBrowY}) rotate(${rightBrowRot} 338 182)`}
           />
 
-          {/* Detailed eyes with sclera, iris, catchlights & blink lid */}
+          {/* Detailed blinking eyes */}
           {[262, 338].map((ex, i) => (
             <g key={i} transform={`translate(${ex}, 212) scale(1, ${eyeOpen})`}>
-              <ellipse cx="0" cy="0" rx="14" ry="12" fill="#ffffff" stroke="#0f1522" strokeWidth="2.4" />
-              <circle cx="0.5" cy="0.5" r="7.2" fill="#1e293b" />
-              <circle cx="0.5" cy="0.5" r="4.0" fill="#050810" />
-              <circle cx="-2.8" cy="-3.2" r="2.6" fill="#ffffff" />
-              <circle cx="3.2" cy="2.6" r="1.2" fill="rgba(255,255,255,0.6)" />
-              {/* Crisp upper lash line */}
-              <path d="M-15 -3 Q0 -14 15 -3" fill="none" stroke="#111622" strokeWidth="4.2" strokeLinecap="round" />
+              <ellipse cx="0" cy="0" rx="13.5" ry="11.5" fill="#ffffff" stroke="#0d121d" strokeWidth="2.3" />
+              <circle cx="0.5" cy="0.5" r="7.0" fill="#1e293b" />
+              <circle cx="0.5" cy="0.5" r="3.8" fill="#050810" />
+              <circle cx="-2.6" cy="-3.0" r="2.5" fill="#ffffff" />
+              <circle cx="3.0" cy="2.5" r="1.2" fill="rgba(255,255,255,0.62)" />
+              <path d="M-14.5 -3 Q0 -13.5 14.5 -3" fill="none" stroke="#0d121d" strokeWidth="4" strokeLinecap="round" />
             </g>
           ))}
 
-          {/* Sculpted nose bridge + tip shadow */}
+          {/* Refined nose bridge & tip shadow */}
           <path
-            d="M300 206 C298 222, 294 236, 297 242 C301 247, 309 246, 311 241"
+            d="M300 208 C298 223, 295 236, 298 242 C302 246, 309 245, 311 240"
             fill="none"
-            stroke="#c58962"
-            strokeWidth="3.4"
+            stroke="#c1855e"
+            strokeWidth="3.2"
             strokeLinecap="round"
           />
 
           {/* 5-state lip-sync mouth synced to edge-tts WordBoundary */}
           {mouth === "closed" && (
-            <path
-              d="M274 268 Q300 282 326 268"
-              fill="none"
-              stroke="#7c2d12"
-              strokeWidth="4.8"
-              strokeLinecap="round"
-            />
+            <path d="M275 268 Q300 282 325 268" fill="none" stroke="#7c2d12" strokeWidth="4.5" strokeLinecap="round" />
           )}
           {mouth === "half" && (
             <g>
-              <path
-                d="M274 266 Q300 288 326 266 Z"
-                fill="#651e1e"
-                stroke="#3b1212"
-                strokeWidth="2.8"
-              />
-              <path d="M280 267 Q300 271 320 267 L318 272 Q300 274 282 272 Z" fill="#f8fafc" />
+              <path d="M275 266 Q300 287 325 266 Z" fill="#651e1e" stroke="#3b1212" strokeWidth="2.6" />
+              <path d="M281 267 Q300 271 319 267 L317 272 Q300 274 283 272 Z" fill="#f8fafc" />
             </g>
           )}
           {mouth === "open" && (
             <g>
-              <path
-                d="M272 263 Q300 298 328 263 Z"
-                fill="#59181c"
-                stroke="#381013"
-                strokeWidth="3"
-              />
-              <path d="M279 265 Q300 269 321 265 L319 271 Q300 274 281 271 Z" fill="#f8fafc" />
-              <ellipse cx="300" cy="282" rx="13" ry="6" fill="#fb7185" opacity="0.82" />
+              <path d="M273 263 Q300 296 327 263 Z" fill="#59181c" stroke="#381013" strokeWidth="2.8" />
+              <path d="M280 265 Q300 269 320 265 L318 271 Q300 274 282 271 Z" fill="#f8fafc" />
+              <ellipse cx="300" cy="281" rx="12.5" ry="5.5" fill="#fb7185" opacity="0.82" />
             </g>
           )}
           {mouth === "wide_e" && (
             <g>
-              <rect
-                x="270"
-                y="264"
-                width="60"
-                height="18"
-                rx="9"
-                fill="#5c1b1d"
-                stroke="#381013"
-                strokeWidth="2.8"
-              />
-              <rect x="276" y="266" width="48" height="6" rx="3" fill="#f8fafc" />
+              <rect x="272" y="264" width="56" height="17" rx="8.5" fill="#5c1b1d" stroke="#381013" strokeWidth="2.6" />
+              <rect x="278" y="266" width="44" height="5.5" rx="2.7" fill="#f8fafc" />
             </g>
           )}
           {mouth === "round_o" && (
-            <ellipse
-              cx="300"
-              cy="273"
-              rx="13"
-              ry="15"
-              fill="#59181c"
-              stroke="#381013"
-              strokeWidth="3"
-            />
+            <ellipse cx="300" cy="273" rx="12" ry="14" fill="#59181c" stroke="#381013" strokeWidth="2.8" />
           )}
         </g>
 
-        {/* --- Foreground Expressive Right Arm / Hand Poses --- */}
+        {/* --- Foreground Tapered Right Sleeve & Hand Poses --- */}
         {pose === "pointing_up" && (
           <g
-            transform={`translate(${interpolate(poseSpring, [0, 1], [18, 0])}, ${
-              Math.sin(time * 4.2) * (3.5 + energy * 3)
+            transform={`translate(${interpolate(poseSpring, [0, 1], [16, 0])}, ${
+              Math.sin(time * 4.0) * (3 + energy * 3)
             })`}
           >
+            {/* Clean upper arm + forearm with rounded elbow joint */}
             <path
-              d="M428 424 C478 408, 492 332, 476 266"
-              fill="none"
-              stroke="url(#jacketSleeve)"
-              strokeWidth="52"
-              strokeLinecap="round"
+              d="M422 378 Q466 392 488 426 L496 286 L450 284 L444 374 L424 378 Z"
+              fill="url(#pJacketShade)"
+              stroke="#070b13"
+              strokeWidth="3"
+              strokeLinejoin="round"
             />
             <path
-              d="M428 424 C478 408, 492 332, 476 266"
-              fill="none"
-              stroke={palette.primary}
-              strokeOpacity="0.3"
-              strokeWidth="3.5"
-              strokeLinecap="round"
+              d="M418 378 Q436 426 456 446 Q482 464 496 426 L492 396 L448 394 Z"
+              fill="url(#pJacketShade)"
             />
-            {/* Clean pointing hand + curled fingers */}
-            <g transform="translate(472, 244) rotate(-8)">
-              <rect x="-20" y="-10" width="44" height="44" rx="16" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-              <rect x="-13" y="-66" width="15" height="62" rx="7.5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-              <rect x="4" y="-6" width="19" height="12" rx="6" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.4" />
-              <rect x="4" y="6" width="18" height="12" rx="6" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.4" />
-              <rect x="3" y="18" width="16" height="11" rx="5.5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.4" />
-              <circle
-                cx="-5"
-                cy="-76"
-                r={7 + Math.sin(time * 6) * 2}
-                fill={palette.primary}
-                opacity="0.9"
-              />
+            <path d="M476 410 L488 292 L478 290 L466 404 Z" fill="rgba(255,255,255,0.06)" />
+            <path
+              d="M448 278 L498 282 L496 300 L446 296 Z"
+              fill="#1f293b"
+              stroke="#070b13"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <g transform="translate(472, 244) rotate(-6)">
+              <rect x="-18" y="-8" width="42" height="40" rx="15" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.8" />
+              <path d="M-12 -6 L-12 -60 C-12 -67 1 -67 1 -60 L1 -6 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.8" />
+              <rect x="4" y="-5" width="18" height="10.5" rx="5.2" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
+              <rect x="4" y="6" width="17" height="10.5" rx="5.2" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
+              <rect x="3" y="17" width="15" height="9.5" rx="4.7" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
+              <circle cx="-5.5" cy="-76" r={6.5 + Math.sin(time * 6) * 1.8} fill={auraColor} opacity="0.92" />
             </g>
           </g>
         )}
 
         {pose === "thinking_chin" && (
-          <g transform={`translate(0, ${interpolate(poseSpring, [0, 1], [22, 0])})`}>
+          <g transform={`translate(0, ${interpolate(poseSpring, [0, 1], [18, 0])})`}>
             <path
-              d="M422 418 C464 438, 446 376, 344 318"
-              fill="none"
-              stroke="url(#jacketSleeve)"
-              strokeWidth="50"
-              strokeLinecap="round"
+              d="M418 380 Q462 414 452 456 Q436 488 408 468 L342 332 L366 318 L422 418 Z"
+              fill="url(#pJacketShade)"
+              stroke="#070b13"
+              strokeWidth="3"
+              strokeLinejoin="round"
             />
             <g transform="translate(334, 304) rotate(22)">
-              <ellipse cx="0" cy="4" rx="26" ry="20" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-              <rect x="-30" y="-12" width="28" height="11" rx="5.5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.6" />
-              <rect x="-24" y="-1" width="24" height="10" rx="5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.4" />
+              <ellipse cx="0" cy="4" rx="24" ry="18" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.8" />
+              <rect x="-28" y="-11" width="26" height="10" rx="5" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.4" />
+              <rect x="-22" y="-1" width="22" height="9.5" rx="4.7" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
             </g>
           </g>
         )}
 
         {pose === "explaining" && (
           <g
-            transform={`translate(${interpolate(poseSpring, [0, 1], [-14, 0])}, ${
-              Math.cos(time * 3.8) * (3 + energy * 3)
+            transform={`translate(${interpolate(poseSpring, [0, 1], [-12, 0])}, ${
+              Math.cos(time * 3.6) * (3 + energy * 3)
             })`}
           >
             <path
-              d="M428 414 C472 456, 486 486, 472 524"
-              fill="none"
-              stroke="url(#jacketSleeve)"
-              strokeWidth="54"
-              strokeLinecap="round"
+              d="M426 378 L478 480 L438 498 L404 420 Z"
+              fill="url(#pJacketShade)"
+              stroke="#070b13"
+              strokeWidth="3"
+              strokeLinejoin="round"
             />
+            <path d="M426 388 L468 474 L456 480 L416 402 Z" fill="rgba(255,255,255,0.06)" />
             <path
-              d="M492 518 L450 506"
-              stroke="#1f2a3e"
-              strokeWidth="16"
-              strokeLinecap="round"
+              d="M482 474 L436 494 L444 512 L490 492 Z"
+              fill="#1f293b"
+              stroke="#070b13"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
             />
-            <g transform="translate(478, 488) rotate(20)">
+            <g transform="translate(476, 466) rotate(18)">
               <path
-                d="M-22 20 C-26 -2, -16 -18, 0 -18 C16 -18, 24 -4, 22 18 C20 34, -16 36, -22 20 Z"
-                fill="url(#skinMain)"
-                stroke="#0f1522"
-                strokeWidth="3"
+                d="M-19 20 C-21 -1, -15 -14, 0 -14 C16 -14, 22 2, 19 20 C15 32, -17 31, -19 20 Z"
+                fill="url(#pSkinMain)"
+                stroke="#111621"
+                strokeWidth="2.8"
               />
               <path
-                d="M-16 4 C-28 0, -35 -12, -28 -20 C-22 -25, -14 -14, -12 -2 Z"
-                fill="url(#skinMain)"
-                stroke="#0f1522"
-                strokeWidth="2.6"
+                d="M-15 4 C-26 0, -32 -12, -26 -19 C-21 -23, -14 -13, -12 -2 Z"
+                fill="url(#pSkinMain)"
+                stroke="#111621"
+                strokeWidth="2.5"
               />
-              <rect x="-20" y="-34" width="8.5" height="23" rx="4.2" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="-11" y="-45" width="9.5" height="31" rx="4.7" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="0" y="-48" width="10" height="33" rx="5" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <rect x="11" y="-40" width="9.5" height="27" rx="4.7" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="2.3" />
-              <path d="M-11 12 Q-2 4 9 8" fill="none" stroke="#c88d65" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M-17 -9 L-19 -30 C-20 -35 -13 -36 -13 -31 L-11 -7 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M-10 -12 L-10 -41 C-10 -46 -2 -46 -2 -41 L-2 -12 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M-1 -13 L0 -44 C1 -49 9 -49 9 -44 L8 -13 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M9 -10 L10 -36 C11 -41 19 -41 19 -36 L17 -10 Z" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.3" />
+              <path d="M-9 11 Q0 4 9 10" fill="none" stroke="#c98d66" strokeWidth="2" strokeLinecap="round" />
             </g>
           </g>
         )}
 
         {pose === "thumbs_up" && (
           <g
-            transform={`translate(${interpolate(poseSpring, [0, 1], [16, 0])}, ${
-              Math.sin(time * 4.0) * 3.5
+            transform={`translate(${interpolate(poseSpring, [0, 1], [14, 0])}, ${
+              Math.sin(time * 3.8) * 3.2
             })`}
           >
             <path
-              d="M428 424 C478 430, 488 398, 476 340"
-              fill="none"
-              stroke="url(#jacketSleeve)"
-              strokeWidth="52"
-              strokeLinecap="round"
+              d="M422 378 Q468 398 486 436 L496 356 L450 352 L444 402 L424 378 Z"
+              fill="url(#pJacketShade)"
+              stroke="#070b13"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M418 378 Q438 430 458 450 Q482 466 494 432 L490 402 L448 398 Z"
+              fill="url(#pJacketShade)"
+            />
+            <path
+              d="M448 348 L498 352 L496 370 L446 366 Z"
+              fill="#1f293b"
+              stroke="#070b13"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
             />
             <g transform="translate(474, 326) rotate(-6)">
-              <rect x="-18" y="-10" width="48" height="44" rx="16" fill="url(#skinMain)" stroke="#0f1522" strokeWidth="3.2" />
-              <line x1="2" y1="0" x2="28" y2="0" stroke="#c48861" strokeWidth="2.6" strokeLinecap="round" />
-              <line x1="2" y1="11" x2="28" y2="11" stroke="#c48861" strokeWidth="2.6" strokeLinecap="round" />
-              <line x1="2" y1="22" x2="26" y2="22" stroke="#c48861" strokeWidth="2.6" strokeLinecap="round" />
+              <rect x="-17" y="-8" width="44" height="40" rx="15" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.8" />
+              <line x1="2" y1="2" x2="25" y2="2" stroke="#c28660" strokeWidth="2.3" strokeLinecap="round" />
+              <line x1="2" y1="12" x2="25" y2="12" stroke="#c28660" strokeWidth="2.3" strokeLinecap="round" />
+              <line x1="2" y1="22" x2="23" y2="22" stroke="#c28660" strokeWidth="2.3" strokeLinecap="round" />
               <path
-                d="M-16 -2 C-20 -26, -16 -52, -2 -52 C11 -52, 12 -26, 8 -2 Z"
-                fill="url(#skinMain)"
-                stroke="#0f1522"
-                strokeWidth="3.2"
+                d="M-15 -1 C-19 -24, -15 -49, -2 -49 C10 -49, 11 -24, 7 -1 Z"
+                fill="url(#pSkinMain)"
+                stroke="#111621"
+                strokeWidth="2.8"
                 strokeLinejoin="round"
               />
-              <circle
-                cx="-2"
-                cy="-64"
-                r={8 + Math.sin(time * 6) * 2}
-                fill={palette.positive}
-                opacity="0.92"
-              />
+              <circle cx="-2" cy="-62" r={7 + Math.sin(time * 6) * 1.8} fill={palette.positive} opacity="0.92" />
             </g>
           </g>
         )}

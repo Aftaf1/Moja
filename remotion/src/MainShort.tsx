@@ -11,21 +11,35 @@ import {
 import { BackdropStage } from "./components/BackdropStage";
 import { BrowserWindowBeat } from "./components/BrowserWindowBeat";
 import { ComparisonStatCard } from "./components/ComparisonStatCard";
+import { KineticHeadlineBeat } from "./components/KineticHeadlineBeat";
 import { PhonePreviewCard } from "./components/PhonePreviewCard";
 import { PillarChartCard } from "./components/PillarChartCard";
 import { Presenter } from "./components/Presenter";
+import { QuoteDebateBeat } from "./components/QuoteDebateBeat";
 import { SelectionCaption } from "./components/SelectionCaption";
 import { TerminalDiffBeat } from "./components/TerminalDiffBeat";
+import { TimelineScrubberBeat } from "./components/TimelineScrubberBeat";
 import { WorkflowDiagramBeat } from "./components/WorkflowDiagramBeat";
 import { DEFAULT_STORYBOARD } from "./data/defaultStoryboard";
-import { AccentPalette, CameraMove, Storyboard, StoryboardBeat } from "./types";
-import { pulsingAlpha, SPRING_SNAPPY } from "./utils/animation";
+import {
+  AccentPalette,
+  CameraMove,
+  Storyboard,
+  StoryboardBeat,
+  TransitionStyle,
+  WordTiming,
+} from "./types";
+import {
+  getWordEmphasisPulse,
+  pulsingAlpha,
+  SPRING_SNAPPY,
+} from "./utils/animation";
 
 const getCameraTransform = (
   camera: CameraMove,
   progress: number,
   timeSec: number
-): React.CSSProperties["transform"] => {
+): string => {
   const clamped = Math.max(0, Math.min(1, progress));
   const driftX = Math.sin(timeSec * 1.15) * 6;
   const driftY = Math.cos(timeSec * 0.9) * 5;
@@ -38,21 +52,85 @@ const getCameraTransform = (
     return `translate(${driftX}px, ${driftY}px) scale(${s})`;
   }
   if (camera === "iso_pan") {
-    const tx = interpolate(clamped, [0, 1], [-20, 20]) + driftX * 0.5;
-    const ty = interpolate(clamped, [0, 1], [10, -10]) + driftY * 0.5;
+    const tx = interpolate(clamped, [0, 1], [-18, 18]) + driftX * 0.5;
+    const ty = interpolate(clamped, [0, 1], [9, -9]) + driftY * 0.5;
     return `translate(${tx}px, ${ty}px) scale(1.02)`;
   }
-  // tilt_parallax
-  const rx = interpolate(clamped, [0, 1], [3.5, -2.5]);
-  const ry = interpolate(clamped, [0, 1], [-3.5, 3.5]);
+  const rx = interpolate(clamped, [0, 1], [3.2, -2.4]);
+  const ry = interpolate(clamped, [0, 1], [-3.2, 3.2]);
   return `perspective(1200px) translate(${driftX * 0.5}px, ${driftY * 0.5}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.02)`;
+};
+
+const getEnterTransform = (
+  style: TransitionStyle,
+  p: number
+): { transform: string; blur: number; opacity: number } => {
+  if (style === "scale_through") {
+    return {
+      transform: `scale(${interpolate(p, [0, 1], [0.84, 1])})`,
+      blur: interpolate(p, [0, 0.7, 1], [5, 1, 0]),
+      opacity: interpolate(p, [0, 0.3, 1], [0, 1, 1]),
+    };
+  }
+  if (style === "blur_swap") {
+    return {
+      transform: `translateY(${interpolate(p, [0, 1], [24, 0])}px) scale(${interpolate(p, [0, 1], [0.96, 1])})`,
+      blur: interpolate(p, [0, 0.8, 1], [10, 1.5, 0]),
+      opacity: interpolate(p, [0, 0.4, 1], [0, 1, 1]),
+    };
+  }
+  // whip_slide
+  return {
+    transform: `translateX(${interpolate(p, [0, 1], [96, 0])}px) scale(${interpolate(p, [0, 1], [0.96, 1])})`,
+    blur: interpolate(p, [0, 0.65, 1], [4, 0.5, 0]),
+    opacity: interpolate(p, [0, 0.25, 1], [0, 1, 1]),
+  };
+};
+
+const getExitTransform = (
+  style: TransitionStyle,
+  p: number
+): { transform: string; blur: number; opacity: number } => {
+  if (style === "scale_through") {
+    return {
+      transform: `scale(${interpolate(p, [0, 1], [1, 1.14])})`,
+      blur: interpolate(p, [0, 1], [0, 8]),
+      opacity: interpolate(p, [0, 0.75, 1], [1, 0.2, 0]),
+    };
+  }
+  if (style === "blur_swap") {
+    return {
+      transform: `scale(${interpolate(p, [0, 1], [1, 0.94])})`,
+      blur: interpolate(p, [0, 1], [0, 12]),
+      opacity: interpolate(p, [0, 0.75, 1], [1, 0.15, 0]),
+    };
+  }
+  // whip_slide
+  return {
+    transform: `translateX(${interpolate(p, [0, 1], [0, -110])}px) scale(${interpolate(p, [0, 1], [1, 0.92])})`,
+    blur: interpolate(p, [0, 1], [0, 6]),
+    opacity: interpolate(p, [0, 0.8, 1], [1, 0.2, 0]),
+  };
 };
 
 const renderBeatModule = (
   beat: StoryboardBeat,
-  palette: AccentPalette
+  palette: AccentPalette,
+  wordTimings: WordTiming[] | undefined
 ): React.ReactNode => {
   const data = beat.data ?? {};
+  if (beat.module === "kinetic_headline") {
+    return (
+      <div style={{ position: "absolute", top: 255, left: 48, right: 48 }}>
+        <KineticHeadlineBeat
+          data={data as any}
+          palette={palette}
+          startSec={beat.startSec}
+          wordTimings={wordTimings}
+        />
+      </div>
+    );
+  }
   if (beat.module === "browser_window") {
     return (
       <div style={{ position: "absolute", top: 235, left: 54, right: 54 }}>
@@ -78,7 +156,7 @@ const renderBeatModule = (
   }
   if (beat.module === "workflow_diagram") {
     return (
-      <div style={{ position: "absolute", top: 250, left: 54, right: 54 }}>
+      <div style={{ position: "absolute", top: 245, left: 54, right: 54 }}>
         <WorkflowDiagramBeat
           data={data as any}
           palette={palette}
@@ -88,12 +166,36 @@ const renderBeatModule = (
       </div>
     );
   }
+  if (beat.module === "timeline_scrubber") {
+    return (
+      <div style={{ position: "absolute", top: 215, left: 54, right: 54 }}>
+        <TimelineScrubberBeat
+          data={data as any}
+          palette={palette}
+          startSec={beat.startSec}
+          endSec={beat.endSec}
+        />
+      </div>
+    );
+  }
+  if (beat.module === "quote_debate") {
+    return (
+      <div style={{ position: "absolute", top: 235, left: 54, right: 54 }}>
+        <QuoteDebateBeat
+          data={data as any}
+          palette={palette}
+          startSec={beat.startSec}
+          wordTimings={wordTimings}
+        />
+      </div>
+    );
+  }
   if (beat.module === "comparison_cards") {
     return (
       <ComparisonStatCard
         comparison={data.comparison}
         metrics={data.metrics}
-        startSec={beat.startSec - 0.08}
+        startSec={beat.startSec - 0.06}
         endSec={beat.endSec + 0.45}
       />
     );
@@ -103,7 +205,7 @@ const renderBeatModule = (
       <PillarChartCard
         title={data.title}
         steps={data.steps}
-        startSec={beat.startSec - 0.08}
+        startSec={beat.startSec - 0.06}
         endSec={beat.endSec + 0.45}
       />
     );
@@ -113,7 +215,7 @@ const renderBeatModule = (
       <PhonePreviewCard
         lead={data.lead}
         relatedStories={data.relatedStories || []}
-        startSec={beat.startSec - 0.08}
+        startSec={beat.startSec - 0.06}
         endSec={beat.endSec + 0.45}
       />
     );
@@ -128,51 +230,62 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
       : DEFAULT_STORYBOARD;
 
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const time = frame / fps;
+  const { fps, durationInFrames } = useVideoConfig();
+  const time = frame / Math.max(1, fps);
+  const overallProgress = Math.max(0, Math.min(1, frame / Math.max(1, durationInFrames - 1)));
 
-  // Find active beat index (hold previous beat gently during short pauses)
   let activeIdx = 0;
   for (let i = 0; i < sb.beats.length; i++) {
-    if (time >= sb.beats[i].startSec - 0.08) {
+    if (time >= sb.beats[i].startSec - 0.06) {
       activeIdx = i;
     }
   }
   const activeBeat: StoryboardBeat = sb.beats[activeIdx];
   const prevBeat: StoryboardBeat | null = activeIdx > 0 ? sb.beats[activeIdx - 1] : null;
+  const transStyle: TransitionStyle = activeBeat.transition || "whip_slide";
 
-  const beatEnterFrame = Math.max(0, (time - (activeBeat.startSec - 0.08)) * fps);
-  const enterSpring = spring({
-    frame: beatEnterFrame,
-    fps,
-    config: SPRING_SNAPPY,
-  });
-
-  // Brief outgoing whip-slide/scale-through overlap during beat transitions
-  const transitionWindowFrames = 14;
-  const showPrevBeat =
-    prevBeat !== null &&
-    beatEnterFrame < transitionWindowFrames &&
-    time >= activeBeat.startSec - 0.08;
-  const prevExitSpring = showPrevBeat
-    ? spring({
+  // Frame-1 visual hook is ALREADY visible on frame 0 (no fade-from-black!)
+  const isFirstBeat = activeIdx === 0;
+  const beatEnterFrame = Math.max(0, (time - (activeBeat.startSec - 0.06)) * fps);
+  const enterSpring = isFirstBeat
+    ? 1
+    : spring({
         frame: beatEnterFrame,
         fps,
         config: SPRING_SNAPPY,
-      })
+      });
+
+  const transitionWindowFrames = 13;
+  const showPrevBeat =
+    prevBeat !== null &&
+    beatEnterFrame < transitionWindowFrames &&
+    time >= activeBeat.startSec - 0.06;
+  const prevExitSpring = showPrevBeat
+    ? spring({ frame: beatEnterFrame, fps, config: SPRING_SNAPPY })
     : 1;
+
+  const enterFX = isFirstBeat
+    ? { transform: "translate3d(0,0,0)", blur: 0, opacity: 1 }
+    : getEnterTransform(transStyle, enterSpring);
+  const exitFX = getExitTransform(transStyle, prevExitSpring);
 
   const beatDur = Math.max(0.5, activeBeat.endSec - activeBeat.startSec);
   const beatProgress = (time - activeBeat.startSec) / beatDur;
   const cameraTransform = getCameraTransform(activeBeat.camera, beatProgress, time);
 
-  const beatInView =
-    time >= activeBeat.startSec - 0.08 && time <= activeBeat.endSec + 0.55;
+  // Word-synced subtle emphasis scale pulse on the active visual focal module
+  const emphasisTargets =
+    activeBeat.emphasisWords && activeBeat.emphasisWords.length > 0
+      ? activeBeat.emphasisWords
+      : [activeBeat.highlight];
+  const emphasisPulse = getWordEmphasisPulse(sb.wordTimings, time, emphasisTargets);
+
+  const beatInView = time <= activeBeat.endSec + 0.55;
   const finalTailFade =
     activeIdx === sb.beats.length - 1
       ? interpolate(
           time,
-          [activeBeat.endSec + 0.12, activeBeat.endSec + 0.5],
+          [activeBeat.endSec + 0.14, activeBeat.endSec + 0.5],
           [1, 0],
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
         )
@@ -180,23 +293,48 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
 
   const liveAlpha = pulsingAlpha(frame, fps, 2.8);
   const sourceLabel = (sb.lead?.sourceName ?? "AI NEWS").toUpperCase();
-  const categoryLabel = (sb.category ?? "daily").replace(/_/g, " ").toUpperCase();
+  const topicLabel = (sb.themeLabel ?? sb.category ?? "DAILY BRIEF")
+    .replace(/_/g, " ")
+    .toUpperCase();
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#070b14", overflow: "hidden" }}>
-      {/* Full-bleed atmospheric backdrop changing per story concept */}
+    <AbsoluteFill style={{ backgroundColor: "#050811", overflow: "hidden" }}>
+      {/* Dynamic full-bleed themed backdrop */}
       <BackdropStage concept={sb.concept} palette={sb.palette} />
 
-      {/* Synced voiceover + subtle UI pop/whoosh/click SFX */}
+      {/* Master voiceover + script-synced SFX + auto-ducked ambient music bed */}
       {sb.audioFile ? <Audio src={staticFile(sb.audioFile)} /> : null}
 
-      {/* Borderless top-left live source attribution with pulsing dot */}
+      {/* Subtle top progress bar */}
       <div
         style={{
           position: "absolute",
-          top: 44,
-          left: 56,
-          right: 56,
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 5,
+          backgroundColor: "rgba(255, 255, 255, 0.08)",
+          zIndex: 30,
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            width: `${(overallProgress * 100).toFixed(2)}%`,
+            height: "100%",
+            background: `linear-gradient(90deg, ${sb.palette.primary} 0%, ${sb.palette.secondary} 100%)`,
+            boxShadow: `0 0 14px ${sb.palette.glow}`,
+          }}
+        />
+      </div>
+
+      {/* Clean source/topic pill badge in top corner */}
+      <div
+        style={{
+          position: "absolute",
+          top: 38,
+          left: 52,
+          right: 52,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -212,24 +350,24 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
             gap: 10,
             padding: "8px 18px",
             borderRadius: 999,
-            backgroundColor: "rgba(9, 14, 26, 0.52)",
-            backdropFilter: "blur(14px)",
+            backgroundColor: "rgba(8, 12, 24, 0.56)",
+            backdropFilter: "blur(16px)",
           }}
         >
           <span
             style={{
-              width: 10,
-              height: 10,
+              width: 9,
+              height: 9,
               borderRadius: 999,
               backgroundColor: sb.palette.primary,
-              boxShadow: `0 0 14px ${sb.palette.primary}`,
+              boxShadow: `0 0 12px ${sb.palette.primary}`,
               opacity: liveAlpha,
             }}
           />
           <span
             style={{
               color: "#f8fafc",
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: 800,
               letterSpacing: 1.5,
             }}
@@ -240,60 +378,53 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
 
         <span
           style={{
-            color: "rgba(226, 232, 240, 0.72)",
-            fontSize: 16,
-            fontWeight: 800,
+            color: sb.palette.primary,
+            fontSize: 15,
+            fontWeight: 900,
             letterSpacing: 2.0,
+            opacity: 0.9,
           }}
         >
-          {categoryLabel}
+          {topicLabel}
         </span>
       </div>
 
-      {/* Outgoing beat whip-slide / scale-through exit */}
+      {/* Outgoing beat varied transition (whip_slide / scale_through / blur_swap) */}
       {showPrevBeat && prevBeat && (
         <AbsoluteFill
           style={{
-            transform: `translateY(${interpolate(prevExitSpring, [0, 1], [0, -110])}px) scale(${interpolate(
-              prevExitSpring,
-              [0, 1],
-              [1, 0.9]
-            )})`,
-            transformOrigin: "50% 28%",
-            opacity: interpolate(prevExitSpring, [0, 0.85, 1], [1, 0.25, 0]),
-            filter: `blur(${interpolate(prevExitSpring, [0, 1], [0, 6])}px)`,
+            transform: exitFX.transform,
+            transformOrigin: "50% 30%",
+            opacity: exitFX.opacity,
+            filter: exitFX.blur > 0.2 ? `blur(${exitFX.blur}px)` : "none",
             pointerEvents: "none",
             zIndex: 8,
           }}
         >
-          {renderBeatModule(prevBeat, sb.palette)}
+          {renderBeatModule(prevBeat, sb.palette, sb.wordTimings)}
         </AbsoluteFill>
       )}
 
-      {/* Directed top visual stage with snappy spring entrance + continuous camera drift */}
+      {/* Active top visual stage with snappy spring transition + camera drift + word-synced pulse */}
       {beatInView && (
         <AbsoluteFill
           style={{
-            transform: `translateY(${interpolate(enterSpring, [0, 1], [68, 0])}px) scale(${interpolate(
-              enterSpring,
-              [0, 1],
-              [0.94, 1]
-            )}) ${cameraTransform}`,
-            transformOrigin: "50% 28%",
-            opacity:
-              interpolate(enterSpring, [0, 0.35, 1], [0, 1, 1]) * finalTailFade,
+            transform: `${enterFX.transform} ${cameraTransform} scale(${1 + emphasisPulse * 0.018})`,
+            transformOrigin: "50% 30%",
+            opacity: enterFX.opacity * finalTailFade,
+            filter: enterFX.blur > 0.2 ? `blur(${enterFX.blur}px)` : "none",
             pointerEvents: "none",
             zIndex: 10,
           }}
         >
-          {renderBeatModule(activeBeat, sb.palette)}
+          {renderBeatModule(activeBeat, sb.palette, sb.wordTimings)}
         </AbsoluteFill>
       )}
 
-      {/* Kinetic selection-box captions in the MIDDLE zone (visual -> caption -> host) */}
+      {/* Middle-zone kinetic selection-box captions (visual -> caption -> host) */}
       <SelectionCaption captions={sb.captions} palette={sb.palette} />
 
-      {/* Consistent expressive waist-up 2D illustrated human presenter */}
+      {/* Consistent refined 2D illustrated human presenter */}
       <Presenter
         pose={activeBeat.pose}
         poseStartSec={activeBeat.startSec}

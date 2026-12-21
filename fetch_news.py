@@ -223,6 +223,60 @@ def fetch_github_stars(url: str) -> int:
         return 0
 
 
+def safe_fetch_article_snippet(url: str) -> str:
+    """Best-effort meta description + opening prose for terse HN/RSS links."""
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if "html" not in ctype:
+                return ""
+            raw = resp.read(140_000).decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+
+    low = raw.lower()
+    if any(m in low for m in ("cf-browser-verification", "captcha", "verify you are human", "attention required!")):
+        return ""
+
+    pieces = []
+    for pat in (
+        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{40,500})["\']',
+        r'<meta[^>]+content=["\']([^"\']{40,500})["\'][^>]+property=["\']og:description["\']',
+        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{40,500})["\']',
+    ):
+        m = re.search(pat, raw, re.I)
+        if m:
+            txt = clean_html(m.group(1))
+            if txt and "cookie" not in txt.lower() and "subscribe" not in txt.lower():
+                pieces.append(txt)
+                break
+
+    seen_prefixes = {re.sub(r"[^a-z0-9]", "", x.lower())[:45] for x in pieces}
+    for m in re.finditer(r"<p[^>]*>(.*?)</p>", raw, re.I | re.S):
+        p = clean_html(m.group(1))
+        if len(p) < 60 or len(p) > 420:
+            continue
+        pl = p.lower()
+        if any(b in pl for b in ("cookie", "sign up", "subscribe", "all rights reserved", "javascript", "privacy policy")):
+            continue
+        key = re.sub(r"[^a-z0-9]", "", pl)[:45]
+        if key in seen_prefixes:
+            continue
+        seen_prefixes.add(key)
+        pieces.append(p)
+        if len(" ".join(pieces)) >= 620 or len(pieces) >= 4:
+            break
+
+    return re.sub(r"\s+", " ", " ".join(pieces)).strip()[:880]
+
+
 def format_compact(n: int) -> str:
     if n >= 1_000_000:
         return f"{n / 1_000_000:.1f}M"
@@ -581,6 +635,22 @@ def build_payload(ranked_stories):
     lead = ranked_stories[0]
     if "github.com/" in lead["url"].lower():
         lead["stars"] = fetch_github_stars(lead["url"])
+
+    if not lead.get("summary") or lead["summary"].startswith("Trending on Hacker News with"):
+        enriched = safe_fetch_article_snippet(lead["url"])
+        if enriched:
+            lead["summary"] = enriched
+            lead["summarySentences"] = [
+                s.strip(" .;-–|")
+                for s in re.split(r"(?<=[.!?])\s+", enriched)
+                if len(s.strip()) >= 18
+            ][:4]
+            extra_nums = re.findall(
+                r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|b|m|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
+                f"{lead['title']} {enriched}",
+                re.I,
+            )
+            lead["numbers"] = list(dict.fromkeys(n.strip() for n in extra_nums))[:6]
 
     metrics, comparison, sig = build_metrics_and_comparison(lead)
     steps = split_summary_steps(lead["summary"], lead["title"])

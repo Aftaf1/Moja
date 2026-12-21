@@ -1,10 +1,11 @@
-"""Neural voiceover (edge-tts) + procedural UI SFX generator for Moja Shorts.
+"""Neural voiceover (edge-tts) + script-synced SFX + auto-ducked ambient bed.
 
-Reads storyboard.json, synthesizes crisp unhurried narration per beat with exact
-WordBoundary timestamps (edge-tts 7.x boundary="WordBoundary"), generates subtle
-procedural UI sound effects (whoosh / pop / click) with Python stdlib wave/math,
-mixes everything with FFmpeg into audio_mix.mp3, and updates storyboard.json with
-frame-accurate beat windows, wordTimings, captions, and sfxEvents.
+Reads storyboard.json, synthesizes crisp, tight-paced narration per beat with exact
+WordBoundary timestamps (edge-tts 7.x boundary="WordBoundary"), generates/reuses the
+10 procedural WAV assets in remotion/public/sfx/, synthesizes a subtle theme-matched
+ambient electronic/tech music bed that auto-ducks under speech via FFmpeg sidechain
+compression, and writes frame-accurate beat windows, wordTimings, captions, and
+detailed sfxEvents back into storyboard.json.
 
 Usage:
     python generate_audio.py --storyboard storyboard.json \
@@ -14,70 +15,12 @@ Usage:
 import argparse
 import asyncio
 import json
-import math
 import os
-import random
 import shutil
-import struct
 import subprocess
 import tempfile
-import wave
 
-
-SAMPLE_RATE = 44100
-
-
-def write_wav(path: str, samples):
-    with wave.open(path, "w") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(SAMPLE_RATE)
-        frames = bytearray()
-        for s in samples:
-            clamped = max(-1.0, min(1.0, s))
-            frames.extend(struct.pack("<h", int(clamped * 32767.0)))
-        wf.writeframes(bytes(frames))
-
-
-def make_whoosh_wav(path: str, duration: float = 0.28):
-    rng = random.Random(7)
-    n = int(SAMPLE_RATE * duration)
-    prev = 0.0
-    samples = []
-    for i in range(n):
-        u = i / float(max(1, n - 1))
-        # Bell envelope with gentle low-pass filtered noise sweep
-        env = math.sin(math.pi * u) ** 1.6
-        cutoff = 0.04 + 0.22 * math.sin(math.pi * u)
-        white = rng.uniform(-1.0, 1.0)
-        prev = prev + cutoff * (white - prev)
-        samples.append(prev * env * 0.55)
-    write_wav(path, samples)
-
-
-def make_pop_wav(path: str, duration: float = 0.095):
-    n = int(SAMPLE_RATE * duration)
-    samples = []
-    phase = 0.0
-    for i in range(n):
-        u = i / float(max(1, n - 1))
-        freq = 320.0 + 540.0 * (u ** 0.55)
-        phase += 2.0 * math.pi * freq / SAMPLE_RATE
-        env = (1.0 - u) ** 2.4 * math.sin(math.pi * min(1.0, u * 12.0))
-        samples.append(math.sin(phase) * env * 0.45)
-    write_wav(path, samples)
-
-
-def make_click_wav(path: str, duration: float = 0.045):
-    n = int(SAMPLE_RATE * duration)
-    samples = []
-    for i in range(n):
-        u = i / float(max(1, n - 1))
-        env = math.exp(-u * 26.0)
-        tone = math.sin(2.0 * math.pi * 1650.0 * i / SAMPLE_RATE)
-        tone += 0.4 * math.sin(2.0 * math.pi * 3100.0 * i / SAMPLE_RATE)
-        samples.append(tone * env * 0.38)
-    write_wav(path, samples)
+from generate_sfx import ensure_sfx_library, make_ambient_bed_wav
 
 
 def probe_duration(path: str) -> float:
@@ -132,24 +75,37 @@ async def synthesize_beat_tts(text: str, out_mp3: str, voice: str, rate: str):
 
 def chunk_captions_from_words(word_timings, beat_highlight: str, beat_idx: int):
     if not word_timings:
-        return []
+        return [], []
+    trivial = {
+        "a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or",
+        "by", "is", "it", "as", "be", "that", "this", "with", "from", "was",
+    }
     chunks = []
-    group_size = 5
+    snap_times = []
+    group_size = 4
     for i in range(0, len(word_timings), group_size):
         grp = word_timings[i : i + group_size]
         text = " ".join(w["word"] for w in grp)
         start = grp[0]["start"]
-        end = grp[-1]["end"] + 0.14
-        # Prefer the beat highlight if present in this chunk; else sharpest word
-        hl = grp[0]["word"]
+        end = grp[-1]["end"] + 0.08
+        # Default to longest non-trivial word in the chunk (never 'an'/'the')
+        content_words = [
+            w for w in grp
+            if w["word"].lower().strip(".,!?:;\"'()") not in trivial
+        ]
+        fallback_w = max(content_words or grp, key=lambda x: len(x["word"]))
+        hl = fallback_w["word"]
+        hl_time = fallback_w["start"]
         clean_bh = beat_highlight.lower().strip(".,!?:;\"'()")
         for w in grp:
             cw = w["word"].lower().strip(".,!?:;\"'()")
             if clean_bh and cw == clean_bh:
                 hl = w["word"]
+                hl_time = w["start"]
                 break
             if any(ch.isdigit() for ch in cw) or "$" in cw or "%" in cw:
                 hl = w["word"]
+                hl_time = w["start"]
         chunks.append(
             {
                 "start": round(start, 3),
@@ -159,7 +115,8 @@ def chunk_captions_from_words(word_timings, beat_highlight: str, beat_idx: int):
                 "beatIndex": beat_idx,
             }
         )
-    return chunks
+        snap_times.append(round(hl_time, 3))
+    return chunks, snap_times
 
 
 def estimate_word_timings(text: str, start_sec: float, duration: float):
@@ -178,6 +135,7 @@ def mix_audio_with_ffmpeg(
     beat_clips,
     sfx_events,
     sfx_paths,
+    ambient_wav_path: str,
     total_duration: float,
     voiceover_out: str,
     mixed_out: str,
@@ -186,7 +144,7 @@ def mix_audio_with_ffmpeg(
     if not ffmpeg:
         raise RuntimeError("ffmpeg not found on PATH; cannot mix audio.")
 
-    # 1. Build clean voiceover.mp3 track with exact beat start delays
+    # 1. Build clean normalized voiceover.mp3 track with exact beat start delays
     vo_inputs = ["-f", "lavfi", "-t", f"{total_duration:.3f}", "-i", "anullsrc=r=44100:cl=stereo"]
     vo_filters = []
     vo_labels = ["[0:a]"]
@@ -196,79 +154,109 @@ def mix_audio_with_ffmpeg(
             continue
         delay_ms = max(0, int(round(start_sec * 1000)))
         vo_inputs.extend(["-i", path])
-        vo_filters.append(f"[{idx}:a]adelay={delay_ms}|{delay_ms},volume=1.0[b{idx}]")
+        # Trim tiny leading/trailing dead air per beat clip for punchy pacing
+        vo_filters.append(
+            f"[{idx}:a]silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.04,"
+            f"adelay={delay_ms}|{delay_ms},volume=1.0[b{idx}]"
+        )
         vo_labels.append(f"[b{idx}]")
         idx += 1
 
     vo_filters.append(
         f"{''.join(vo_labels)}amix=inputs={len(vo_labels)}:duration=first:normalize=0,"
-        f"loudnorm=I=-16:TP=-1.5:LRA=11[voout]"
+        f"loudnorm=I=-15:TP=-1.5:LRA=9[voout]"
     )
-    cmd_vo = [
-        ffmpeg,
-        "-y",
-        *vo_inputs,
-        "-filter_complex",
-        ";".join(vo_filters),
-        "-map",
-        "[voout]",
-        "-c:a",
-        "libmp3lame",
-        "-b:a",
-        "192k",
-        "-ar",
-        "44100",
-        voiceover_out,
-    ]
-    subprocess.run(cmd_vo, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            *vo_inputs,
+            "-filter_complex",
+            ";".join(vo_filters),
+            "-map",
+            "[voout]",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            "-ar",
+            "44100",
+            voiceover_out,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
-    # 2. Mix subtle UI SFX beneath voiceover into audio_mix.mp3
-    mix_inputs = ["-i", voiceover_out]
-    mix_filters = []
-    mix_labels = ["[0:a]"]
-    sidx = 1
-    vol_map = {"whoosh": 0.22, "pop": 0.24, "click": 0.28}
+    # 2. Mix voiceover + auto-ducked ambient tech bed (-24dB base, ducked when speaking)
+    #    + script-synced SFX (-18dB to -14dB under voiceover)
+    mix_inputs = ["-i", voiceover_out, "-i", ambient_wav_path]
+    # Split voiceover for sidechain key + main output
+    mix_filters = [
+        "[0:a]asplit=2[vo_main][vo_sc]",
+        "[1:a]volume=-22dB[bed_raw]",
+        "[bed_raw][vo_sc]sidechaincompress=threshold=0.03:ratio=5:attack=45:release=320:makeup=1[bed_duck]",
+    ]
+    mix_labels = ["[vo_main]", "[bed_duck]"]
+
+    sidx = 2
     for ev in sfx_events:
-        spath = sfx_paths.get(ev["type"])
+        stype = ev["type"]
+        spath = sfx_paths.get(stype)
         if not spath or not os.path.exists(spath):
             continue
         delay_ms = max(0, int(round(ev["timeSec"] * 1000)))
-        vol = vol_map.get(ev["type"], 0.2)
+        vol_db = float(ev.get("volumeDb", -16.0))
         mix_inputs.extend(["-i", spath])
-        mix_filters.append(f"[{sidx}:a]adelay={delay_ms}|{delay_ms},volume={vol}[s{sidx}]")
+        mix_filters.append(
+            f"[{sidx}:a]adelay={delay_ms}|{delay_ms},volume={vol_db:.1f}dB[s{sidx}]"
+        )
         mix_labels.append(f"[s{sidx}]")
         sidx += 1
 
     mix_filters.append(
         f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0,"
-        f"aformat=sample_rates=44100:channel_layouts=stereo[mixout]"
+        f"alimiter=limit=0.95,aformat=sample_rates=44100:channel_layouts=stereo[mixout]"
     )
-    cmd_mix = [
-        ffmpeg,
-        "-y",
-        *mix_inputs,
-        "-filter_complex",
-        ";".join(mix_filters),
-        "-map",
-        "[mixout]",
-        "-c:a",
-        "libmp3lame",
-        "-b:a",
-        "192k",
-        "-ar",
-        "44100",
-        "-t",
-        f"{total_duration:.3f}",
-        mixed_out,
-    ]
-    subprocess.run(cmd_mix, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            *mix_inputs,
+            "-filter_complex",
+            ";".join(mix_filters),
+            "-map",
+            "[mixout]",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            "-ar",
+            "44100",
+            "-t",
+            f"{total_duration:.3f}",
+            mixed_out,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def pick_hook_sfx(hook_style: str, theme: str) -> str:
+    if theme == "safety_policy" or hook_style in ("curiosity_twist", "in_medias_res"):
+        return "rise_tension"
+    if hook_style == "stat_shock" or theme == "benchmarks_funding":
+        return "bass_hit"
+    return "pop_crisp"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate voiceover + UI SFX audio.")
+    parser = argparse.ArgumentParser(description="Generate voiceover + synced SFX + ambient bed.")
     parser.add_argument("--storyboard", default="storyboard.json", help="Storyboard JSON path")
     parser.add_argument("--voiceover", default="voiceover.mp3", help="Voiceover MP3 output")
     parser.add_argument("--output", default="audio_mix.mp3", help="Mixed MP3 output")
+    parser.add_argument("--sfx-dir", default="remotion/public/sfx", help="Directory for SFX WAV files")
     parser.add_argument("--voice", default="", help="Optional edge-tts voice override")
     parser.add_argument("--rate", default="", help="Optional edge-tts rate override")
     args = parser.parse_args()
@@ -277,28 +265,36 @@ def main():
         plan = json.load(f)
 
     voice = args.voice or plan.get("voice") or "en-US-AndrewMultilingualNeural"
-    rate = args.rate or plan.get("voiceRate") or "-4%"
+    rate = args.rate or plan.get("voiceRate") or "-2%"
+    theme = plan.get("theme") or "dev_tools"
+    hook_style = plan.get("hookStyle") or "direct_question"
+
+    sfx_paths = ensure_sfx_library(args.sfx_dir)
 
     tmpdir = tempfile.mkdtemp(prefix="moja_audio_")
     try:
-        sfx_paths = {
-            "whoosh": os.path.join(tmpdir, "whoosh.wav"),
-            "pop": os.path.join(tmpdir, "pop.wav"),
-            "click": os.path.join(tmpdir, "click.wav"),
-        }
-        make_whoosh_wav(sfx_paths["whoosh"])
-        make_pop_wav(sfx_paths["pop"])
-        make_click_wav(sfx_paths["click"])
-
-        cursor = 0.20  # tight hook start
-        pause_between = 0.28
+        cursor = 0.06  # instant Frame-1 hook start
+        pause_between = 0.14  # tight, zero dead-air transitions
         beat_clips = []
         all_words = []
         all_captions = []
         sfx_events = []
         used_tts = False
 
-        for beat in plan["beats"]:
+        # Frame-1 audio hook cue at 0.0s–0.3s
+        hook_sfx = pick_hook_sfx(hook_style, theme)
+        sfx_events.append(
+            {
+                "type": hook_sfx,
+                "file": f"sfx/{hook_sfx}.wav",
+                "timeSec": 0.02,
+                "volumeDb": -15.5,
+                "reason": f"hook_{hook_style}",
+            }
+        )
+
+        total_beats = len(plan["beats"])
+        for b_i, beat in enumerate(plan["beats"]):
             idx = beat["index"]
             mp3_path = os.path.join(tmpdir, f"beat_{idx}.mp3")
             text = beat["narration"]
@@ -323,9 +319,8 @@ def main():
                     _t.sleep(0.8 * attempt)
 
             if dur <= 0.2:
-                # Offline fallback: estimate timing without crashing
-                dur = max(3.6, len(text.split()) * 0.42)
-                words_global = estimate_word_timings(text, cursor, dur - 0.15)
+                dur = max(2.2, len(text.split()) * 0.34)
+                words_global = estimate_word_timings(text, cursor, dur - 0.10)
                 beat_clips.append((None, cursor))
             else:
                 words_global = [
@@ -344,38 +339,144 @@ def main():
             all_words.extend(words_global)
 
             beat["startSec"] = round(cursor, 3)
-            beat["endSec"] = round(cursor + dur + 0.18, 3)
-            all_captions.extend(
-                chunk_captions_from_words(words_global, beat.get("highlight", ""), idx)
+            # Tighter beat end for crisp 18–23s pacing
+            beat["endSec"] = round(cursor + dur + 0.06, 3)
+            b_caps, snap_times = chunk_captions_from_words(
+                words_global, beat.get("highlight", ""), idx
             )
+            all_captions.extend(b_caps)
 
-            # Sync subtle UI SFX to beat transitions & interactions
-            sfx_events.append({"type": "whoosh", "timeSec": round(max(0.0, cursor - 0.14), 3)})
-            if beat["module"] == "browser_window":
-                sfx_events.append({"type": "click", "timeSec": round(cursor + min(1.85, dur * 0.55), 3)})
-            else:
-                sfx_events.append({"type": "pop", "timeSec": round(cursor + 0.18, 3)})
+            # Transition SFX on Beat 2+
+            if b_i > 0:
+                trans = beat.get("transition", "whip_slide")
+                whoosh = "whoosh_soft" if trans == "blur_swap" else "whoosh_fast"
+                sfx_events.append(
+                    {
+                        "type": whoosh,
+                        "file": f"sfx/{whoosh}.wav",
+                        "timeSec": round(max(0.0, cursor - 0.10), 3),
+                        "volumeDb": -17.0,
+                        "reason": f"transition_{trans}",
+                    }
+                )
 
-            cursor = beat["endSec"] + pause_between
+            # Module-specific synced interaction SFX
+            mod = beat["module"]
+            if mod == "browser_window":
+                sfx_events.append(
+                    {
+                        "type": "mouse_click",
+                        "file": "sfx/mouse_click.wav",
+                        "timeSec": round(cursor + min(1.35, dur * 0.52), 3),
+                        "volumeDb": -14.5,
+                        "reason": "browser_cta_click",
+                    }
+                )
+            elif mod == "terminal_diff":
+                sfx_events.append(
+                    {
+                        "type": "key_type",
+                        "file": "sfx/key_type.wav",
+                        "timeSec": round(cursor + 0.12, 3),
+                        "volumeDb": -16.5,
+                        "reason": "terminal_typing",
+                    }
+                )
+            elif mod == "comparison_cards":
+                sfx_events.append(
+                    {
+                        "type": "bass_hit",
+                        "file": "sfx/bass_hit.wav",
+                        "timeSec": round(cursor + 0.25, 3),
+                        "volumeDb": -15.5,
+                        "reason": "stat_comparison_reveal",
+                    }
+                )
+            elif mod == "quote_debate" or (theme == "safety_policy" and b_i == 1):
+                sfx_events.append(
+                    {
+                        "type": "alert_ping",
+                        "file": "sfx/alert_ping.wav",
+                        "timeSec": round(cursor + 0.18, 3),
+                        "volumeDb": -17.0,
+                        "reason": "tension_alert_ping",
+                    }
+                )
+            elif b_i > 0:
+                sfx_events.append(
+                    {
+                        "type": "pop_crisp",
+                        "file": "sfx/pop_crisp.wav",
+                        "timeSec": round(cursor + 0.14, 3),
+                        "volumeDb": -16.5,
+                        "reason": f"{mod}_pop",
+                    }
+                )
 
-        total_duration = round(cursor + 0.55, 2)
+            # Subtle selection-box keyword snap tick (max 1 per beat to stay tasteful)
+            if snap_times and b_i < total_beats - 1:
+                st = snap_times[0]
+                if st > cursor + 0.35:
+                    sfx_events.append(
+                        {
+                            "type": "tick_soft",
+                            "file": "sfx/tick_soft.wav",
+                            "timeSec": st,
+                            "volumeDb": -18.5,
+                            "reason": "caption_highlight_snap",
+                        }
+                    )
+
+            # Final payoff chime on the last beat
+            if b_i == total_beats - 1:
+                sfx_events.append(
+                    {
+                        "type": "chime_payoff",
+                        "file": "sfx/chime_payoff.wav",
+                        "timeSec": round(max(cursor + 0.2, beat["endSec"] - 0.55), 3),
+                        "volumeDb": -16.0,
+                        "reason": "final_takeaway_chime",
+                    }
+                )
+
+            # Zero pause between hook (beat 0) and beat 1 for snappy handoff!
+            gap = 0.04 if b_i == 0 else pause_between
+            cursor = beat["endSec"] + gap
+
+        total_duration = round(cursor + 0.35, 2)
         plan["durationSeconds"] = total_duration
         plan["wordTimings"] = all_words
         plan["captions"] = all_captions
         plan["sfxEvents"] = sfx_events
+        plan["ambientBed"] = {
+            "theme": theme,
+            "baseDb": -22.0,
+            "sidechainDucked": True,
+        }
         plan["audioFile"] = os.path.basename(args.output)
         plan["ttsEnabled"] = used_tts
 
+        ambient_wav = os.path.join(tmpdir, "ambient_bed.wav")
+        make_ambient_bed_wav(ambient_wav, total_duration + 0.5, theme=theme)
+
         vo_abs = os.path.abspath(args.voiceover)
         mix_abs = os.path.abspath(args.output)
-        mix_audio_with_ffmpeg(beat_clips, sfx_events, sfx_paths, total_duration, vo_abs, mix_abs)
+        mix_audio_with_ffmpeg(
+            beat_clips,
+            sfx_events,
+            sfx_paths,
+            ambient_wav,
+            total_duration,
+            vo_abs,
+            mix_abs,
+        )
 
         with open(args.storyboard, "w", encoding="utf-8") as f:
             json.dump(plan, f, indent=2, ensure_ascii=False)
 
         print(
-            f"Audio ready: tts={used_tts} words={len(all_words)} sfx={len(sfx_events)} "
-            f"duration={total_duration}s -> {mix_abs}"
+            f"Audio ready: tts={used_tts} theme={theme} hook={hook_sfx} "
+            f"words={len(all_words)} sfx={len(sfx_events)} duration={total_duration}s -> {mix_abs}"
         )
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
