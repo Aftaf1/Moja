@@ -6,6 +6,7 @@ export type StoryTheme =
   | "benchmarks_funding"
   | "safety_policy"
   | "debate_opinion"
+  | "open_source"
   | "product_launch";
 
 export type BackdropConcept =
@@ -14,6 +15,7 @@ export type BackdropConcept =
   | "glossy_floor"
   | "spotlight_amber"
   | "editorial_slate"
+  | "charcoal_blueprint"
   | "studio_spotlight"
   // legacy aliases kept for backward compatibility with older props
   | "spotlight_studio"
@@ -48,7 +50,8 @@ export type BeatModule =
   | "phone_mockup"
   | "workflow_diagram"
   | "timeline_scrubber"
-  | "quote_debate";
+  | "quote_debate"
+  | "closing_split";
 
 export interface AccentPalette {
   name: string;

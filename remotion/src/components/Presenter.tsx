@@ -475,7 +475,8 @@ export const Presenter: React.FC<PresenterProps> = ({
               <rect x="4" y="-5" width="18" height="10.5" rx="5.2" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
               <rect x="4" y="6" width="17" height="10.5" rx="5.2" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
               <rect x="3" y="17" width="15" height="9.5" rx="4.7" fill="url(#pSkinMain)" stroke="#111621" strokeWidth="2.2" />
-              <circle cx="-5.5" cy="-76" r={6.5 + Math.sin(time * 6) * 1.8} fill={auraColor} opacity="0.92" />
+              <circle cx="-5.5" cy="-76" r={12 + Math.sin(time * 6) * 2.5} fill={auraColor} opacity="0.24" />
+              <circle cx="-5.5" cy="-76" r={6.5 + Math.sin(time * 6) * 1.8} fill={auraColor} opacity="0.96" />
             </g>
           </g>
         )}
@@ -576,7 +577,8 @@ export const Presenter: React.FC<PresenterProps> = ({
                 strokeWidth="2.8"
                 strokeLinejoin="round"
               />
-              <circle cx="-2" cy="-62" r={7 + Math.sin(time * 6) * 1.8} fill={palette.positive} opacity="0.92" />
+              <circle cx="-2" cy="-62" r={13 + Math.sin(time * 6) * 2.5} fill={auraColor} opacity="0.24" />
+              <circle cx="-2" cy="-62" r={7 + Math.sin(time * 6) * 1.8} fill={auraColor} opacity="0.96" />
             </g>
           </g>
         )}

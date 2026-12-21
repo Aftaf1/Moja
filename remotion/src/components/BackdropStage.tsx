@@ -242,7 +242,7 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
               left: -240,
               right: -240,
               bottom: -60,
-              background: `linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(250, 204, 21, 0.04) 24%, rgba(4, 7, 11, 0.96) 76%)`,
+              background: `linear-gradient(180deg, ${palette.primary}26 0%, ${palette.secondary}0d 24%, rgba(4, 7, 11, 0.96) 76%)`,
               transform: "perspective(540px) rotateX(22deg)",
               transformOrigin: "center top",
             }}
@@ -361,7 +361,67 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         </>
       )}
 
-      {/* 6. PRODUCT LAUNCH — Clean dark studio spotlight with floating bokeh orbs */}
+      {/* 6. OPEN SOURCE — Matte charcoal blueprint grid with subtle crosshair ticks & diff bars */}
+      {mode === "charcoal_blueprint" && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              inset: -32,
+              backgroundImage: `linear-gradient(${palette.primary}1a 1px, transparent 1px), linear-gradient(90deg, ${palette.primary}1a 1px, transparent 1px)`,
+              backgroundSize: "48px 48px",
+              backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.4)}px`,
+              maskImage:
+                "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
+              WebkitMaskImage:
+                "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: -32,
+              backgroundImage: `linear-gradient(${palette.secondary}14 1.2px, transparent 1.2px), linear-gradient(90deg, ${palette.secondary}14 1.2px, transparent 1.2px)`,
+              backgroundSize: "192px 192px",
+              backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.4)}px`,
+              opacity: 0.72,
+            }}
+          />
+          {/* Subtle floating diff accent strips */}
+          {[
+            { x: 52, y: 270, w: 120, c: palette.primary },
+            { x: 896, y: 340, w: 132, c: palette.secondary },
+            { x: 74, y: 980, w: 96, c: palette.secondary },
+            { x: 910, y: 910, w: 112, c: palette.primary },
+          ].map((strip, idx) => (
+            <div
+              key={idx}
+              style={{
+                position: "absolute",
+                left: strip.x + Math.sin(t * 0.8 + idx) * 14,
+                top: strip.y + Math.cos(t * 0.65 + idx) * 10,
+                width: strip.w,
+                height: 6,
+                borderRadius: 99,
+                backgroundColor: `${strip.c}32`,
+                boxShadow: `0 0 18px ${strip.c}24`,
+              }}
+            />
+          ))}
+          <div
+            style={{
+              position: "absolute",
+              bottom: -60,
+              left: 0,
+              right: 0,
+              height: 460,
+              background: `radial-gradient(ellipse 80% 55% at 50% 95%, ${palette.primary}20 0%, transparent 72%)`,
+            }}
+          />
+        </>
+      )}
+
+      {/* 7. PRODUCT LAUNCH — Clean dark studio spotlight with floating bokeh orbs */}
       {mode === "studio_spotlight" && (
         <>
           <div

@@ -1,12 +1,14 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { ComparisonData, MetricItem, PALETTE } from "../types";
+import { AccentPalette, ComparisonData, MetricItem, PALETTE } from "../types";
 import { formatCountUp, SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface ComparisonStatCardProps {
   comparison?: Partial<ComparisonData>;
   metrics?: MetricItem[];
+  palette?: AccentPalette;
+  centerLabel?: string;
   startSec: number;
   endSec: number;
 }
@@ -14,12 +16,16 @@ interface ComparisonStatCardProps {
 const toneColor = (tone?: string) => {
   if (tone === "emerald") return PALETTE.emerald;
   if (tone === "yellow") return PALETTE.yellow;
+  if (tone === "cyan") return PALETTE.cyan;
+  if (tone === "coral") return PALETTE.coral;
   return PALETTE.blue;
 };
 
 export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
   comparison,
   metrics,
+  palette,
+  centerLabel,
   startSec,
   endSec,
 }) => {
@@ -39,6 +45,10 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
   const safeRightValue = comparison?.rightValue ?? "LIVE";
   const safeFootnote = comparison?.footnote ?? "";
   const safeMetrics = Array.isArray(metrics) ? metrics : [];
+  const accentPrimary = palette?.primary ?? PALETTE.emerald;
+  const accentGlow = palette?.glow ?? "rgba(34, 197, 94, 0.52)";
+  const accentSoft = palette?.soft ?? "rgba(34, 197, 94, 0.2)";
+  const safeCenter = centerLabel ?? "VS";
   const leftLow = safeLeftValue.toLowerCase();
   const isPriceLeft =
     leftLow.includes("/mo") ||
@@ -85,7 +95,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor="rgba(34, 197, 94, 0.52)">
+      <GlassCard accentColor={accentGlow}>
         {/* Header row + borderless colored pill badge */}
         <div
           style={{
@@ -107,21 +117,21 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
           </span>
           <span
             style={{
-              backgroundColor: "rgba(34, 197, 94, 0.2)",
-              color: "#86efac",
+              backgroundColor: accentSoft,
+              color: accentPrimary,
               fontSize: 19,
               fontWeight: 900,
               letterSpacing: 1,
               padding: "7px 18px",
               borderRadius: 999,
-              boxShadow: "0 0 22px rgba(34, 197, 94, 0.24)",
+              boxShadow: `0 0 22px ${accentGlow}`,
             }}
           >
             {safeBadge}
           </span>
         </div>
 
-        {/* Comparison split surfaces ($20/mo vs FREE) */}
+        {/* Comparison split surfaces */}
         <div
           style={{
             display: "flex",
@@ -130,11 +140,11 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
             marginBottom: 24,
           }}
         >
-          {/* Left muted comparison */}
+          {/* Left surface */}
           <div
             style={{
               flex: 1,
-              backgroundColor: "rgba(30, 41, 59, 0.52)",
+              backgroundColor: "rgba(30, 41, 59, 0.56)",
               borderRadius: 24,
               padding: "26px 20px",
               textAlign: "center",
@@ -154,8 +164,8 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
             </div>
             <div
               style={{
-                color: "#cbd5e1",
-                fontSize: 48,
+                color: "#e2e8f0",
+                fontSize: safeLeftValue.length > 9 ? 36 : 48,
                 fontWeight: 900,
                 marginTop: 8,
                 textDecoration: isPriceLeft ? "line-through" : "none",
@@ -169,33 +179,34 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
 
           <div
             style={{
-              color: PALETTE.yellow,
-              fontSize: 32,
+              color: palette?.secondary ?? PALETTE.yellow,
+              fontSize: safeCenter === "VS" ? 30 : 34,
               fontWeight: 900,
               transform: `scale(${interpolate(vsPop, [0, 1], [0.5, 1])})`,
               opacity: vsPop,
+              minWidth: 32,
+              textAlign: "center",
             }}
           >
-            VS
+            {safeCenter}
           </div>
 
-          {/* Right hero positive/free surface */}
+          {/* Right hero surface */}
           <div
             style={{
               flex: 1.18,
-              background:
-                "linear-gradient(145deg, rgba(34, 197, 94, 0.28) 0%, rgba(16, 185, 129, 0.12) 100%)",
+              background: `linear-gradient(145deg, ${accentSoft} 0%, rgba(15, 23, 42, 0.42) 100%)`,
               borderRadius: 24,
               padding: "26px 20px",
               textAlign: "center",
-              boxShadow: "0 18px 46px rgba(34, 197, 94, 0.26), inset 0 1px 0 rgba(134, 239, 172, 0.35)",
+              boxShadow: `0 18px 46px ${accentGlow}, inset 0 1px 0 ${accentPrimary}55`,
               opacity: rightPop,
               transform: `scale(${interpolate(rightPop, [0, 1], [0.82, 1.0])})`,
             }}
           >
             <div
               style={{
-                color: "#86efac",
+                color: accentPrimary,
                 fontSize: 17,
                 fontWeight: 800,
                 letterSpacing: 1.6,
@@ -206,10 +217,10 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
             <div
               style={{
                 color: "#ffffff",
-                fontSize: 54,
+                fontSize: safeRightValue.length > 9 ? 38 : 52,
                 fontWeight: 900,
                 marginTop: 6,
-                textShadow: "0 0 22px rgba(34, 197, 94, 0.65)",
+                textShadow: `0 0 22px ${accentGlow}`,
               }}
             >
               {formatCountUp(safeRightValue, countProgress)}

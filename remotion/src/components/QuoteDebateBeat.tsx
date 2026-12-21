@@ -18,6 +18,7 @@ interface QuoteDebateBeatProps {
     attribution?: string;
     sideA?: string;
     sideB?: string;
+    activeSide?: "A" | "B";
   };
   palette: AccentPalette;
   startSec: number;
@@ -179,43 +180,69 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
           ) : null}
         </div>
 
-        {/* Two opposing tension chips */}
-        <div style={{ display: "flex", gap: 20 }}>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(34, 197, 94, 0.16)",
-              borderRadius: 20,
-              padding: "22px 24px",
-              textAlign: "center",
-              color: "#86efac",
-              fontSize: 22,
-              fontWeight: 900,
-              letterSpacing: 1.3,
-              opacity: pillA,
-              transform: `scale(${interpolate(pillA, [0, 1], [0.88, 1])})`,
-            }}
-          >
-            ▲ {data?.sideA ?? "OPPORTUNITY"}
-          </div>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: palette.secondarySoft,
-              borderRadius: 20,
-              padding: "22px 24px",
-              textAlign: "center",
-              color: palette.secondary,
-              fontSize: 22,
-              fontWeight: 900,
-              letterSpacing: 1.3,
-              opacity: pillB,
-              transform: `scale(${interpolate(pillB, [0, 1], [0.88, 1])})`,
-            }}
-          >
-            ▼ {data?.sideB ?? "RISK / HYPE"}
-          </div>
-        </div>
+        {/* Two opposing tension chips — subtly pulse the story-matched active side */}
+        {(() => {
+          const activeSide = data?.activeSide;
+          const pulse = 0.5 + 0.5 * Math.sin(time * 3.4);
+          const aActive = activeSide === "A";
+          const bActive = activeSide === "B";
+          const aOpacity = activeSide ? (aActive ? 1 : 0.62) : 1;
+          const bOpacity = activeSide ? (bActive ? 1 : 0.62) : 1;
+          return (
+            <div style={{ display: "flex", gap: 20 }}>
+              <div
+                style={{
+                  flex: 1,
+                  backgroundColor: aActive
+                    ? "rgba(34, 197, 94, 0.26)"
+                    : "rgba(34, 197, 94, 0.14)",
+                  border: aActive
+                    ? `1.5px solid rgba(134, 239, 172, ${(0.55 + pulse * 0.4).toFixed(2)})`
+                    : "1.5px solid transparent",
+                  boxShadow: aActive
+                    ? `0 0 ${Math.round(18 + pulse * 14)}px rgba(34, 197, 94, ${(0.28 + pulse * 0.22).toFixed(2)})`
+                    : "none",
+                  borderRadius: 20,
+                  padding: "22px 24px",
+                  textAlign: "center",
+                  color: "#86efac",
+                  fontSize: 22,
+                  fontWeight: 900,
+                  letterSpacing: 1.3,
+                  opacity: pillA * aOpacity,
+                  transform: `scale(${interpolate(pillA, [0, 1], [0.88, 1]) * (aActive ? 1 + pulse * 0.032 : 1)})`,
+                }}
+              >
+                ▲ {data?.sideA ?? "OPPORTUNITY"}
+              </div>
+              <div
+                style={{
+                  flex: 1,
+                  backgroundColor: bActive
+                    ? palette.soft
+                    : palette.secondarySoft,
+                  border: bActive
+                    ? `1.5px solid ${palette.primary}${Math.round((0.55 + pulse * 0.4) * 255).toString(16).padStart(2, "0")}`
+                    : "1.5px solid transparent",
+                  boxShadow: bActive
+                    ? `0 0 ${Math.round(18 + pulse * 14)}px ${palette.glow}`
+                    : "none",
+                  borderRadius: 20,
+                  padding: "22px 24px",
+                  textAlign: "center",
+                  color: bActive ? palette.primary : palette.secondary,
+                  fontSize: 22,
+                  fontWeight: 900,
+                  letterSpacing: 1.3,
+                  opacity: pillB * bOpacity,
+                  transform: `scale(${interpolate(pillB, [0, 1], [0.88, 1]) * (bActive ? 1 + pulse * 0.032 : 1)})`,
+                }}
+              >
+                ▼ {data?.sideB ?? "RISK / HYPE"}
+              </div>
+            </div>
+          );
+        })()}
       </GlassCard>
     </div>
   );

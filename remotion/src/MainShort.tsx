@@ -10,6 +10,7 @@ import {
 } from "remotion";
 import { BackdropStage } from "./components/BackdropStage";
 import { BrowserWindowBeat } from "./components/BrowserWindowBeat";
+import { ClosingQuestionBeat } from "./components/ClosingQuestionBeat";
 import { ComparisonStatCard } from "./components/ComparisonStatCard";
 import { KineticHeadlineBeat } from "./components/KineticHeadlineBeat";
 import { PhonePreviewCard } from "./components/PhonePreviewCard";
@@ -195,9 +196,23 @@ const renderBeatModule = (
       <ComparisonStatCard
         comparison={data.comparison}
         metrics={data.metrics}
+        palette={palette}
+        centerLabel={data.centerLabel}
         startSec={beat.startSec - 0.06}
         endSec={beat.endSec + 0.45}
       />
+    );
+  }
+  if (beat.module === "closing_split") {
+    return (
+      <div style={{ position: "absolute", top: 205, left: 44, right: 44 }}>
+        <ClosingQuestionBeat
+          data={data as any}
+          palette={palette}
+          startSec={beat.startSec}
+          wordTimings={wordTimings}
+        />
+      </div>
     );
   }
   if (beat.module === "pillar_chart") {
