@@ -110,7 +110,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
             borderRadius: 999,
           }}
         >
-          {sb.lead.sourceName.toUpperCase()} • {sb.category.replace("_", " ").toUpperCase()}
+          {(sb.lead?.sourceName ?? "AI NEWS").toUpperCase()} • {(sb.category ?? "daily").replace("_", " ").toUpperCase()}
         </span>
       </div>
 

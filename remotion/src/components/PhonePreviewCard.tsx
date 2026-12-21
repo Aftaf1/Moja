@@ -1,10 +1,22 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { NewsLead, PALETTE, RelatedStory } from "../types";
+import { ComparisonData, MetricItem, PALETTE, RelatedStory } from "../types";
+
+export interface PhonePreviewLead {
+  headline?: string;
+  summary?: string;
+  sourceName?: string;
+  sourceDomain?: string;
+  badges?: string[];
+  comparison?: Partial<ComparisonData>;
+  metrics?: MetricItem[];
+  comparisonBadge?: string;
+  primaryMetric?: string;
+}
 
 interface PhonePreviewCardProps {
-  lead: NewsLead;
-  relatedStories: RelatedStory[];
+  lead?: PhonePreviewLead;
+  relatedStories?: RelatedStory[];
   startSec: number;
   endSec: number;
 }
@@ -67,22 +79,27 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  const leftSide = relatedStories[0] || {
+  const safeRelated = Array.isArray(relatedStories) ? relatedStories : [];
+  const safeBadges = Array.isArray(lead?.badges) ? lead.badges : [];
+
+  const leftSide = safeRelated[0] || {
     headline: "Trending AI Benchmark Update",
     sourceName: "The Verge",
     sourceDomain: "theverge.com",
     metric: "LIVE",
   };
-  const rightSide = relatedStories[1] || {
+  const rightSide = safeRelated[1] || {
     headline: "Developer Community Buzz",
     sourceName: "Hacker News",
     sourceDomain: "news.ycombinator.com",
     metric: "VIRAL",
   };
 
-  const badgePrimary = lead.badges[0] || "$0 • FREE";
-  const badgeStep = lead.badges[1] || "STEP 1/4";
-  const badgeSource = lead.badges[2] || lead.sourceName.toUpperCase();
+  const badgePrimary = safeBadges[0] || lead?.comparison?.badge || lead?.comparisonBadge || "DAILY BRIEF";
+  const badgeStep = safeBadges[1] || "STEP 1/4";
+  const badgeSource = safeBadges[2] || (lead?.sourceName ? lead.sourceName.toUpperCase() : "AI NEWS");
+  const bottomBadge = lead?.comparison?.badge ?? lead?.comparisonBadge ?? badgePrimary;
+  const bottomMetric = lead?.metrics?.[0]?.value ?? lead?.primaryMetric ?? "LIVE";
 
   return (
     <div
@@ -301,7 +318,7 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
                 backgroundColor: PALETTE.emerald,
               }}
             />
-            {lead.sourceDomain}
+            {lead?.sourceDomain ?? "news"}
           </div>
 
           {/* Headline */}
@@ -314,7 +331,7 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               marginBottom: 14,
             }}
           >
-            {lead.headline}
+            {lead?.headline ?? ""}
           </div>
 
           {/* Snippet */}
@@ -331,7 +348,7 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               overflow: "hidden",
             }}
           >
-            {lead.summary}
+            {lead?.summary ?? ""}
           </div>
 
           {/* Bottom phone preview stat strip */}
@@ -354,7 +371,7 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
                 letterSpacing: 1,
               }}
             >
-              {lead.comparison.badge}
+              {bottomBadge}
             </span>
             <span
               style={{
@@ -363,7 +380,7 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
                 fontWeight: 900,
               }}
             >
-              {lead.metrics[0]?.value || "LIVE"}
+              {bottomMetric}
             </span>
           </div>
         </div>

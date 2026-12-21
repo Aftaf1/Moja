@@ -92,7 +92,7 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
             gap: 18,
           }}
         >
-          {data.lines.map((line, i) => {
+          {(data?.lines ?? []).map((line, i) => {
             const lineStart = i * 16;
             const visibleChars = Math.max(
               0,
@@ -148,7 +148,7 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
                 }}
               >
                 {shown}
-                {i === data.lines.length - 1 && cursorBlink && (
+                {i === (data?.lines?.length ?? 0) - 1 && cursorBlink && (
                   <span
                     style={{
                       display: "inline-block",

@@ -126,7 +126,7 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
                 letterSpacing: 1.5,
               }}
             >
-              {data.sourceName.toUpperCase()}
+              {(data?.sourceName ?? "AI NEWS").toUpperCase()}
             </span>
             <span
               style={{

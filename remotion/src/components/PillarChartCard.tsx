@@ -26,6 +26,7 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
   const time = frame / fps;
 
   if (time < startSec || time > endSec) return null;
+  const safeSteps = Array.isArray(steps) ? steps : [];
 
   const localFrame = frame - startSec * fps;
   const totalFrames = (endSec - startSec) * fps;
@@ -108,7 +109,7 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             borderBottom: "2px solid rgba(148, 163, 184, 0.28)",
           }}
         >
-          {steps.slice(0, 4).map((step, idx) => {
+          {safeSteps.slice(0, 4).map((step, idx) => {
             const grow = spring({
               frame: Math.max(0, localFrame - idx * 14),
               fps,
@@ -192,7 +193,7 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             marginTop: 18,
           }}
         >
-          {steps.slice(0, 4).map((step, idx) => {
+          {safeSteps.slice(0, 4).map((step, idx) => {
             const isActive = activeStep === idx + 1;
             const palette = PILLAR_COLORS[idx % PILLAR_COLORS.length];
             return (

@@ -277,9 +277,11 @@ def build_module_payload(module: str, lead: dict, related: list, tools: list, ca
             "summary": lead["summary"],
             "sourceName": source,
             "sourceDomain": domain,
-            "badges": lead["badges"],
+            "badges": lead.get("badges", []),
+            "comparison": lead.get("comparison", {"badge": badge_primary}),
+            "metrics": lead.get("metrics", []),
             "comparisonBadge": badge_primary,
-            "primaryMetric": lead["metrics"][0]["value"] if lead["metrics"] else "LIVE",
+            "primaryMetric": lead["metrics"][0]["value"] if lead.get("metrics") else "LIVE",
         },
         "relatedStories": related[:2],
     }

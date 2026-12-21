@@ -93,7 +93,7 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
             position: "relative",
           }}
         >
-          {data.nodes.slice(0, 4).map((node, idx) => {
+          {(data?.nodes ?? []).slice(0, 4).map((node, idx) => {
             const pop = spring({
               frame: Math.max(0, localFrame - idx * 10),
               fps,

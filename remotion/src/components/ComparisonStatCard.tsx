@@ -4,8 +4,8 @@ import { ComparisonData, MetricItem, PALETTE } from "../types";
 import { GlassCard } from "./GlassCard";
 
 interface ComparisonStatCardProps {
-  comparison: ComparisonData;
-  metrics: MetricItem[];
+  comparison?: Partial<ComparisonData>;
+  metrics?: MetricItem[];
   startSec: number;
   endSec: number;
 }
@@ -30,6 +30,17 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
 
   const localFrame = frame - startSec * fps;
   const totalFrames = (endSec - startSec) * fps;
+
+  const safeTitle = comparison?.title ?? "SIGNAL SNAPSHOT";
+  const safeBadge = comparison?.badge ?? "DAILY BRIEF";
+  const safeLeftLabel = comparison?.leftLabel ?? "BEFORE";
+  const safeLeftValue = comparison?.leftValue ?? "—";
+  const safeRightLabel = comparison?.rightLabel ?? "NOW";
+  const safeRightValue = comparison?.rightValue ?? "LIVE";
+  const safeFootnote = comparison?.footnote ?? "";
+  const safeMetrics = Array.isArray(metrics) ? metrics : [];
+  const isPriceLeft =
+    safeLeftValue.includes("$") || safeLeftValue.toLowerCase().includes("/mo");
 
   const enter = spring({
     frame: localFrame,
@@ -82,7 +93,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
               letterSpacing: 2.2,
             }}
           >
-            {comparison.title}
+            {safeTitle}
           </span>
           <span
             style={{
@@ -96,7 +107,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
               borderRadius: 999,
             }}
           >
-            {comparison.badge}
+            {safeBadge}
           </span>
         </div>
 
@@ -128,7 +139,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                 letterSpacing: 1.5,
               }}
             >
-              {comparison.leftLabel}
+              {safeLeftLabel}
             </div>
             <div
               style={{
@@ -136,16 +147,12 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                 fontSize: 48,
                 fontWeight: 900,
                 marginTop: 8,
-                textDecoration:
-                  comparison.leftValue.includes("$") ||
-                  comparison.leftValue.toLowerCase().includes("/mo")
-                    ? "line-through"
-                    : "none",
+                textDecoration: isPriceLeft ? "line-through" : "none",
                 textDecorationColor: "rgba(248, 113, 113, 0.85)",
                 textDecorationThickness: 4,
               }}
             >
-              {comparison.leftValue}
+              {safeLeftValue}
             </div>
           </div>
 
@@ -181,7 +188,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                 letterSpacing: 1.5,
               }}
             >
-              {comparison.rightLabel}
+              {safeRightLabel}
             </div>
             <div
               style={{
@@ -192,14 +199,14 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                 textShadow: "0 0 18px rgba(34, 197, 94, 0.65)",
               }}
             >
-              {comparison.rightValue}
+              {safeRightValue}
             </div>
           </div>
         </div>
 
         {/* Supporting metrics row (GitHub stars, HN points, etc.) */}
         <div style={{ display: "flex", gap: 14 }}>
-          {metrics.slice(0, 3).map((m, idx) => (
+          {safeMetrics.slice(0, 3).map((m, idx) => (
             <div
               key={idx}
               style={{
@@ -235,17 +242,19 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
           ))}
         </div>
 
-        <div
-          style={{
-            marginTop: 18,
-            color: PALETTE.textMuted,
-            fontSize: 19,
-            fontWeight: 600,
-            textAlign: "center",
-          }}
-        >
-          {comparison.footnote}
-        </div>
+        {safeFootnote ? (
+          <div
+            style={{
+              marginTop: 18,
+              color: PALETTE.textMuted,
+              fontSize: 19,
+              fontWeight: 600,
+              textAlign: "center",
+            }}
+          >
+            {safeFootnote}
+          </div>
+        ) : null}
       </GlassCard>
     </div>
   );
