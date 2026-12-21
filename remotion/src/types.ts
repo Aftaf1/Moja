@@ -1,5 +1,39 @@
 export type MetricTone = "blue" | "emerald" | "yellow";
 
+export type BackdropConcept =
+  | "spotlight_studio"
+  | "isometric_grid"
+  | "glossy_reflection"
+  | "blueprint_terminal"
+  | "gradient_mesh";
+
+export type CameraMove = "zoom_in" | "iso_pan" | "tilt_parallax" | "pull_back";
+
+export type PresenterPose =
+  | "pointing_up"
+  | "thinking_chin"
+  | "explaining"
+  | "thumbs_up";
+
+export type BeatModule =
+  | "browser_window"
+  | "terminal_diff"
+  | "comparison_cards"
+  | "pillar_chart"
+  | "phone_mockup"
+  | "workflow_diagram";
+
+export interface AccentPalette {
+  name: string;
+  primary: string;
+  soft: string;
+  border: string;
+  secondary: string;
+  secondarySoft: string;
+  positive: string;
+  glow: string;
+}
+
 export interface MetricItem {
   label: string;
   value: string;
@@ -28,6 +62,19 @@ export interface CaptionBeat {
   end: number;
   text: string;
   highlight: string;
+  beatIndex?: number;
+}
+
+export interface WordTiming {
+  word: string;
+  start: number;
+  end: number;
+  beatIndex?: number;
+}
+
+export interface SfxEvent {
+  type: "whoosh" | "pop" | "click";
+  timeSec: number;
 }
 
 export interface RelatedStory {
@@ -38,37 +85,44 @@ export interface RelatedStory {
   metric: string;
 }
 
-export interface NewsLead {
-  headline: string;
-  summary: string;
-  sourceName: string;
-  sourceDomain: string;
-  url: string;
-  publishedAt: string;
-  points: number;
-  comments: number;
-  stars: number;
-  metrics: MetricItem[];
-  comparison: ComparisonData;
-  badges: string[];
-  steps: StepItem[];
-  captions: CaptionBeat[];
+export interface StoryboardBeat {
+  id: string;
+  index: number;
+  module: BeatModule;
+  startSec: number;
+  endSec: number;
+  camera: CameraMove;
+  pose: PresenterPose;
+  narration: string;
+  highlight: string;
+  sfx: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data: Record<string, any>;
 }
 
-export interface VideoMeta {
-  title: string;
-  description: string;
-  tags: string[];
-  hashtags: string[];
-  durationSeconds: number;
-  stageLoopSeconds?: number;
-}
-
-export interface NewsData {
+export interface Storyboard {
   generatedAt: string;
-  lead: NewsLead;
-  relatedStories: RelatedStory[];
-  video: VideoMeta;
+  seed: number;
+  category: string;
+  tools: string[];
+  concept: BackdropConcept;
+  palette: AccentPalette;
+  voice: string;
+  voiceRate: string;
+  durationSeconds: number;
+  audioFile?: string;
+  ttsEnabled?: boolean;
+  lead: {
+    headline: string;
+    sourceName: string;
+    sourceDomain: string;
+    url: string;
+    summary: string;
+  };
+  beats: StoryboardBeat[];
+  wordTimings: WordTiming[];
+  captions: CaptionBeat[];
+  sfxEvents: SfxEvent[];
 }
 
 export const PALETTE = {

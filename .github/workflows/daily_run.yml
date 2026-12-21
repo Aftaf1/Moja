@@ -23,42 +23,45 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install FFmpeg & browser deps for Remotion
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Install Python deps (TTS + YouTube upload)
+        run: |
+          pip install --upgrade pip
+          pip install edge-tts google-api-python-client google-auth-httplib2 google-auth-oauthlib
+
       - name: Fetch daily AI & tech news from RSS feeds
         run: |
           python fetch_news.py --output news_data.json --metadata-output metadata.json
           cat metadata.json
 
-      - name: Install Blender, FFmpeg & browser deps for Remotion
+      - name: Generate unique story-driven scene plan (storyboard.json)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y blender ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
-          blender --version
+          python generate_scene_plan.py --input news_data.json --output storyboard.json
 
-      - name: Render 12s seamless 3D cityscape loop with Blender
+      - name: Synthesize neural voiceover + UI SFX
         run: |
-          blender --background --factory-startup --python generate_character.py -- \
-            --output stage_output.mp4 \
-            --width 1080 --height 1920 \
-            --render-width 720 --render-height 1280 \
-            --fps 30 --duration 12 --samples 4
-          ffprobe -v error -show_entries stream=codec_name,pix_fmt,width,height,r_frame_rate,duration -of default=noprint_wrappers=1 stage_output.mp4
+          python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3
 
-      - name: Prepare video & install Remotion
+      - name: Prepare audio & install Remotion
         run: |
           mkdir -p remotion/public
-          cp stage_output.mp4 remotion/public/stage_output.mp4
+          cp audio_mix.mp3 remotion/public/audio_mix.mp3
+          cp voiceover.mp3 remotion/public/voiceover.mp3
           cd remotion
           npm install
 
       - name: Render 9:16 Animated Short with Remotion
         run: |
           cd remotion
-          npx remotion render src/index.ts MainShort ../video.mp4 --props=../news_data.json
+          npx remotion render src/index.ts MainShort ../video.mp4 --props=../storyboard.json
 
-      - name: Install Python deps for upload
+      - name: Verify final video & synced audio with ffprobe
         run: |
-          pip install --upgrade pip
-          pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib
+          ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
       - name: Upload AI-labeled Short to YouTube
         env:

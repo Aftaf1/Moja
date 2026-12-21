@@ -136,7 +136,11 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                 fontSize: 48,
                 fontWeight: 900,
                 marginTop: 8,
-                textDecoration: "line-through",
+                textDecoration:
+                  comparison.leftValue.includes("$") ||
+                  comparison.leftValue.toLowerCase().includes("/mo")
+                    ? "line-through"
+                    : "none",
                 textDecorationColor: "rgba(248, 113, 113, 0.85)",
                 textDecorationThickness: 4,
               }}

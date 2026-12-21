@@ -4,6 +4,9 @@ video.mp4
 output_final.mp4
 metadata.json
 news_data.json
+storyboard.json
+voiceover.mp3
+audio_mix.mp3
 remotion/public/
 remotion/node_modules/
 __pycache__/

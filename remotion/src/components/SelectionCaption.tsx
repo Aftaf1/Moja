@@ -1,12 +1,16 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CaptionBeat, PALETTE } from "../types";
+import { AccentPalette, CaptionBeat, PALETTE } from "../types";
 
 interface SelectionCaptionProps {
   captions: CaptionBeat[];
+  palette?: AccentPalette;
 }
 
-const CornerHandle: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
+const CornerHandle: React.FC<{ style: React.CSSProperties; borderColor: string }> = ({
+  style,
+  borderColor,
+}) => (
   <span
     style={{
       position: "absolute",
@@ -14,8 +18,8 @@ const CornerHandle: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
       height: 11,
       borderRadius: 2,
       backgroundColor: "#f8fafc",
-      border: `2.5px solid ${PALETTE.blue}`,
-      boxShadow: "0 0 8px rgba(59,130,246,0.9)",
+      border: `2.5px solid ${borderColor}`,
+      boxShadow: `0 0 8px ${borderColor}`,
       ...style,
     }}
   />
@@ -23,7 +27,10 @@ const CornerHandle: React.FC<{ style: React.CSSProperties }> = ({ style }) => (
 
 const cleanWord = (w: string) => w.toLowerCase().replace(/[^a-z0-9$%./]/g, "");
 
-export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) => {
+export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
+  captions,
+  palette,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const time = frame / fps;
@@ -31,27 +38,30 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) 
   const beat = captions.find((c) => time >= c.start && time <= c.end);
   if (!beat) return null;
 
+  const primary = palette?.primary || PALETTE.blue;
+  const soft = palette?.soft || PALETTE.blueSoft;
+  const glow = palette?.glow || "rgba(59,130,246,0.55)";
+
   const localFrame = frame - beat.start * fps;
   const endFrame = (beat.end - beat.start) * fps;
 
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 16, stiffness: 130 },
+    config: { damping: 16, stiffness: 135 },
   });
 
   const fadeOut = interpolate(
     localFrame,
-    [Math.max(0, endFrame - 10), endFrame],
+    [Math.max(0, endFrame - 8), endFrame],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // Subtle selection-box snap slightly after text settles
   const boxSnap = spring({
-    frame: Math.max(0, localFrame - 5),
+    frame: Math.max(0, localFrame - 3),
     fps,
-    config: { damping: 13, stiffness: 210 },
+    config: { damping: 13, stiffness: 220 },
   });
 
   const targetNorm = cleanWord(beat.highlight);
@@ -61,14 +71,14 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) 
     <div
       style={{
         position: "absolute",
-        top: 96,
-        left: 56,
-        right: 56,
+        top: 94,
+        left: 52,
+        right: 52,
         display: "flex",
         justifyContent: "center",
         pointerEvents: "none",
         opacity: enter * fadeOut,
-        transform: `translateY(${interpolate(enter, [0, 1], [-22, 0])}px)`,
+        transform: `translateY(${interpolate(enter, [0, 1], [-18, 0])}px)`,
       }}
     >
       <div
@@ -82,7 +92,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) 
           maxWidth: 960,
           textAlign: "center",
           fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-          fontSize: 60,
+          fontSize: 58,
           fontWeight: 900,
           lineHeight: 1.18,
           letterSpacing: -0.8,
@@ -102,7 +112,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) 
             );
           }
 
-          const boxScale = interpolate(boxSnap, [0, 1], [0.84, 1.0]);
+          const boxScale = interpolate(boxSnap, [0, 1], [0.85, 1.0]);
           const boxOpacity = interpolate(boxSnap, [0, 0.25, 1], [0, 1, 1]);
 
           return (
@@ -116,23 +126,21 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({ captions }) 
                 transform: `scale(${boxScale})`,
               }}
             >
-              {/* Crisp blue selection-box highlight with 4 corner handles */}
               <span
                 style={{
                   position: "absolute",
                   inset: 0,
                   borderRadius: 10,
-                  backgroundColor: PALETTE.blueSoft,
-                  border: `3px solid ${PALETTE.blue}`,
-                  boxShadow:
-                    "0 0 26px rgba(59, 130, 246, 0.55), inset 0 0 14px rgba(59, 130, 246, 0.22)",
+                  backgroundColor: soft,
+                  border: `3px solid ${primary}`,
+                  boxShadow: `0 0 26px ${glow}, inset 0 0 14px ${soft}`,
                   opacity: boxOpacity,
                 }}
               >
-                <CornerHandle style={{ top: -7, left: -7 }} />
-                <CornerHandle style={{ top: -7, right: -7 }} />
-                <CornerHandle style={{ bottom: -7, left: -7 }} />
-                <CornerHandle style={{ bottom: -7, right: -7 }} />
+                <CornerHandle borderColor={primary} style={{ top: -7, left: -7 }} />
+                <CornerHandle borderColor={primary} style={{ top: -7, right: -7 }} />
+                <CornerHandle borderColor={primary} style={{ bottom: -7, left: -7 }} />
+                <CornerHandle borderColor={primary} style={{ bottom: -7, right: -7 }} />
               </span>
               <span style={{ position: "relative", zIndex: 1 }}>{word}</span>
             </span>
