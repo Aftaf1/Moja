@@ -932,42 +932,104 @@ def animate_scene_seamless(stage, rig, cam_obj, total_frames: int):
 
 def setup_compositor(scene):
     scene.view_layers[0].use_pass_mist = True
-    scene.use_nodes = True
-    tree = scene.node_tree
-    nodes = tree.nodes
-    links = tree.links
-    nodes.clear()
+    if hasattr(scene.render, "compositor_device"):
+        scene.render.compositor_device = "CPU"
 
-    rl = nodes.new("CompositorNodeRLayers")
+    if hasattr(scene, "node_tree"):
+        # Blender 4.x legacy compositor API
+        scene.use_nodes = True
+        tree = scene.node_tree
+        nodes = tree.nodes
+        links = tree.links
+        nodes.clear()
 
-    # Atmospheric blue-slate Mist-pass depth fog (fast, noise-free)
-    fog_color = nodes.new("CompositorNodeRGB")
-    fog_color.outputs[0].default_value = hex_to_rgba(HEX_FOG)
+        rl = nodes.new("CompositorNodeRLayers")
 
-    mist_scale = nodes.new("CompositorNodeMath")
-    mist_scale.operation = "MULTIPLY"
-    mist_scale.inputs[1].default_value = 0.82
-    mist_scale.use_clamp = True
+        # Atmospheric blue-slate Mist-pass depth fog (fast, noise-free)
+        fog_color = nodes.new("CompositorNodeRGB")
+        fog_color.outputs[0].default_value = hex_to_rgba(HEX_FOG)
 
-    mix_fog = nodes.new("CompositorNodeMixRGB")
-    mix_fog.blend_type = "MIX"
+        mist_scale = nodes.new("CompositorNodeMath")
+        mist_scale.operation = "MULTIPLY"
+        mist_scale.inputs[1].default_value = 0.82
+        mist_scale.use_clamp = True
 
-    # Subtle bloom around emissive city accents & presenter visor/core
-    glare = nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "MEDIUM"
-    glare.threshold = 1.75
-    glare.size = 7
-    glare.mix = -0.22
+        mix_fog = nodes.new("CompositorNodeMixRGB")
+        mix_fog.blend_type = "MIX"
 
-    comp = nodes.new("CompositorNodeComposite")
+        # Subtle bloom around emissive city accents & presenter visor/core
+        glare = nodes.new("CompositorNodeGlare")
+        glare.glare_type = "FOG_GLOW"
+        glare.quality = "MEDIUM"
+        glare.threshold = 1.75
+        glare.size = 7
+        glare.mix = -0.22
 
-    links.new(rl.outputs["Mist"], mist_scale.inputs[0])
-    links.new(mist_scale.outputs["Value"], mix_fog.inputs["Fac"])
-    links.new(rl.outputs["Image"], mix_fog.inputs[1])
-    links.new(fog_color.outputs["RGBA"], mix_fog.inputs[2])
-    links.new(mix_fog.outputs["Image"], glare.inputs["Image"])
-    links.new(glare.outputs["Image"], comp.inputs["Image"])
+        comp = nodes.new("CompositorNodeComposite")
+
+        links.new(rl.outputs["Mist"], mist_scale.inputs[0])
+        links.new(mist_scale.outputs["Value"], mix_fog.inputs["Fac"])
+        links.new(rl.outputs["Image"], mix_fog.inputs[1])
+        links.new(fog_color.outputs["RGBA"], mix_fog.inputs[2])
+        links.new(mix_fog.outputs["Image"], glare.inputs["Image"])
+        links.new(glare.outputs["Image"], comp.inputs["Image"])
+    else:
+        # Blender 5.0+ node-group compositor API
+        tree = bpy.data.node_groups.new("StageComp", "CompositorNodeTree")
+        scene.compositing_node_group = tree
+        nodes = tree.nodes
+        links = tree.links
+
+        rl = nodes.new("CompositorNodeRLayers")
+
+        # Atmospheric blue-slate Mist-pass depth fog (fast, noise-free)
+        mist_scale = nodes.new("ShaderNodeMath")
+        mist_scale.operation = "MULTIPLY"
+        mist_scale.inputs[1].default_value = 0.82
+        mist_scale.use_clamp = True
+
+        mix_fog = nodes.new("ShaderNodeMix")
+        mix_fog.data_type = "RGBA"
+        mix_fog.blend_type = "MIX"
+        if hasattr(mix_fog, "clamp_factor"):
+            mix_fog.clamp_factor = True
+
+        def find_rgba_socket(sockets, name):
+            for sock in sockets:
+                if sock.name == name and sock.type == "RGBA":
+                    return sock
+            return sockets[name]
+
+        mix_a = find_rgba_socket(mix_fog.inputs, "A")
+        mix_b = find_rgba_socket(mix_fog.inputs, "B")
+        mix_out = find_rgba_socket(mix_fog.outputs, "Result")
+        mix_b.default_value = hex_to_rgba(HEX_FOG)
+
+        # Subtle bloom around emissive city accents & presenter visor/core
+        glare = nodes.new("CompositorNodeGlare")
+        if "Type" in glare.inputs:
+            glare.inputs["Type"].default_value = "Fog Glow"
+        if "Quality" in glare.inputs:
+            glare.inputs["Quality"].default_value = "Medium"
+        if "Threshold" in glare.inputs:
+            glare.inputs["Threshold"].default_value = 1.75
+        if "Size" in glare.inputs:
+            glare.inputs["Size"].default_value = 0.65
+        if "Mix" in glare.inputs:
+            glare.inputs["Mix"].default_value = -0.22
+        elif "Strength" in glare.inputs:
+            glare.inputs["Strength"].default_value = 0.35
+
+        out = nodes.new("NodeGroupOutput")
+        tree.interface.new_socket(
+            name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"
+        )
+
+        links.new(rl.outputs["Mist"], mist_scale.inputs[0])
+        links.new(mist_scale.outputs["Value"], mix_fog.inputs["Factor"])
+        links.new(rl.outputs["Image"], mix_a)
+        links.new(mix_out, glare.inputs["Image"])
+        links.new(glare.outputs["Image"], out.inputs["Image"])
 
 
 def configure_render(scene, args, total_frames: int):
