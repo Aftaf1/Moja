@@ -1,5 +1,4 @@
 import React from "react";
-import { PALETTE } from "../types";
 
 interface GlassCardProps {
   children: React.ReactNode;
@@ -9,81 +8,95 @@ interface GlassCardProps {
   reflectionHeight?: number;
 }
 
+/**
+ * Borderless elevated frosted glass surface — removes repeating thin neon
+ * box frames so each beat blends naturally into the full-bleed backdrop.
+ */
 export const GlassCard: React.FC<GlassCardProps> = ({
   children,
   style,
-  accentColor = PALETTE.blueBorder,
+  accentColor = "rgba(96, 165, 250, 0.35)",
   showReflection = true,
-  reflectionHeight = 84,
+  reflectionHeight = 76,
 }) => {
   return (
     <div style={{ position: "relative", width: "100%" }}>
-      {/* Main dark glassmorphism card */}
+      {/* Soft diffused accent backlight behind the floating surface */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: "10% 6% -6% 6%",
+          borderRadius: 48,
+          background: accentColor,
+          opacity: 0.18,
+          filter: "blur(52px)",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      />
+
+      {/* Borderless elevated frosted dark surface */}
       <div
         style={{
           position: "relative",
           zIndex: 2,
           background:
-            "linear-gradient(155deg, rgba(16, 24, 42, 0.84) 0%, rgba(9, 14, 26, 0.82) 100%)",
-          backdropFilter: "blur(22px)",
-          WebkitBackdropFilter: "blur(22px)",
-          border: `2px solid ${accentColor}`,
-          borderRadius: 30,
-          padding: "30px 34px",
+            "linear-gradient(162deg, rgba(20, 29, 48, 0.78) 0%, rgba(9, 14, 26, 0.68) 100%)",
+          backdropFilter: "blur(26px)",
+          WebkitBackdropFilter: "blur(26px)",
+          border: "1px solid rgba(255, 255, 255, 0.08)",
+          borderRadius: 34,
+          padding: "34px 38px",
           boxShadow:
-            "0 24px 60px rgba(2, 6, 20, 0.65), inset 0 1px 0 rgba(255,255,255,0.14)",
+            "0 36px 84px rgba(2, 6, 18, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14)",
           overflow: "hidden",
           ...style,
         }}
       >
-        {/* Subtle top glossy sheen */}
+        {/* Subtle top glossy specular line (no full box outline) */}
         <div
           style={{
             position: "absolute",
             top: 0,
-            left: 0,
-            right: 0,
-            height: 2,
+            left: "12%",
+            right: "12%",
+            height: 1.5,
             background:
-              "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(148,163,184,0.55) 50%, rgba(255,255,255,0) 100%)",
+              "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0) 100%)",
             pointerEvents: "none",
           }}
         />
         {children}
       </div>
 
-      {/* Glossy vertical floor-reflection feel underneath the card */}
+      {/* Glossy vertical floor reflection sheen directly beneath */}
       {showReflection && (
         <div
           aria-hidden="true"
           style={{
             position: "relative",
             height: reflectionHeight,
-            marginTop: 6,
+            marginTop: 8,
             overflow: "hidden",
             pointerEvents: "none",
-            opacity: 0.24,
-            filter: "blur(1.5px)",
+            opacity: 0.28,
+            filter: "blur(6px)",
             maskImage:
-              "linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%)",
+              "linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%)",
             WebkitMaskImage:
-              "linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%)",
+              "linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%)",
           }}
         >
           <div
             style={{
               position: "absolute",
               top: 0,
-              left: 0,
-              right: 0,
-              borderRadius: "30px 30px 0 0",
-              borderTop: `2px solid ${accentColor}`,
-              borderLeft: `2px solid ${accentColor}`,
-              borderRight: `2px solid ${accentColor}`,
-              background:
-                "linear-gradient(180deg, rgba(59, 130, 246, 0.30) 0%, rgba(15, 23, 42, 0.14) 55%, rgba(7, 12, 23, 0) 100%)",
+              left: "6%",
+              right: "6%",
               height: reflectionHeight,
-              boxShadow: "inset 0 6px 26px rgba(59, 130, 246, 0.25)",
+              borderRadius: "28px 28px 0 0",
+              background: `linear-gradient(180deg, ${accentColor} 0%, rgba(15, 23, 42, 0.08) 70%, transparent 100%)`,
             }}
           />
         </div>

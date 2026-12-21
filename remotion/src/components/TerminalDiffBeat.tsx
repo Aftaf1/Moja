@@ -1,6 +1,7 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette } from "../types";
+import { SPRING_SNAPPY } from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface DiffLine {
@@ -10,8 +11,8 @@ interface DiffLine {
 
 interface TerminalDiffBeatProps {
   data: {
-    windowTitle: string;
-    lines: DiffLine[];
+    windowTitle?: string;
+    lines?: DiffLine[];
   };
   palette: AccentPalette;
   startSec: number;
@@ -29,29 +30,30 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 14, stiffness: 120 },
+    config: SPRING_SNAPPY,
   });
 
-  const cursorBlink = Math.floor(frame / 12) % 2 === 0;
+  const cursorBlink = Math.floor(frame / 10) % 2 === 0;
+  const safeLines = Array.isArray(data?.lines) ? data.lines : [];
 
   return (
     <div
       style={{
         width: "100%",
-        opacity: enter,
-        transform: `translateY(${interpolate(enter, [0, 1], [34, 0])}px)`,
+        opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
+        transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px)`,
       }}
     >
-      <GlassCard accentColor={palette.border} style={{ padding: 0 }}>
-        {/* Terminal header */}
+      <GlassCard accentColor={palette.glow} style={{ padding: 0 }}>
+        {/* Sleek borderless terminal header */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             padding: "16px 24px",
-            backgroundColor: "rgba(9, 14, 26, 0.96)",
-            borderBottom: "1.5px solid rgba(148,163,184,0.22)",
+            backgroundColor: "rgba(9, 14, 26, 0.85)",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
           }}
         >
           <div style={{ display: "flex", gap: 9 }}>
@@ -67,13 +69,14 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
             }}
           >
-            {data.windowTitle}
+            {data?.windowTitle ?? "terminal — diff"}
           </span>
           <span
             style={{
               color: palette.primary,
-              fontSize: 16,
-              fontWeight: 800,
+              fontSize: 15,
+              fontWeight: 900,
+              letterSpacing: 1.4,
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
             }}
           >
@@ -85,21 +88,26 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
         <div
           style={{
             padding: "28px 26px 34px 26px",
-            backgroundColor: "rgba(5, 9, 18, 0.95)",
+            backgroundColor: "rgba(5, 9, 18, 0.86)",
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
             display: "flex",
             flexDirection: "column",
-            gap: 18,
+            gap: 16,
           }}
         >
-          {(data?.lines ?? []).map((line, i) => {
-            const lineStart = i * 16;
+          {safeLines.map((line, i) => {
+            const lineStart = i * 10;
+            const rowEnter = spring({
+              frame: Math.max(0, localFrame - lineStart),
+              fps,
+              config: SPRING_SNAPPY,
+            });
             const visibleChars = Math.max(
               0,
               Math.floor(
                 interpolate(
                   localFrame,
-                  [lineStart, lineStart + 22],
+                  [lineStart, lineStart + 18],
                   [0, line.text.length],
                   { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
                 )
@@ -145,16 +153,19 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
                   fontWeight: isAdd || isCmd ? 700 : 600,
                   lineHeight: 1.35,
                   wordBreak: "break-word",
+                  transform: `translateX(${interpolate(rowEnter, [0, 1], [-12, 0])}px)`,
+                  opacity: interpolate(rowEnter, [0, 0.35, 1], [0, 1, 1]),
                 }}
               >
                 {shown}
-                {i === (data?.lines?.length ?? 0) - 1 && cursorBlink && (
+                {i === safeLines.length - 1 && cursorBlink && (
                   <span
                     style={{
                       display: "inline-block",
                       width: 12,
                       height: 24,
                       backgroundColor: palette.primary,
+                      boxShadow: `0 0 10px ${palette.primary}`,
                       marginLeft: 6,
                       verticalAlign: "middle",
                     }}

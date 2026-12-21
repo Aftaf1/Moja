@@ -277,7 +277,7 @@ def main():
         plan = json.load(f)
 
     voice = args.voice or plan.get("voice") or "en-US-AndrewMultilingualNeural"
-    rate = args.rate or plan.get("voiceRate") or "-8%"
+    rate = args.rate or plan.get("voiceRate") or "-4%"
 
     tmpdir = tempfile.mkdtemp(prefix="moja_audio_")
     try:
@@ -290,8 +290,8 @@ def main():
         make_pop_wav(sfx_paths["pop"])
         make_click_wav(sfx_paths["click"])
 
-        cursor = 0.40  # gentle lead-in silence
-        pause_between = 0.45
+        cursor = 0.20  # tight hook start
+        pause_between = 0.28
         beat_clips = []
         all_words = []
         all_captions = []

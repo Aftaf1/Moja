@@ -1,6 +1,12 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { ComparisonData, MetricItem, PALETTE, RelatedStory } from "../types";
+import {
+  formatCountUp,
+  pulsingAlpha,
+  SPRING_BOUNCY,
+  SPRING_SNAPPY,
+} from "../utils/animation";
 
 export interface PhonePreviewLead {
   headline?: string;
@@ -24,23 +30,28 @@ interface PhonePreviewCardProps {
 const Pill: React.FC<{
   text: string;
   bg: string;
-  border: string;
   color: string;
-}> = ({ text, bg, border, color }) => (
+  pop: number;
+}> = ({ text, bg, color, pop }) => (
   <span
     style={{
       display: "inline-flex",
       alignItems: "center",
       backgroundColor: bg,
-      border: `1.5px solid ${border}`,
       color,
-      fontSize: 19,
+      fontSize: 18,
       fontWeight: 900,
       letterSpacing: 0.8,
-      padding: "7px 16px",
+      padding: "7px 18px",
       borderRadius: 999,
-      boxShadow: "0 8px 24px rgba(2, 6, 20, 0.45)",
+      boxShadow: "0 10px 26px rgba(2, 6, 20, 0.42)",
       whiteSpace: "nowrap",
+      opacity: pop,
+      transform: `translateY(${interpolate(pop, [0, 1], [-16, 0])}px) scale(${interpolate(
+        pop,
+        [0, 1],
+        [0.86, 1]
+      )})`,
     }}
   >
     {text}
@@ -59,25 +70,26 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
 
   if (time < startSec || time > endSec) return null;
 
-  const localFrame = frame - startSec * fps;
-  const totalFrames = (endSec - startSec) * fps;
+  const localFrame = Math.max(0, frame - startSec * fps);
 
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 14, stiffness: 110 },
+    config: SPRING_SNAPPY,
   });
   const sideEnter = spring({
-    frame: Math.max(0, localFrame - 10),
+    frame: Math.max(0, localFrame - 7),
     fps,
-    config: { damping: 15, stiffness: 100 },
+    config: SPRING_BOUNCY,
   });
-  const fadeOut = interpolate(
-    localFrame,
-    [Math.max(0, totalFrames - 14), totalFrames],
-    [1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
+  const pill0 = spring({ frame: Math.max(0, localFrame - 2), fps, config: SPRING_BOUNCY });
+  const pill1 = spring({ frame: Math.max(0, localFrame - 6), fps, config: SPRING_BOUNCY });
+  const pill2 = spring({ frame: Math.max(0, localFrame - 10), fps, config: SPRING_BOUNCY });
+  const metricCount = interpolate(localFrame, [8, 36], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const liveDot = pulsingAlpha(frame, fps, 3.0);
 
   const safeRelated = Array.isArray(relatedStories) ? relatedStories : [];
   const safeBadges = Array.isArray(lead?.badges) ? lead.badges : [];
@@ -105,51 +117,50 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 315,
-        left: 36,
-        right: 36,
+        top: 210,
+        left: 34,
+        right: 34,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        opacity: enter * fadeOut,
+        opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      {/* Colored pill badges row */}
+      {/* Borderless staggered pill badges row */}
       <div
         style={{
           display: "flex",
           gap: 12,
-          marginBottom: 22,
-          transform: `translateY(${interpolate(enter, [0, 1], [-18, 0])}px)`,
+          marginBottom: 20,
         }}
       >
         <Pill
           text={badgePrimary}
-          bg={PALETTE.emeraldSoft}
-          border={PALETTE.emerald}
+          bg="rgba(34, 197, 94, 0.22)"
           color="#86efac"
+          pop={pill0}
         />
         <Pill
           text={badgeStep}
-          bg={PALETTE.yellowSoft}
-          border={PALETTE.yellow}
+          bg="rgba(250, 204, 21, 0.20)"
           color={PALETTE.yellow}
+          pop={pill1}
         />
         <Pill
           text={badgeSource}
-          bg={PALETTE.blueSoft}
-          border={PALETTE.blueBorder}
+          bg="rgba(59, 130, 246, 0.24)"
           color="#bfdbfe"
+          pop={pill2}
         />
       </div>
 
-      {/* Tilted side cards + center phone mockup */}
+      {/* Tilted side cards + borderless frosted phone mockup */}
       <div
         style={{
           position: "relative",
           width: "100%",
-          height: 455,
+          height: 465,
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
@@ -160,15 +171,19 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
           style={{
             position: "absolute",
             left: 2,
-            top: 64,
-            width: 256,
-            background: "rgba(15, 23, 42, 0.84)",
-            backdropFilter: "blur(16px)",
-            border: `1.5px solid rgba(96, 165, 250, 0.45)`,
-            borderRadius: 22,
-            padding: "18px 16px",
-            boxShadow: "0 20px 44px rgba(0,0,0,0.5)",
-            transform: `translateX(${interpolate(sideEnter, [0, 1], [-60, 0])}px) rotate(-7deg)`,
+            top: 72,
+            width: 260,
+            background: "rgba(15, 23, 42, 0.78)",
+            backdropFilter: "blur(18px)",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            borderRadius: 24,
+            padding: "20px 18px",
+            boxShadow: "0 24px 52px rgba(0,0,0,0.52)",
+            transform: `translateX(${interpolate(sideEnter, [0, 1], [65, 0])}px) rotate(${interpolate(
+              sideEnter,
+              [0, 1],
+              [-2, -7]
+            )}deg) scale(${interpolate(sideEnter, [0, 1], [0.85, 1])})`,
             opacity: sideEnter * 0.94,
           }}
         >
@@ -177,10 +192,10 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               color: "#93c5fd",
               fontSize: 14,
               fontWeight: 800,
-              letterSpacing: 1.1,
+              letterSpacing: 1.2,
             }}
           >
-            {leftSide.sourceName.toUpperCase()}
+            {(leftSide?.sourceName ?? "NEWS").toUpperCase()}
           </div>
           <div
             style={{
@@ -191,21 +206,21 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               marginTop: 8,
             }}
           >
-            {leftSide.headline}
+            {leftSide?.headline ?? ""}
           </div>
           <div
             style={{
               marginTop: 12,
               display: "inline-block",
-              backgroundColor: PALETTE.blueSoft,
+              backgroundColor: "rgba(59, 130, 246, 0.22)",
               color: "#bfdbfe",
               fontSize: 13,
               fontWeight: 800,
-              padding: "4px 10px",
+              padding: "5px 11px",
               borderRadius: 8,
             }}
           >
-            {leftSide.metric}
+            {leftSide?.metric ?? "LIVE"}
           </div>
         </div>
 
@@ -214,15 +229,19 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
           style={{
             position: "absolute",
             right: 2,
-            top: 76,
-            width: 256,
-            background: "rgba(15, 23, 42, 0.84)",
-            backdropFilter: "blur(16px)",
-            border: `1.5px solid rgba(250, 204, 21, 0.45)`,
-            borderRadius: 22,
-            padding: "18px 16px",
-            boxShadow: "0 20px 44px rgba(0,0,0,0.5)",
-            transform: `translateX(${interpolate(sideEnter, [0, 1], [60, 0])}px) rotate(7deg)`,
+            top: 84,
+            width: 260,
+            background: "rgba(15, 23, 42, 0.78)",
+            backdropFilter: "blur(18px)",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            borderRadius: 24,
+            padding: "20px 18px",
+            boxShadow: "0 24px 52px rgba(0,0,0,0.52)",
+            transform: `translateX(${interpolate(sideEnter, [0, 1], [-65, 0])}px) rotate(${interpolate(
+              sideEnter,
+              [0, 1],
+              [2, 7]
+            )}deg) scale(${interpolate(sideEnter, [0, 1], [0.85, 1])})`,
             opacity: sideEnter * 0.94,
           }}
         >
@@ -231,10 +250,10 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               color: PALETTE.yellow,
               fontSize: 14,
               fontWeight: 800,
-              letterSpacing: 1.1,
+              letterSpacing: 1.2,
             }}
           >
-            {rightSide.sourceName.toUpperCase()}
+            {(rightSide?.sourceName ?? "NEWS").toUpperCase()}
           </div>
           <div
             style={{
@@ -245,68 +264,68 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
               marginTop: 8,
             }}
           >
-            {rightSide.headline}
+            {rightSide?.headline ?? ""}
           </div>
           <div
             style={{
               marginTop: 12,
               display: "inline-block",
-              backgroundColor: PALETTE.yellowSoft,
+              backgroundColor: "rgba(250, 204, 21, 0.18)",
               color: PALETTE.yellow,
               fontSize: 13,
               fontWeight: 800,
-              padding: "4px 10px",
+              padding: "5px 11px",
               borderRadius: 8,
             }}
           >
-            {rightSide.metric}
+            {rightSide?.metric ?? "VIRAL"}
           </div>
         </div>
 
-        {/* Center Phone Mockup / Article Preview */}
+        {/* Center Phone Mockup — sleek glass edge, soft diffused glow */}
         <div
           style={{
             position: "relative",
             zIndex: 3,
-            width: 446,
+            width: 452,
             background:
-              "linear-gradient(170deg, rgba(16, 24, 42, 0.96) 0%, rgba(8, 12, 24, 0.96) 100%)",
-            border: "4px solid rgba(96, 165, 250, 0.72)",
+              "linear-gradient(170deg, rgba(19, 28, 48, 0.92) 0%, rgba(8, 12, 24, 0.92) 100%)",
+            backdropFilter: "blur(24px)",
+            border: "1px solid rgba(255, 255, 255, 0.16)",
             borderRadius: 42,
-            padding: "18px 24px 26px 24px",
+            padding: "18px 26px 26px 26px",
             boxShadow:
-              "0 28px 70px rgba(2, 6, 20, 0.8), 0 0 38px rgba(59, 130, 246, 0.25)",
-            transform: `translateY(${interpolate(enter, [0, 1], [44, 0])}px) scale(${interpolate(
+              "0 34px 80px rgba(2, 6, 20, 0.82), 0 0 56px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22)",
+            transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px) scale(${interpolate(
               enter,
               [0, 1],
               [0.92, 1]
             )})`,
           }}
         >
-          {/* Phone notch / speaker pill */}
+          {/* Speaker pill */}
           <div
             style={{
-              width: 96,
-              height: 10,
+              width: 92,
+              height: 8,
               borderRadius: 999,
-              backgroundColor: "rgba(148, 163, 184, 0.35)",
+              backgroundColor: "rgba(255, 255, 255, 0.18)",
               margin: "0 auto 18px auto",
             }}
           />
 
-          {/* Browser URL bar */}
+          {/* URL bar with pulsing live dot */}
           <div
             style={{
-              backgroundColor: "rgba(30, 41, 59, 0.75)",
-              border: "1px solid rgba(148, 163, 184, 0.25)",
+              backgroundColor: "rgba(30, 41, 59, 0.65)",
               borderRadius: 999,
-              padding: "8px 14px",
+              padding: "8px 16px",
               color: "#93c5fd",
               fontSize: 17,
               fontWeight: 700,
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: 9,
               marginBottom: 18,
             }}
           >
@@ -316,6 +335,8 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
                 height: 9,
                 borderRadius: 999,
                 backgroundColor: PALETTE.emerald,
+                boxShadow: `0 0 10px ${PALETTE.emerald}`,
+                opacity: liveDot,
               }}
             />
             {lead?.sourceDomain ?? "news"}
@@ -351,16 +372,15 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
             {lead?.summary ?? ""}
           </div>
 
-          {/* Bottom phone preview stat strip */}
+          {/* Bottom stat strip with numeric count-up */}
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              backgroundColor: "rgba(34, 197, 94, 0.14)",
-              border: `1.5px solid ${PALETTE.emerald}`,
+              backgroundColor: "rgba(34, 197, 94, 0.16)",
               borderRadius: 16,
-              padding: "12px 16px",
+              padding: "13px 18px",
             }}
           >
             <span
@@ -376,11 +396,11 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
             <span
               style={{
                 color: "#ffffff",
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: 900,
               }}
             >
-              {bottomMetric}
+              {formatCountUp(bottomMetric, metricCount)}
             </span>
           </div>
         </div>

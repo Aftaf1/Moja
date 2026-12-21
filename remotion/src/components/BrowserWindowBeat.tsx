@@ -1,16 +1,17 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, PALETTE } from "../types";
+import { pulsingAlpha, SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface BrowserWindowBeatProps {
   data: {
-    url: string;
-    title: string;
-    snippet: string;
-    sourceName: string;
-    ctaLabel: string;
-    statusPill: string;
+    url?: string;
+    title?: string;
+    snippet?: string;
+    sourceName?: string;
+    ctaLabel?: string;
+    statusPill?: string;
   };
   palette: AccentPalette;
   startSec: number;
@@ -31,41 +32,59 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 14, stiffness: 120 },
+    config: SPRING_SNAPPY,
   });
-
-  // Animated cursor glides to the CTA button around 45% of beat and clicks
-  const clickFrame = Math.round(Math.min(1.85 * fps, durFrames * 0.55));
-  const cursorMove = spring({
-    frame: Math.max(0, localFrame - 12),
+  const titlePop = spring({
+    frame: Math.max(0, localFrame - 3),
     fps,
-    config: { damping: 16, stiffness: 90 },
+    config: SPRING_SNAPPY,
+  });
+  const snippetPop = spring({
+    frame: Math.max(0, localFrame - 7),
+    fps,
+    config: SPRING_SNAPPY,
+  });
+  const ctaPop = spring({
+    frame: Math.max(0, localFrame - 11),
+    fps,
+    config: SPRING_BOUNCY,
   });
 
-  const cx = interpolate(cursorMove, [0, 1], [680, 185]);
-  const cy = interpolate(cursorMove, [0, 1], [340, 298]);
+  // Animated cursor glides along a slight arc to the CTA button and clicks
+  const clickFrame = Math.round(Math.min(1.55 * fps, durFrames * 0.5));
+  const cursorMove = spring({
+    frame: Math.max(0, localFrame - 10),
+    fps,
+    config: SPRING_SNAPPY,
+  });
+  const clampedMove = Math.max(0, Math.min(1.05, cursorMove));
+  const arcOffset = Math.sin(Math.min(1, clampedMove) * Math.PI) * -46;
+
+  const cx = interpolate(clampedMove, [0, 1], [690, 195]);
+  const cy = interpolate(clampedMove, [0, 1], [355, 315]) + arcOffset;
 
   const isAfterClick = localFrame >= clickFrame;
   const rippleProgress = interpolate(
     localFrame,
-    [clickFrame, clickFrame + 22],
+    [clickFrame, clickFrame + 24],
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
   const btnPress = interpolate(
     localFrame,
-    [clickFrame - 2, clickFrame + 3, clickFrame + 10],
-    [1, 0.94, 1],
+    [clickFrame - 2, clickFrame + 2, clickFrame + 8, clickFrame + 14],
+    [1, 0.91, 1.05, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
+  const liveAlpha = pulsingAlpha(frame, fps, 2.8);
 
   return (
     <div
       style={{
         position: "relative",
         width: "100%",
-        opacity: enter,
-        transform: `translateY(${interpolate(enter, [0, 1], [36, 0])}px) scale(${interpolate(
+        opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
+        transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px) scale(${interpolate(
           enter,
           [0, 1],
           [0.95, 1]
@@ -73,27 +92,30 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.border} style={{ padding: 0 }}>
-        {/* macOS browser window chrome */}
+      <GlassCard accentColor={palette.glow} style={{ padding: 0 }}>
+        {/* Sleek borderless macOS browser header */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: 12,
             padding: "18px 24px",
-            backgroundColor: "rgba(15, 23, 42, 0.92)",
-            borderBottom: "1.5px solid rgba(148,163,184,0.22)",
+            backgroundColor: "rgba(15, 23, 42, 0.72)",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.07)",
           }}
         >
           <div style={{ display: "flex", gap: 9 }}>
-            <span style={{ width: 14, height: 14, borderRadius: 99, backgroundColor: "#fb7185" }} />
-            <span style={{ width: 14, height: 14, borderRadius: 99, backgroundColor: "#facc15" }} />
-            <span style={{ width: 14, height: 14, borderRadius: 99, backgroundColor: "#4ade80" }} />
+            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#fb7185" }} />
+            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#facc15" }} />
+            <span style={{ width: 13, height: 13, borderRadius: 99, backgroundColor: "#4ade80" }} />
           </div>
           <div
             style={{
               flex: 1,
-              backgroundColor: "rgba(30, 41, 59, 0.85)",
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              backgroundColor: "rgba(30, 41, 59, 0.65)",
               borderRadius: 999,
               padding: "8px 18px",
               color: "#cbd5e1",
@@ -101,29 +123,41 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
               overflow: "hidden",
               whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
             }}
           >
-            {data.url}
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                flexShrink: 0,
+                borderRadius: 99,
+                backgroundColor: palette.positive,
+                boxShadow: `0 0 10px ${palette.positive}`,
+                opacity: liveAlpha,
+              }}
+            />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+              {data?.url ?? "https://news"}
+            </span>
           </div>
         </div>
 
         {/* Browser page body */}
-        <div style={{ position: "relative", padding: "34px 36px 40px 36px" }}>
+        <div style={{ position: "relative", padding: "32px 36px 38px 36px" }}>
           <div
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: 20,
+              marginBottom: 18,
             }}
           >
             <span
               style={{
                 color: palette.primary,
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: 900,
-                letterSpacing: 1.5,
+                letterSpacing: 1.6,
               }}
             >
               {(data?.sourceName ?? "AI NEWS").toUpperCase()}
@@ -131,15 +165,15 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
             <span
               style={{
                 backgroundColor: palette.soft,
-                border: `1.5px solid ${palette.primary}`,
                 color: palette.primary,
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: 900,
-                padding: "6px 14px",
+                padding: "7px 16px",
                 borderRadius: 999,
+                boxShadow: `0 0 22px ${palette.glow}`,
               }}
             >
-              {data.statusPill}
+              {data?.statusPill ?? "LIVE"}
             </span>
           </div>
 
@@ -149,10 +183,12 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               fontSize: 40,
               fontWeight: 900,
               lineHeight: 1.18,
-              marginBottom: 18,
+              marginBottom: 16,
+              opacity: titlePop,
+              transform: `translateY(${interpolate(titlePop, [0, 1], [18, 0])}px)`,
             }}
           >
-            {data.title}
+            {data?.title ?? ""}
           </div>
 
           <div
@@ -161,15 +197,24 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               fontSize: 23,
               fontWeight: 500,
               lineHeight: 1.4,
-              marginBottom: 30,
+              marginBottom: 28,
               minHeight: 66,
+              opacity: snippetPop,
+              transform: `translateY(${interpolate(snippetPop, [0, 1], [14, 0])}px)`,
             }}
           >
-            {data.snippet}
+            {data?.snippet ?? ""}
           </div>
 
           {/* Interactive CTA button with click ripple */}
-          <div style={{ position: "relative", display: "inline-block" }}>
+          <div
+            style={{
+              position: "relative",
+              display: "inline-block",
+              opacity: ctaPop,
+              transform: `scale(${interpolate(ctaPop, [0, 1], [0.85, 1])})`,
+            }}
+          >
             <div
               style={{
                 transform: `scale(${btnPress})`,
@@ -179,10 +224,12 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
                 fontWeight: 900,
                 padding: "16px 34px",
                 borderRadius: 16,
-                boxShadow: `0 0 32px ${isAfterClick ? "rgba(34,197,94,0.65)" : palette.glow}`,
+                boxShadow: `0 12px 38px ${
+                  isAfterClick ? "rgba(34,197,94,0.6)" : palette.glow
+                }`,
               }}
             >
-              {isAfterClick ? "✓ Opened!" : `${data.ctaLabel} →`}
+              {isAfterClick ? "✓ Opened!" : `${data?.ctaLabel ?? "Read More"} →`}
             </div>
             {rippleProgress > 0 && rippleProgress < 1 && (
               <span
@@ -190,14 +237,14 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
                   position: "absolute",
                   left: "50%",
                   top: "50%",
-                  width: 140,
-                  height: 140,
-                  marginLeft: -70,
-                  marginTop: -70,
+                  width: 150,
+                  height: 150,
+                  marginLeft: -75,
+                  marginTop: -75,
                   borderRadius: "50%",
-                  border: `3px solid ${palette.primary}`,
-                  transform: `scale(${interpolate(rippleProgress, [0, 1], [0.25, 1.5])})`,
-                  opacity: interpolate(rippleProgress, [0, 1], [0.85, 0]),
+                  border: `3px solid ${palette.positive}`,
+                  transform: `scale(${interpolate(rippleProgress, [0, 1], [0.25, 1.6])})`,
+                  opacity: interpolate(rippleProgress, [0, 1], [0.9, 0]),
                   pointerEvents: "none",
                 }}
               />
@@ -213,7 +260,8 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               position: "absolute",
               left: cx,
               top: cy,
-              filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.65))",
+              transform: `scale(${isAfterClick && rippleProgress < 0.25 ? 0.88 : 1})`,
+              filter: "drop-shadow(0 8px 14px rgba(0,0,0,0.68))",
               pointerEvents: "none",
               zIndex: 10,
             }}

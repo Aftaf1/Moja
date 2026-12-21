@@ -177,10 +177,24 @@ def parse_feed(source_name: str, xml_bytes: bytes):
             else:
                 summary = ""
 
+        # Keep richer prose so the creative director can write specific breakdowns
+        raw_sents = [
+            s.strip(" .;-–|")
+            for s in re.split(r"(?<=[.!?])\s+", summary)
+            if len(s.strip()) >= 18
+        ]
+        summary_numbers = re.findall(
+            r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|b|m|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
+            f"{title} {summary}",
+            re.I,
+        )
+
         stories.append(
             {
                 "title": title[:160],
-                "summary": summary[:320],
+                "summary": summary[:700],
+                "summarySentences": raw_sents[:4],
+                "numbers": list(dict.fromkeys(n.strip() for n in summary_numbers))[:5],
                 "sourceName": source_name,
                 "sourceDomain": domain,
                 "url": link,
@@ -615,6 +629,8 @@ def build_payload(ranked_stories):
         "lead": {
             "headline": lead["title"],
             "summary": lead["summary"] or lead["title"],
+            "summarySentences": lead.get("summarySentences", []),
+            "numbers": lead.get("numbers", []),
             "sourceName": lead["sourceName"],
             "sourceDomain": lead["sourceDomain"],
             "url": lead["url"],

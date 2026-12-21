@@ -1,10 +1,12 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { PALETTE, StepItem } from "../types";
+import { SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface PillarChartCardProps {
-  steps: StepItem[];
+  title?: string;
+  steps?: StepItem[];
   startSec: number;
   endSec: number;
 }
@@ -17,6 +19,7 @@ const PILLAR_COLORS = [
 ];
 
 export const PillarChartCard: React.FC<PillarChartCardProps> = ({
+  title,
   steps,
   startSec,
   endSec,
@@ -28,23 +31,16 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
   if (time < startSec || time > endSec) return null;
   const safeSteps = Array.isArray(steps) ? steps : [];
 
-  const localFrame = frame - startSec * fps;
-  const totalFrames = (endSec - startSec) * fps;
+  const localFrame = Math.max(0, frame - startSec * fps);
 
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 16, stiffness: 120 },
+    config: SPRING_SNAPPY,
   });
-  const fadeOut = interpolate(
-    localFrame,
-    [Math.max(0, totalFrames - 14), totalFrames],
-    [1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
 
   // Highlight active step pill sequentially across the card window
-  const stepWindow = (endSec - startSec) / 4;
+  const stepWindow = Math.max(0.5, (endSec - startSec) / 4);
   const activeStep = Math.min(
     4,
     Math.max(1, Math.floor((time - startSec) / stepWindow) + 1)
@@ -54,15 +50,15 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 320,
-        left: 62,
-        right: 62,
-        opacity: enter * fadeOut,
-        transform: `translateY(${interpolate(enter, [0, 1], [44, 0])}px)`,
+        top: 220,
+        left: 56,
+        right: 56,
+        opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
+        transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px)`,
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={PALETTE.blueBorder}>
+      <GlassCard accentColor="rgba(59, 130, 246, 0.52)">
         <div
           style={{
             display: "flex",
@@ -74,22 +70,21 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
           <span
             style={{
               color: PALETTE.textWhite,
-              fontSize: 24,
+              fontSize: 23,
               fontWeight: 900,
-              letterSpacing: 1.5,
+              letterSpacing: 1.8,
             }}
           >
-            HOW IT WORKS
+            {title || "HOW IT WORKS"}
           </span>
           <span
             style={{
-              backgroundColor: PALETTE.yellowSoft,
-              border: `1.5px solid ${PALETTE.yellow}`,
+              backgroundColor: "rgba(250, 204, 21, 0.18)",
               color: PALETTE.yellow,
-              fontSize: 20,
+              fontSize: 19,
               fontWeight: 900,
               letterSpacing: 1,
-              padding: "6px 16px",
+              padding: "6px 18px",
               borderRadius: 999,
             }}
           >
@@ -106,22 +101,22 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
             gap: 20,
             height: 280,
             padding: "0 6px",
-            borderBottom: "2px solid rgba(148, 163, 184, 0.28)",
+            borderBottom: "1px solid rgba(255, 255, 255, 0.14)",
           }}
         >
           {safeSteps.slice(0, 4).map((step, idx) => {
             const grow = spring({
-              frame: Math.max(0, localFrame - idx * 14),
+              frame: Math.max(0, localFrame - idx * 5),
               fps,
-              config: { damping: 14, stiffness: 105 },
+              config: SPRING_BOUNCY,
             });
-            const barHeight = Math.round((step.heightPct / 100) * 240 * grow);
+            const barHeight = Math.round(((step.heightPct || 50) / 100) * 240 * grow);
             const palette = PILLAR_COLORS[idx % PILLAR_COLORS.length];
             const isActive = activeStep === idx + 1;
 
             return (
               <div
-                key={step.num}
+                key={step.num ?? idx}
                 style={{
                   flex: 1,
                   display: "flex",
@@ -137,45 +132,45 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
                     width: 44,
                     height: 44,
                     borderRadius: 999,
-                    backgroundColor: isActive ? palette.glow : "rgba(15, 23, 42, 0.9)",
-                    border: `2.5px solid ${palette.glow}`,
+                    backgroundColor: isActive ? palette.glow : "rgba(15, 23, 42, 0.85)",
                     color: isActive ? "#050810" : PALETTE.textWhite,
-                    fontSize: 24,
+                    fontSize: 23,
                     fontWeight: 900,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     marginBottom: 10,
-                    boxShadow: isActive ? `0 0 22px ${palette.glow}` : "none",
-                    transform: `scale(${isActive ? 1.1 : 1})`,
+                    boxShadow: isActive
+                      ? `0 0 26px ${palette.glow}`
+                      : "0 6px 16px rgba(0,0,0,0.4)",
+                    transform: `scale(${isActive ? 1.12 : 1})`,
                   }}
                 >
-                  {step.num}
+                  {step.num ?? idx + 1}
                 </div>
 
                 {/* Rising pillar bar */}
                 <div
                   style={{
                     width: "100%",
-                    height: Math.max(12, barHeight),
-                    borderRadius: "14px 14px 0 0",
+                    height: Math.max(14, barHeight),
+                    borderRadius: "16px 16px 0 0",
                     background: palette.fill,
                     boxShadow: isActive
-                      ? `0 0 28px ${palette.glow}88`
-                      : `0 0 10px ${palette.glow}33`,
+                      ? `0 0 34px ${palette.glow}88`
+                      : `0 0 12px ${palette.glow}30`,
                     position: "relative",
                     overflow: "hidden",
                   }}
                 >
-                  {/* Crisp glowing top cap */}
                   <div
                     style={{
                       position: "absolute",
                       top: 0,
                       left: 0,
                       right: 0,
-                      height: 6,
-                      backgroundColor: "rgba(255,255,255,0.6)",
+                      height: 5,
+                      backgroundColor: "rgba(255,255,255,0.68)",
                     }}
                   />
                 </div>
@@ -194,10 +189,23 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
           }}
         >
           {safeSteps.slice(0, 4).map((step, idx) => {
+            const labelPop = spring({
+              frame: Math.max(0, localFrame - (6 + idx * 4)),
+              fps,
+              config: SPRING_SNAPPY,
+            });
             const isActive = activeStep === idx + 1;
             const palette = PILLAR_COLORS[idx % PILLAR_COLORS.length];
             return (
-              <div key={step.num} style={{ flex: 1, textAlign: "center" }}>
+              <div
+                key={step.num ?? idx}
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  opacity: labelPop,
+                  transform: `translateY(${interpolate(labelPop, [0, 1], [12, 0])}px)`,
+                }}
+              >
                 <div
                   style={{
                     color: isActive ? palette.glow : PALETTE.textWhite,
