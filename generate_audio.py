@@ -357,7 +357,7 @@ def mix_audio_with_ffmpeg(
 
 
 def pick_hook_sfx(hook_style: str, theme: str) -> str:
-    if theme == "safety_policy" or hook_style in ("curiosity_twist", "in_medias_res"):
+    if theme in ("safety_policy", "debate_opinion") or hook_style in ("curiosity_twist", "in_medias_res"):
         return "rise_tension"
     if hook_style == "stat_shock" or theme == "benchmarks_funding":
         return "bass_hit"
@@ -379,7 +379,7 @@ def main():
         plan = json.load(f)
 
     voice = args.voice or plan.get("voice") or "en-US-AndrewMultilingualNeural"
-    rate = args.rate or plan.get("voiceRate") or "+9%"
+    rate = args.rate or plan.get("voiceRate") or "+10%"
     pitch = args.pitch or plan.get("voicePitch") or "+4Hz"
     theme = plan.get("theme") or "dev_tools"
     hook_style = plan.get("hookStyle") or "direct_question"
@@ -556,13 +556,16 @@ def main():
                     {
                         "type": "chime_payoff",
                         "file": "sfx/chime_payoff.wav",
-                        "timeSec": round(max(cs + 0.25, beat["endSec"] - 0.52), 3),
-                        "volumeDb": -15.5,
+                        "timeSec": round(max(cs + 0.25, tight_dur - 0.18), 3),
+                        "volumeDb": -15.0,
                         "reason": "final_takeaway_chime",
                     }
                 )
 
-        total_duration = round(tight_dur + 0.42, 2)
+        # Clean 0.48s visual hold after last spoken word so payoff chime lands smoothly
+        final_hold_sec = 0.48
+        total_duration = round(tight_dur + final_hold_sec, 2)
+        plan["beats"][-1]["endSec"] = total_duration
         plan["durationSeconds"] = total_duration
         plan["voice"] = voice
         plan["voiceRate"] = rate

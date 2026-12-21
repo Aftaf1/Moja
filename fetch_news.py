@@ -246,6 +246,12 @@ def safe_fetch_article_snippet(url: str) -> str:
         return ""
 
     pieces = []
+    bio_noise = (
+        "cookie", "sign up", "subscribe", "all rights reserved", "javascript",
+        "privacy policy", "technologist", "proactivist", "philanthropist",
+        "follow me on", "bluesky", "mastodon", "rss feed", "email me",
+        "written by", "newsletter", "copyright ©", "terms of service",
+    )
     for pat in (
         r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{40,500})["\']',
         r'<meta[^>]+content=["\']([^"\']{40,500})["\'][^>]+property=["\']og:description["\']',
@@ -254,7 +260,7 @@ def safe_fetch_article_snippet(url: str) -> str:
         m = re.search(pat, raw, re.I)
         if m:
             txt = clean_html(m.group(1))
-            if txt and "cookie" not in txt.lower() and "subscribe" not in txt.lower():
+            if txt and not any(b in txt.lower() for b in bio_noise):
                 pieces.append(txt)
                 break
 
@@ -264,7 +270,10 @@ def safe_fetch_article_snippet(url: str) -> str:
         if len(p) < 60 or len(p) > 420:
             continue
         pl = p.lower()
-        if any(b in pl for b in ("cookie", "sign up", "subscribe", "all rights reserved", "javascript", "privacy policy")):
+        if any(b in pl for b in bio_noise):
+            continue
+        # Skip tagline-style bio fragments containing "&" and no verb-like punctuation
+        if " & " in p and len(p.split()) <= 6:
             continue
         key = re.sub(r"[^a-z0-9]", "", pl)[:45]
         if key in seen_prefixes:

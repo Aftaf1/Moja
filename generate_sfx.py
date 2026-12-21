@@ -243,6 +243,7 @@ def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools"):
         "dev_tools": [(110.0, 164.81, 196.0, 246.94), (130.81, 196.0, 246.94, 329.63)],
         "benchmarks_funding": [(130.81, 196.0, 246.94, 293.66), (146.83, 220.0, 277.18, 329.63)],
         "safety_policy": [(110.0, 155.56, 196.0, 233.08), (103.83, 155.56, 196.0, 233.08)],
+        "debate_opinion": [(123.47, 185.0, 220.0, 293.66), (110.0, 164.81, 196.0, 261.63)],
         "product_launch": [(164.81, 246.94, 293.66, 369.99), (146.83, 220.0, 261.63, 329.63)],
     }
     chords = progressions.get(theme, progressions["dev_tools"])

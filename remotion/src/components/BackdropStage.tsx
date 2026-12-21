@@ -311,7 +311,57 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         </>
       )}
 
-      {/* 5. PRODUCT LAUNCH — Clean dark studio spotlight with floating bokeh orbs */}
+      {/* 5. DEBATE & OPINION — Editorial split rose/violet haze with subtle diagonal rule */}
+      {mode === "editorial_slate" && (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 60 + breathe * 24,
+              left: -200 + sway * 38,
+              width: 780,
+              height: 780,
+              borderRadius: "50%",
+              background: `radial-gradient(circle, ${palette.primary}2c 0%, transparent 70%)`,
+              filter: "blur(74px)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 380 - breathe * 24,
+              right: -200 - sway * 36,
+              width: 760,
+              height: 760,
+              borderRadius: "50%",
+              background: `radial-gradient(circle, ${palette.secondary}28 0%, transparent 70%)`,
+              filter: "blur(78px)",
+            }}
+          />
+          {/* Subtle tilted editorial divider lines */}
+          <div
+            style={{
+              position: "absolute",
+              inset: -120,
+              backgroundImage: `repeating-linear-gradient(-24deg, transparent 0px, transparent 86px, ${palette.primary}12 87px, transparent 88px)`,
+              opacity: 0.65,
+            }}
+          />
+          {/* Subtle bottom anchor glow */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: -60,
+              left: "10%",
+              right: "10%",
+              height: 460,
+              background: `radial-gradient(ellipse 80% 55% at 50% 95%, ${palette.soft} 0%, transparent 72%)`,
+            }}
+          />
+        </>
+      )}
+
+      {/* 6. PRODUCT LAUNCH — Clean dark studio spotlight with floating bokeh orbs */}
       {mode === "studio_spotlight" && (
         <>
           <div

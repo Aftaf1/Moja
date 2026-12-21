@@ -288,8 +288,8 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     activeIdx === sb.beats.length - 1
       ? interpolate(
           time,
-          [activeBeat.endSec + 0.14, activeBeat.endSec + 0.5],
-          [1, 0],
+          [Math.max(0, activeBeat.endSec - 0.18), activeBeat.endSec],
+          [1, 0.92],
           { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
         )
       : 1;

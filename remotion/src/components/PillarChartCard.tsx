@@ -209,7 +209,7 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
                 <div
                   style={{
                     color: isActive ? palette.glow : PALETTE.textWhite,
-                    fontSize: 18,
+                    fontSize: 21,
                     fontWeight: 900,
                     letterSpacing: 0.4,
                     lineHeight: 1.18,
@@ -219,11 +219,11 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
                 </div>
                 <div
                   style={{
-                    color: PALETTE.textMuted,
-                    fontSize: 15,
+                    color: "#cbd5e1",
+                    fontSize: 19,
                     fontWeight: 600,
-                    marginTop: 4,
-                    lineHeight: 1.2,
+                    marginTop: 6,
+                    lineHeight: 1.24,
                   }}
                 >
                   {step.desc}

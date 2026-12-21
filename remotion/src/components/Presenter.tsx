@@ -105,10 +105,10 @@ export const Presenter: React.FC<PresenterProps> = ({
     <div
       style={{
         position: "absolute",
-        bottom: -22,
+        bottom: -18,
         left: 0,
         right: 0,
-        height: 675,
+        height: 748,
         display: "flex",
         justifyContent: "center",
         alignItems: "flex-end",
@@ -121,18 +121,18 @@ export const Presenter: React.FC<PresenterProps> = ({
         aria-hidden="true"
         style={{
           position: "absolute",
-          bottom: 40,
-          width: 580,
-          height: 500,
+          bottom: 48,
+          width: 640,
+          height: 550,
           borderRadius: "50%",
           background: `radial-gradient(circle, ${auraColor}28 0%, ${palette.secondary}10 46%, transparent 72%)`,
-          filter: "blur(48px)",
+          filter: "blur(52px)",
         }}
       />
 
       <svg
-        width="640"
-        height="640"
+        width="712"
+        height="712"
         viewBox="0 0 600 600"
         style={{
           overflow: "visible",

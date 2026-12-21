@@ -5,6 +5,7 @@ export type StoryTheme =
   | "dev_tools"
   | "benchmarks_funding"
   | "safety_policy"
+  | "debate_opinion"
   | "product_launch";
 
 export type BackdropConcept =
@@ -12,6 +13,7 @@ export type BackdropConcept =
   | "isometric_terminal"
   | "glossy_floor"
   | "spotlight_amber"
+  | "editorial_slate"
   | "studio_spotlight"
   // legacy aliases kept for backward compatibility with older props
   | "spotlight_studio"
