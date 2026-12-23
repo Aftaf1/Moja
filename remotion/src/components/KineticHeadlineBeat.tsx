@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, PALETTE, WordTiming } from "../types";
+import { AccentPalette, WordTiming } from "../types";
 import {
   formatStatDisplay,
   getWordEmphasisPulse,
@@ -8,7 +8,6 @@ import {
   SPRING_BOUNCY,
   SPRING_SNAPPY,
 } from "../utils/animation";
-import { GlassCard } from "./GlassCard";
 
 interface KineticHeadlineBeatProps {
   data: {
@@ -28,10 +27,9 @@ interface KineticHeadlineBeatProps {
 const cleanTok = (s: string) => s.toLowerCase().replace(/[^a-z0-9%$]/g, "");
 
 /**
- * Beat 1 Pattern-Interrupt Hook floating inside the MojaWire Holographic Glass Frame:
- * - Already crisp & visible on Frame 0 with instant accent glow flash + hookIntensity scale
- * - Sweeping gradient highlight across high-stakes tension keywords
- * - Safely bounded above the middle selection-box captions
+ * Beat 1 Hook: Frameless full-width kinetic punch poster directly over the
+ * animated story backdrop (NO enclosing dark-green box!), with instant zoom
+ * impact, angled gradient keyword plates, and bold accent divider bar.
  */
 export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
   data,
@@ -56,25 +54,23 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
     config: SPRING_BOUNCY,
   });
   const subPop = spring({
-    frame: Math.max(0, localFrame - 6),
+    frame: Math.max(0, localFrame - 5),
     fps,
     config: SPRING_SNAPPY,
   });
 
-  const startZoom = hookIntensity === "ultra" ? 1.11 : hookIntensity === "normal" ? 1.04 : 1.075;
-  const flashGain = hookIntensity === "ultra" ? 1.25 : hookIntensity === "normal" ? 0.65 : 1.0;
-
-  // Frame-1 holographic flash pulse
+  const startZoom = hookIntensity === "ultra" ? 1.14 : hookIntensity === "normal" ? 1.05 : 1.09;
+  const flashGain = hookIntensity === "ultra" ? 1.2 : hookIntensity === "normal" ? 0.6 : 0.95;
   const frame1Flash = Math.min(
     1,
-    interpolate(localFrame, [0, 12], [1, 0], {
+    interpolate(localFrame, [0, 11], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }) * flashGain
   );
-  const live = pulsingAlpha(frame, fps, 3.2);
+  const live = pulsingAlpha(frame, fps, 3.6);
   const emphasis = getWordEmphasisPulse(wordTimings, time, data?.keywords);
-  const scale = interpolate(hookZoom, [0, 1], [startZoom, 1.0]) + emphasis * 0.025;
+  const scale = interpolate(hookZoom, [0, 1], [startZoom, 1.0]) + emphasis * 0.028;
 
   const words = (data?.headline ?? "").split(/\s+/).filter(Boolean);
   const kwTokens = new Set(
@@ -84,193 +80,210 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
       .filter((t) => t.length >= 2 || /\d/.test(t))
   );
 
+  const statBadge = formatStatDisplay((data?.statBadge || "").trim());
+
   return (
     <div
       style={{
+        position: "relative",
         width: "100%",
+        padding: "46px 18px 28px 18px",
         transform: `scale(${scale})`,
         transformOrigin: "50% 42%",
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        textAlign: "center",
       }}
     >
-      <GlassCard
-        palette={palette}
-        flash={frame1Flash}
-        accentColor={palette.glow}
-        style={{ padding: "36px 38px" }}
+      {/* Opening radial burst glow (no rectangle border!) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: "0% 4%",
+          borderRadius: "50%",
+          background: `radial-gradient(ellipse at center, ${palette.primary}${
+            Math.round((0.26 + frame1Flash * 0.34) * 255)
+              .toString(16)
+              .padStart(2, "0")
+          } 0%, transparent 72%)`,
+          filter: "blur(56px)",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      />
+
+      {/* Top crisp pill kicker */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 26,
+          padding: "10px 24px",
+          borderRadius: 999,
+          backgroundColor: "rgba(0, 0, 0, 0.38)",
+          border: `1.5px solid ${palette.primary}`,
+          boxShadow: `0 0 28px ${palette.glow}`,
+        }}
       >
-        <div
+        <span
           style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
+            width: 10,
+            height: 10,
+            borderRadius: 99,
+            backgroundColor: palette.primary,
+            boxShadow: `0 0 14px ${palette.primary}`,
+            opacity: live,
+          }}
+        />
+        <span
+          style={{
+            color: "#ffffff",
+            fontSize: 19,
+            fontWeight: 900,
+            letterSpacing: 2.2,
           }}
         >
-          {/* Top kicker telemetry pill */}
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              backgroundColor: palette.soft,
-              padding: "8px 20px",
-              borderRadius: 999,
-              marginBottom: 24,
-              boxShadow: `0 0 26px ${palette.glow}`,
-            }}
-          >
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: 99,
-                backgroundColor: palette.primary,
-                boxShadow: `0 0 12px ${palette.primary}`,
-                opacity: live,
-              }}
-            />
-            <span
-              style={{
-                color: palette.primary,
-                fontSize: 18,
-                fontWeight: 900,
-                letterSpacing: 1.8,
-              }}
-            >
-              {data?.kicker ?? "BREAKING BRIEF"}
-            </span>
-          </div>
+          {data?.kicker ?? "DAILY BRIEF"}
+        </span>
+      </div>
 
-          {/* Punchy kinetic hook headline with bright highlight sweep */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              alignItems: "center",
-              columnGap: 14,
-              rowGap: 12,
-              maxWidth: 880,
-              fontSize: 62,
-              fontWeight: 900,
-              lineHeight: 1.13,
-              letterSpacing: -1.5,
-              color: "#f8fafc",
-              textShadow: "0 12px 34px rgba(0, 0, 0, 0.72)",
-            }}
-          >
-            {words.map((w, i) => {
-              const isKw = kwTokens.has(cleanTok(w));
-              const wPop = spring({
-                frame: Math.max(0, localFrame - i * 1.4),
-                fps,
-                config: SPRING_SNAPPY,
-              });
-              if (!isKw) {
-                return (
-                  <span
-                    key={i}
-                    style={{
-                      display: "inline-block",
-                      transform: `translateY(${interpolate(wPop, [0, 1], [14, 0])}px)`,
-                      opacity: interpolate(wPop, [0, 0.25, 1], [0.68, 1, 1]),
-                    }}
-                  >
-                    {w}
-                  </span>
-                );
-              }
-
-              const sweepPct = Math.max(0, Math.min(1, sweep)) * 100;
-              return (
-                <span
-                  key={i}
-                  style={{
-                    position: "relative",
-                    display: "inline-block",
-                    padding: "3px 15px 6px 15px",
-                    color: sweepPct > 42 ? "#040810" : "#ffffff",
-                    transform: `translateY(${interpolate(wPop, [0, 1], [14, 0])}px) scale(${1 + emphasis * 0.05})`,
-                  }}
-                >
-                  <span
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      borderRadius: 14,
-                      background: `linear-gradient(95deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
-                      clipPath: `inset(0 ${100 - sweepPct}% 0 0 round 14px)`,
-                      boxShadow: `0 10px 36px ${palette.glow}`,
-                      zIndex: 0,
-                    }}
-                  />
-                  <span style={{ position: "relative", zIndex: 1 }}>{w}</span>
-                </span>
-              );
-            })}
-          </div>
-
-          {/* Story context subline + concrete metric & source domain */}
-          <div
-            style={{
-              marginTop: 28,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 14,
-              opacity: subPop,
-              transform: `translateY(${interpolate(subPop, [0, 1], [14, 0])}px)`,
-            }}
-          >
-            {data?.subline ? (
-              <div
+      {/* Full-width kinetic punch headline directly over animated stage */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "center",
+          columnGap: 16,
+          rowGap: 16,
+          maxWidth: 960,
+          fontSize: words.length <= 7 ? 74 : 66,
+          fontWeight: 900,
+          lineHeight: 1.09,
+          letterSpacing: -2.0,
+          color: "#ffffff",
+          textShadow: "0 14px 40px rgba(0, 0, 0, 0.85)",
+        }}
+      >
+        {words.map((w, i) => {
+          const isKw = kwTokens.has(cleanTok(w));
+          const wPop = spring({
+            frame: Math.max(0, localFrame - i * 1.3),
+            fps,
+            config: SPRING_SNAPPY,
+          });
+          if (!isKw) {
+            return (
+              <span
+                key={i}
                 style={{
-                  maxWidth: 790,
-                  color: "rgba(226, 232, 240, 0.84)",
-                  fontSize: 23,
-                  fontWeight: 600,
-                  lineHeight: 1.32,
+                  display: "inline-block",
+                  transform: `translateY(${interpolate(wPop, [0, 1], [16, 0])}px)`,
+                  opacity: interpolate(wPop, [0, 0.25, 1], [0.74, 1, 1]),
                 }}
               >
-                {data.subline}
-              </div>
-            ) : null}
+                {w}
+              </span>
+            );
+          }
 
-            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              {data?.statBadge ? (
-                <span
-                  style={{
-                    backgroundColor: "rgba(15, 23, 42, 0.82)",
-                    border: `1px solid ${palette.border}`,
-                    color: PALETTE.textWhite,
-                    fontSize: 17,
-                    fontWeight: 800,
-                    letterSpacing: 1.1,
-                    padding: "6px 16px",
-                    borderRadius: 999,
-                    boxShadow: `0 8px 24px rgba(0,0,0,0.45)`,
-                  }}
-                >
-                  {formatStatDisplay(data.statBadge)}
-                </span>
-              ) : null}
-              {data?.domain ? (
-                <span
-                  style={{
-                    color: palette.secondary,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                  }}
-                >
-                  {data.domain}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </GlassCard>
+          const sweepPct = Math.max(0, Math.min(1, sweep)) * 100;
+          return (
+            <span
+              key={i}
+              style={{
+                position: "relative",
+                display: "inline-block",
+                padding: "4px 18px 8px 18px",
+                color: sweepPct > 42 ? "#050811" : "#ffffff",
+                transform: `translateY(${interpolate(wPop, [0, 1], [16, 0])}px) rotate(-1.5deg) scale(${
+                  1 + emphasis * 0.06
+                })`,
+                textShadow: sweepPct > 42 ? "none" : "0 12px 32px rgba(0,0,0,0.8)",
+              }}
+            >
+              <span
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: 16,
+                  background: `linear-gradient(100deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
+                  clipPath: `inset(0 ${100 - sweepPct}% 0 0 round 16px)`,
+                  boxShadow: `0 12px 42px ${palette.glow}`,
+                  zIndex: 0,
+                }}
+              />
+              <span style={{ position: "relative", zIndex: 1 }}>{w}</span>
+            </span>
+          );
+        })}
+      </div>
+
+      {/* Sharp horizontal laser accent bar */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          marginTop: 34,
+          width: `${Math.round(interpolate(subPop, [0, 1], [40, 260]))}px`,
+          height: 6,
+          borderRadius: 99,
+          background: `linear-gradient(90deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
+          boxShadow: `0 0 24px ${palette.glow}`,
+        }}
+      />
+
+      {/* Crisp stat badge & root domain */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 2,
+          marginTop: 26,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 16,
+          opacity: interpolate(subPop, [0, 1], [0.65, 1]),
+          transform: `translateY(${interpolate(subPop, [0, 1], [12, 0])}px)`,
+        }}
+      >
+        {statBadge ? (
+          <span
+            style={{
+              backgroundColor: palette.primary,
+              color: "#050811",
+              fontSize: 24,
+              fontWeight: 900,
+              letterSpacing: 1.0,
+              padding: "9px 22px",
+              borderRadius: 999,
+              boxShadow: `0 10px 30px ${palette.glow}`,
+            }}
+          >
+            {statBadge}
+          </span>
+        ) : null}
+        {data?.domain ? (
+          <span
+            style={{
+              color: "rgba(255,255,255,0.88)",
+              fontSize: 21,
+              fontWeight: 700,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              textShadow: "0 4px 16px rgba(0,0,0,0.8)",
+            }}
+          >
+            {data.domain}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 };

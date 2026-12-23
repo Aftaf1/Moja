@@ -2,6 +2,7 @@ export type MetricTone = "blue" | "emerald" | "yellow" | "cyan" | "coral";
 
 export type StoryTheme =
   | "ai_research"
+  | "outage_drama"
   | "dev_tools"
   | "benchmarks_funding"
   | "safety_policy"
@@ -11,13 +12,19 @@ export type StoryTheme =
   | "hardware_infra";
 
 export type BackdropConcept =
+  | "indigo_nebula"
+  | "crimson_alert"
+  | "cobalt_cyber"
+  | "emerald_markets"
+  | "slate_architect"
+  | "amber_hardware"
+  // legacy aliases kept for backward compatibility with older props
   | "mobile_apps"
   | "coding_dev"
   | "funding_markets"
   | "ai_research_3d"
   | "safety_policy"
   | "hardware_infra"
-  // legacy aliases kept for backward compatibility with older props
   | "neural_blueprint"
   | "isometric_terminal"
   | "glossy_floor"

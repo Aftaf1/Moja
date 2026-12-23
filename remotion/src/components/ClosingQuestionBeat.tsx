@@ -1,13 +1,12 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, EndingStyle, PALETTE, WordTiming } from "../types";
+import { AccentPalette, EndingStyle, WordTiming } from "../types";
 import {
   getWordEmphasisPulse,
   pulsingAlpha,
   SPRING_BOUNCY,
   SPRING_SNAPPY,
 } from "../utils/animation";
-import { GlassCard } from "./GlassCard";
 
 interface ClosingQuestionBeatProps {
   data: {
@@ -31,8 +30,9 @@ interface ClosingQuestionBeatProps {
 const cleanW = (w: string) => w.toLowerCase().replace(/[^a-z0-9%$]/g, "");
 
 /**
- * Distinct Beat 5 closing question / viewer-take split card highlighting the
- * two sides of the final voiceover question (e.g., TRUST vs HUMAN BRAKES).
+ * Bold Two-Sided Beat 5 Ending Showdown (NO generic outer rectangle box!):
+ * Full-width floating debate question, two crisp contrasting A / B angled slabs,
+ * glowing central OR badge, and punchy comment/loop CTA pill.
  */
 export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
   data,
@@ -49,291 +49,217 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
 
   const enter = spring({ frame: localFrame, fps, config: SPRING_SNAPPY });
   const sweep = spring({ frame: Math.max(0, localFrame - 6), fps, config: SPRING_BOUNCY });
-  const leftPop = spring({ frame: Math.max(0, localFrame - 9), fps, config: SPRING_BOUNCY });
-  const orPop = spring({ frame: Math.max(0, localFrame - 12), fps, config: SPRING_BOUNCY });
-  const rightPop = spring({ frame: Math.max(0, localFrame - 15), fps, config: SPRING_BOUNCY });
+  const leftPop = spring({ frame: Math.max(0, localFrame - 8), fps, config: SPRING_BOUNCY });
+  const orPop = spring({ frame: Math.max(0, localFrame - 11), fps, config: SPRING_BOUNCY });
+  const rightPop = spring({ frame: Math.max(0, localFrame - 14), fps, config: SPRING_BOUNCY });
 
-  const live = pulsingAlpha(frame, fps, 2.8);
+  const live = pulsingAlpha(frame, fps, 3.0);
   const alt = 0.5 + 0.5 * Math.sin(time * 3.1);
   const emphasis = getWordEmphasisPulse(
     wordTimings,
     time,
     data?.highlightWord ? [data.highlightWord] : undefined
   );
-
   const hlNorm = cleanW(data?.highlightWord ?? "");
-  const words = (data?.question ?? "Which side do you take?").split(/\s+/).filter(Boolean);
-  const bridgeWeight =
-    endingStyle === "seamless_loop"
-      ? 1.0
-      : endingStyle === "hybrid_loop_split"
-      ? 0.85
-      : 0.48;
+  const words = (data?.question ?? "Which side do you pick?").split(/\s+/).filter(Boolean);
+  const bridgeBoost = endingStyle === "seamless_loop" ? 1.0 : 0.65;
 
   return (
     <div
       style={{
+        position: "relative",
         width: "100%",
+        padding: "20px 10px",
         opacity: interpolate(enter, [0, 0.3, 1], [0, 1, 1]),
-        transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px) scale(${1 + emphasis * 0.018})`,
+        transform: `translateY(${interpolate(enter, [0, 1], [24, 0])}px) scale(${
+          1 + emphasis * 0.02 + loopBridge * 0.025 * bridgeBoost
+        })`,
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard palette={palette} flash={loopBridge * bridgeWeight} accentColor={palette.glow}>
-        {/* Header row */}
-        <div
+      {/* Floating debate eyebrow pill */}
+      <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+        <span
           style={{
-            display: "flex",
-            justifyContent: "space-between",
+            display: "inline-flex",
             alignItems: "center",
-            marginBottom: 24,
-          }}
-        >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              color: palette.primary,
-              fontSize: 20,
-              fontWeight: 900,
-              letterSpacing: 2.0,
-            }}
-          >
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: 99,
-                backgroundColor: palette.primary,
-                boxShadow: `0 0 12px ${palette.primary}`,
-                opacity: live,
-              }}
-            />
-            {data?.badge ?? "YOUR TAKE"}
-          </span>
-          <span
-            style={{
-              backgroundColor: palette.secondarySoft,
-              color: palette.secondary,
-              fontSize: 16,
-              fontWeight: 900,
-              letterSpacing: 1.5,
-              padding: "6px 16px",
-              borderRadius: 999,
-            }}
-          >
-            {data?.themeLabel ?? "PICK A SIDE"}
-          </span>
-        </div>
-
-        {/* Closing voiceover question */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            columnGap: 12,
-            rowGap: 10,
-            textAlign: "center",
-            fontSize: 44,
+            gap: 10,
+            padding: "9px 24px",
+            borderRadius: 999,
+            backgroundColor: palette.primary,
+            color: "#050811",
+            fontSize: 19,
             fontWeight: 900,
-            lineHeight: 1.24,
-            color: PALETTE.textWhite,
-            marginBottom: 34,
-            padding: "0 8px",
+            letterSpacing: 2.2,
+            boxShadow: `0 8px 30px ${palette.glow}`,
           }}
         >
-          {words.map((w, i) => {
-            const isMatch = hlNorm.length >= 2 && cleanW(w) === hlNorm;
-            if (!isMatch) return <span key={i}>{w}</span>;
-            const pct = Math.max(0, Math.min(1, sweep)) * 100;
-            return (
+          <span style={{ width: 9, height: 9, borderRadius: 99, backgroundColor: "#050811", opacity: live }} />
+          {data?.badge ?? "PICK A SIDE"}
+        </span>
+      </div>
+
+      {/* Full-width floating debate question */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          columnGap: 14,
+          rowGap: 12,
+          textAlign: "center",
+          fontSize: 54,
+          fontWeight: 900,
+          lineHeight: 1.14,
+          letterSpacing: -1.4,
+          color: "#ffffff",
+          marginBottom: 38,
+          textShadow: "0 12px 34px rgba(0,0,0,0.85)",
+        }}
+      >
+        {words.map((w, i) => {
+          const isMatch = hlNorm.length >= 2 && cleanW(w) === hlNorm;
+          if (!isMatch) return <span key={i}>{w}</span>;
+          const m = w.match(/^([^,.!?;:]+)([,.!?;:]*)$/);
+          const core = m ? m[1] : w;
+          const trail = m ? m[2] : "";
+          const pct = Math.max(0, Math.min(1, sweep)) * 100;
+          return (
+            <span key={i} style={{ display: "inline-flex", alignItems: "baseline" }}>
               <span
-                key={i}
                 style={{
                   position: "relative",
                   display: "inline-block",
-                  padding: "2px 14px 4px 14px",
-                  color: pct > 45 ? "#050810" : "#ffffff",
+                  padding: "2px 16px 6px 16px",
+                  color: pct > 45 ? "#050811" : "#ffffff",
+                  textShadow: pct > 45 ? "none" : "0 8px 24px rgba(0,0,0,0.7)",
                 }}
               >
                 <span
                   style={{
                     position: "absolute",
                     inset: 0,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     background: `linear-gradient(90deg, ${palette.primary} 0%, ${palette.secondary} 100%)`,
-                    clipPath: `inset(0 ${100 - pct}% 0 0 round 12px)`,
-                    boxShadow: `0 0 28px ${palette.glow}`,
+                    clipPath: `inset(0 ${100 - pct}% 0 0 round 14px)`,
+                    boxShadow: `0 0 32px ${palette.glow}`,
                     zIndex: 0,
                   }}
                 />
-                <span style={{ position: "relative", zIndex: 1 }}>{w}</span>
+                <span style={{ position: "relative", zIndex: 1 }}>{core}</span>
               </span>
-            );
-          })}
-        </div>
+              {trail ? <span style={{ marginLeft: 2 }}>{trail}</span> : null}
+            </span>
+          );
+        })}
+      </div>
 
-        {/* Split viewer-take choice cards */}
+      {/* Two separate bold angled A / B choice slabs */}
+      <div style={{ position: "relative", display: "flex", gap: 26, marginBottom: 30 }}>
         <div
           style={{
-            display: "flex",
-            alignItems: "stretch",
-            gap: 14,
-            position: "relative",
-          }}
-        >
-          {/* Side A */}
-          <div
-            style={{
-              flex: 1,
-              background: `linear-gradient(155deg, ${palette.soft} 0%, rgba(15, 23, 42, 0.72) 100%)`,
-              borderRadius: 22,
-              padding: "26px 20px",
-              textAlign: "center",
-              border: `1.5px solid ${palette.primary}${alt > 0.5 ? "aa" : "44"}`,
-              boxShadow: `0 12px 34px ${palette.primary}${alt > 0.5 ? "36" : "14"}`,
-              opacity: leftPop,
-              transform: `translateX(${interpolate(leftPop, [0, 1], [-22, 0])}px) scale(${
-                1 + alt * 0.022
-              })`,
-            }}
-          >
-            <div
-              style={{
-                color: palette.primary,
-                fontSize: 15,
-                fontWeight: 900,
-                letterSpacing: 1.8,
-                marginBottom: 8,
-              }}
-            >
-              SIDE A
-            </div>
-            <div
-              style={{
-                color: "#f8fafc",
-                fontSize: 30,
-                fontWeight: 900,
-                lineHeight: 1.15,
-                letterSpacing: 0.4,
-              }}
-            >
-              {data?.sideALabel ?? "TRUST IT"}
-            </div>
-            {data?.sideASub ? (
-              <div
-                style={{
-                  color: "#cbd5e1",
-                  fontSize: 18,
-                  fontWeight: 600,
-                  marginTop: 8,
-                }}
-              >
-                {data.sideASub}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Center OR pill */}
-          <div
-            style={{
-              alignSelf: "center",
-              width: 52,
-              height: 52,
-              flexShrink: 0,
-              borderRadius: 999,
-              backgroundColor: "rgba(9, 14, 26, 0.92)",
-              border: `1.5px solid ${palette.border}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#f8fafc",
-              fontSize: 16,
-              fontWeight: 900,
-              letterSpacing: 1.2,
-              boxShadow: `0 0 22px ${palette.glow}`,
-              opacity: orPop,
-              transform: `scale(${interpolate(orPop, [0, 1], [0.5, 1])})`,
-            }}
-          >
-            OR
-          </div>
-
-          {/* Side B */}
-          <div
-            style={{
-              flex: 1,
-              background: `linear-gradient(155deg, ${palette.secondarySoft} 0%, rgba(15, 23, 42, 0.72) 100%)`,
-              borderRadius: 22,
-              padding: "26px 20px",
-              textAlign: "center",
-              border: `1.5px solid ${palette.secondary}${alt <= 0.5 ? "aa" : "44"}`,
-              boxShadow: `0 12px 34px ${palette.secondary}${alt <= 0.5 ? "36" : "14"}`,
-              opacity: rightPop,
-              transform: `translateX(${interpolate(rightPop, [0, 1], [22, 0])}px) scale(${
-                1 + (1 - alt) * 0.022
-              })`,
-            }}
-          >
-            <div
-              style={{
-                color: palette.secondary,
-                fontSize: 15,
-                fontWeight: 900,
-                letterSpacing: 1.8,
-                marginBottom: 8,
-              }}
-            >
-              SIDE B
-            </div>
-            <div
-              style={{
-                color: "#f8fafc",
-                fontSize: 30,
-                fontWeight: 900,
-                lineHeight: 1.15,
-                letterSpacing: 0.4,
-              }}
-            >
-              {data?.sideBLabel ?? "ADD BRAKES"}
-            </div>
-            {data?.sideBSub ? (
-              <div
-                style={{
-                  color: "#cbd5e1",
-                  fontSize: 18,
-                  fontWeight: 600,
-                  marginTop: 8,
-                }}
-              >
-                {data.sideBSub}
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <div
-          style={{
-            marginTop: 22,
+            flex: 1,
+            background: `linear-gradient(155deg, ${palette.primary} 0%, rgba(12,18,32,0.92) 150%)`,
+            borderRadius: 28,
+            padding: "36px 26px",
             textAlign: "center",
-            color: PALETTE.textMuted,
-            fontSize: 19,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            opacity: interpolate(localFrame, [14, 24], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            }),
+            boxShadow: `0 22px 54px ${palette.glow}, 0 0 ${Math.round(14 + alt * 22)}px ${palette.glow}`,
+            transform: `translateX(${interpolate(leftPop, [0, 1], [-24, 0])}px) rotate(-1.8deg) scale(${interpolate(
+              leftPop,
+              [0, 1],
+              [0.88, 1]
+            )})`,
+            opacity: leftPop,
           }}
         >
-          {data?.prompt ??
-            (endingStyle === "seamless_loop"
-              ? "Watch how this connects ↻"
-              : "Comment A or B ↓")}
+          <div style={{ color: "rgba(5,8,17,0.75)", fontSize: 16, fontWeight: 900, letterSpacing: 2.0 }}>
+            OPTION A
+          </div>
+          <div style={{ color: "#050811", fontSize: 34, fontWeight: 900, marginTop: 8, lineHeight: 1.1 }}>
+            {data?.sideALabel ?? "YES"}
+          </div>
+          {data?.sideASub ? (
+            <div style={{ color: "rgba(5,8,17,0.82)", fontSize: 20, fontWeight: 700, marginTop: 10 }}>
+              {data.sideASub}
+            </div>
+          ) : null}
         </div>
-      </GlassCard>
+
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: 72,
+            height: 72,
+            marginLeft: -36,
+            marginTop: -36,
+            borderRadius: "50%",
+            backgroundColor: "#050811",
+            border: "3px solid #ffffff",
+            color: "#ffffff",
+            fontSize: 22,
+            fontWeight: 900,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 5,
+            boxShadow: "0 10px 30px rgba(0,0,0,0.8)",
+            transform: `scale(${interpolate(orPop, [0, 1], [0.4, 1])})`,
+          }}
+        >
+          OR
+        </div>
+
+        <div
+          style={{
+            flex: 1,
+            background: "rgba(8, 12, 22, 0.78)",
+            border: `2.5px solid ${palette.secondary}`,
+            borderRadius: 28,
+            padding: "36px 26px",
+            textAlign: "center",
+            backdropFilter: "blur(20px)",
+            boxShadow: `0 22px 54px rgba(0,0,0,0.62), 0 0 ${Math.round(12 + (1 - alt) * 20)}px ${palette.secondarySoft}`,
+            transform: `translateX(${interpolate(rightPop, [0, 1], [24, 0])}px) rotate(1.8deg) scale(${interpolate(
+              rightPop,
+              [0, 1],
+              [0.88, 1]
+            )})`,
+            opacity: rightPop,
+          }}
+        >
+          <div style={{ color: palette.secondary, fontSize: 16, fontWeight: 900, letterSpacing: 2.0 }}>
+            OPTION B
+          </div>
+          <div style={{ color: "#ffffff", fontSize: 34, fontWeight: 900, marginTop: 8, lineHeight: 1.1 }}>
+            {data?.sideBLabel ?? "NO"}
+          </div>
+          {data?.sideBSub ? (
+            <div style={{ color: "rgba(255,255,255,0.78)", fontSize: 20, fontWeight: 700, marginTop: 10 }}>
+              {data.sideBSub}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Crisp bottom CTA pill */}
+      <div style={{ display: "flex", justifyContent: "center" }}>
+        <span
+          style={{
+            backgroundColor: "rgba(0,0,0,0.58)",
+            border: `1.5px solid rgba(255,255,255,0.28)`,
+            color: "#ffffff",
+            fontSize: 22,
+            fontWeight: 900,
+            letterSpacing: 1.2,
+            padding: "12px 30px",
+            borderRadius: 999,
+          }}
+        >
+          {data?.prompt ?? "Comment A or B ↓"}
+        </span>
+      </div>
     </div>
   );
 };

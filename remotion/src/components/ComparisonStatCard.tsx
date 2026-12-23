@@ -7,7 +7,6 @@ import {
   SPRING_BOUNCY,
   SPRING_SNAPPY,
 } from "../utils/animation";
-import { GlassCard } from "./GlassCard";
 
 interface ComparisonStatCardProps {
   comparison?: Partial<ComparisonData>;
@@ -26,6 +25,11 @@ const toneColor = (tone?: string) => {
   return PALETTE.blue;
 };
 
+/**
+ * Dual Floating Tilted Split Cards (NO enclosing rectangle box!):
+ * Left matte slab tilted -2.5deg vs right vivid accent hero card tilted +2.5deg,
+ * connected by a glowing circular VS / -> orb + floating metric pills below.
+ */
 export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
   comparison,
   metrics,
@@ -42,265 +46,250 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
 
   const localFrame = Math.max(0, frame - startSec * fps);
 
-  const safeTitle = comparison?.title ?? "SIGNAL SNAPSHOT";
-  const safeBadge = formatStatDisplay(comparison?.badge ?? "DAILY BRIEF");
+  const safeTitle = comparison?.title ?? "SIDE BY SIDE";
+  const safeBadge = formatStatDisplay(comparison?.badge ?? "");
   const safeLeftLabel = comparison?.leftLabel ?? "BEFORE";
   const safeLeftValue = formatStatDisplay(comparison?.leftValue ?? "—");
   const safeRightLabel = comparison?.rightLabel ?? "NOW";
   const safeRightValue = formatStatDisplay(comparison?.rightValue ?? "LIVE");
   const safeFootnote = comparison?.footnote ?? "";
   const safeMetrics = Array.isArray(metrics) ? metrics : [];
-  const accentPrimary = palette?.primary ?? PALETTE.emerald;
-  const accentGlow = palette?.glow ?? "rgba(34, 197, 94, 0.52)";
-  const accentSoft = palette?.soft ?? "rgba(34, 197, 94, 0.2)";
+  const accentPrimary = palette?.primary ?? PALETTE.cyan;
+  const accentSecondary = palette?.secondary ?? PALETTE.blue;
+  const accentGlow = palette?.glow ?? "rgba(56, 189, 248, 0.5)";
   const safeCenter = centerLabel ?? "VS";
   const leftLow = safeLeftValue.toLowerCase();
   const isPriceLeft =
     leftLow.includes("/mo") ||
     (leftLow.includes("$") && !/(m|b|k|million|billion)\b/.test(leftLow));
 
-  const enter = spring({
-    frame: localFrame,
-    fps,
-    config: SPRING_SNAPPY,
-  });
-  const leftPop = spring({
-    frame: Math.max(0, localFrame - 3),
-    fps,
-    config: SPRING_SNAPPY,
-  });
-  const vsPop = spring({
-    frame: Math.max(0, localFrame - 6),
-    fps,
-    config: SPRING_BOUNCY,
-  });
-  const rightPop = spring({
-    frame: Math.max(0, localFrame - 9),
-    fps,
-    config: SPRING_BOUNCY,
-  });
-  const countProgress = interpolate(localFrame, [4, 34], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  const enter = spring({ frame: localFrame, fps, config: SPRING_SNAPPY });
+  const leftPop = spring({ frame: Math.max(0, localFrame - 2), fps, config: SPRING_SNAPPY });
+  const vsPop = spring({ frame: Math.max(0, localFrame - 5), fps, config: SPRING_BOUNCY });
+  const rightPop = spring({ frame: Math.max(0, localFrame - 8), fps, config: SPRING_BOUNCY });
 
   return (
     <div
       style={{
         position: "absolute",
-        top: 196,
-        left: 44,
-        right: 44,
+        top: 204,
+        left: 48,
+        right: 48,
         opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
-        transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px) scale(${interpolate(
-          enter,
-          [0, 1],
-          [0.95, 1]
-        )})`,
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard palette={palette} accentColor={accentGlow}>
-        {/* Header row + borderless colored pill badge */}
-        <div
+      {/* Clean floating header bar */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 28,
+          padding: "0 6px",
+        }}
+      >
+        <span
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 24,
+            color: "#ffffff",
+            fontSize: 24,
+            fontWeight: 900,
+            letterSpacing: 2.2,
+            textShadow: "0 4px 16px rgba(0,0,0,0.7)",
           }}
         >
+          {safeTitle}
+        </span>
+        {safeBadge ? (
           <span
             style={{
-              color: PALETTE.textMuted,
-              fontSize: 21,
-              fontWeight: 800,
-              letterSpacing: 2.2,
-            }}
-          >
-            {safeTitle}
-          </span>
-          <span
-            style={{
-              backgroundColor: accentSoft,
-              color: accentPrimary,
-              fontSize: 19,
+              backgroundColor: accentPrimary,
+              color: "#050811",
+              fontSize: 18,
               fontWeight: 900,
-              letterSpacing: 1,
-              padding: "7px 18px",
+              letterSpacing: 1.2,
+              padding: "8px 20px",
               borderRadius: 999,
-              boxShadow: `0 0 22px ${accentGlow}`,
+              boxShadow: `0 6px 24px ${accentGlow}`,
             }}
           >
             {safeBadge}
           </span>
-        </div>
+        ) : null}
+      </div>
 
-        {/* Comparison split surfaces */}
+      {/* Two separate floating tilted cards + central VS orb */}
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "stretch",
+          gap: 26,
+          marginBottom: 30,
+        }}
+      >
         <div
           style={{
+            flex: 1,
+            background: "rgba(9, 13, 24, 0.74)",
+            border: "1.5px solid rgba(255,255,255,0.18)",
+            borderRadius: 30,
+            padding: "46px 26px",
+            textAlign: "center",
+            backdropFilter: "blur(20px)",
+            boxShadow: "0 28px 60px rgba(0,0,0,0.58)",
             display: "flex",
-            alignItems: "center",
-            gap: 20,
-            marginBottom: 24,
+            flexDirection: "column",
+            justifyContent: "center",
+            opacity: leftPop,
+            transform: `translateX(${interpolate(leftPop, [0, 1], [-28, 0])}px) rotate(-2.4deg)`,
           }}
         >
-          {/* Left surface */}
           <div
             style={{
-              flex: 1,
-              backgroundColor: "rgba(30, 41, 59, 0.56)",
-              borderRadius: 24,
-              padding: "26px 20px",
-              textAlign: "center",
-              opacity: leftPop,
-              transform: `translateX(${interpolate(leftPop, [0, 1], [-22, 0])}px)`,
-            }}
-          >
-            <div
-              style={{
-                color: PALETTE.textMuted,
-                fontSize: 17,
-                fontWeight: 700,
-                letterSpacing: 1.6,
-              }}
-            >
-              {safeLeftLabel}
-            </div>
-            <div
-              style={{
-                color: "#e2e8f0",
-                fontSize: safeLeftValue.length > 9 ? 36 : 48,
-                fontWeight: 900,
-                marginTop: 8,
-                textDecoration: isPriceLeft ? "line-through" : "none",
-                textDecorationColor: "rgba(248, 113, 113, 0.85)",
-                textDecorationThickness: 4,
-              }}
-            >
-              {formatCountUp(safeLeftValue, countProgress)}
-            </div>
-          </div>
-
-          <div
-            style={{
-              color: palette?.secondary ?? PALETTE.yellow,
-              fontSize: safeCenter === "VS" ? 30 : 34,
-              fontWeight: 900,
-              transform: `scale(${interpolate(vsPop, [0, 1], [0.5, 1])})`,
-              opacity: vsPop,
-              minWidth: 32,
-              textAlign: "center",
-            }}
-          >
-            {safeCenter}
-          </div>
-
-          {/* Right hero surface */}
-          <div
-            style={{
-              flex: 1.18,
-              background: `linear-gradient(145deg, ${accentSoft} 0%, rgba(15, 23, 42, 0.42) 100%)`,
-              borderRadius: 24,
-              padding: "26px 20px",
-              textAlign: "center",
-              boxShadow: `0 18px 46px ${accentGlow}, inset 0 1px 0 ${accentPrimary}55`,
-              opacity: rightPop,
-              transform: `scale(${interpolate(rightPop, [0, 1], [0.82, 1.0])})`,
-            }}
-          >
-            <div
-              style={{
-                color: accentPrimary,
-                fontSize: 17,
-                fontWeight: 800,
-                letterSpacing: 1.6,
-              }}
-            >
-              {safeRightLabel}
-            </div>
-            <div
-              style={{
-                color: "#ffffff",
-                fontSize: safeRightValue.length > 9 ? 38 : 52,
-                fontWeight: 900,
-                marginTop: 6,
-                textShadow: `0 0 22px ${accentGlow}`,
-              }}
-            >
-              {formatCountUp(safeRightValue, countProgress)}
-            </div>
-          </div>
-        </div>
-
-        {/* Supporting metrics row with staggered spring + count-up */}
-        <div style={{ display: "flex", gap: 14 }}>
-          {safeMetrics.slice(0, 3).map((m, idx) => {
-            const mPop = spring({
-              frame: Math.max(0, localFrame - (11 + idx * 4)),
-              fps,
-              config: SPRING_SNAPPY,
-            });
-            const mCount = interpolate(localFrame, [10 + idx * 4, 38 + idx * 4], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            });
-            return (
-              <div
-                key={idx}
-                style={{
-                  flex: 1,
-                  backgroundColor: "rgba(15, 23, 42, 0.64)",
-                  borderRadius: 18,
-                  padding: "16px 14px",
-                  textAlign: "center",
-                  opacity: mPop,
-                  transform: `translateY(${interpolate(mPop, [0, 1], [18, 0])}px)`,
-                }}
-              >
-                <div
-                  style={{
-                    color: PALETTE.textMuted,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    letterSpacing: 1.2,
-                  }}
-                >
-                  {m.label}
-                </div>
-                <div
-                  style={{
-                    color: toneColor(m.tone),
-                    fontSize: 32,
-                    fontWeight: 900,
-                    marginTop: 4,
-                  }}
-                >
-                  {formatCountUp(formatStatDisplay(m.value), mCount)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {safeFootnote ? (
-          <div
-            style={{
-              marginTop: 18,
-              color: PALETTE.textMuted,
+              color: "rgba(255,255,255,0.68)",
               fontSize: 19,
-              fontWeight: 600,
-              textAlign: "center",
-              opacity: interpolate(localFrame, [14, 24], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }),
+              fontWeight: 800,
+              letterSpacing: 2.0,
             }}
           >
-            {safeFootnote}
+            {safeLeftLabel}
           </div>
-        ) : null}
-      </GlassCard>
+          <div
+            style={{
+              color: "#f1f5f9",
+              fontSize: safeLeftValue.length > 9 ? 40 : 58,
+              fontWeight: 900,
+              marginTop: 12,
+              lineHeight: 1.08,
+              textDecoration: isPriceLeft ? "line-through" : "none",
+              textDecorationColor: "#fb7185",
+              textDecorationThickness: 5,
+            }}
+          >
+            {formatCountUp(safeLeftValue, 1)}
+          </div>
+        </div>
+
+        {/* Floating glowing center orb */}
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: 78,
+            height: 78,
+            marginLeft: -39,
+            marginTop: -39,
+            borderRadius: "50%",
+            background: "#050811",
+            border: `3px solid ${accentPrimary}`,
+            color: accentPrimary,
+            fontSize: safeCenter === "VS" ? 26 : 36,
+            fontWeight: 900,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 4,
+            boxShadow: `0 0 36px ${accentGlow}, 0 12px 26px rgba(0,0,0,0.7)`,
+            transform: `scale(${interpolate(vsPop, [0, 1], [0.4, 1])})`,
+          }}
+        >
+          {safeCenter}
+        </div>
+
+        <div
+          style={{
+            flex: 1.08,
+            background: `linear-gradient(145deg, ${accentPrimary} 0%, ${accentSecondary} 100%)`,
+            borderRadius: 30,
+            padding: "46px 26px",
+            textAlign: "center",
+            boxShadow: `0 28px 70px ${accentGlow}, 0 18px 40px rgba(0,0,0,0.52)`,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            opacity: rightPop,
+            transform: `translateX(${interpolate(rightPop, [0, 1], [28, 0])}px) rotate(2.4deg) scale(${interpolate(
+              rightPop,
+              [0, 1],
+              [0.86, 1.0]
+            )})`,
+          }}
+        >
+          <div
+            style={{
+              color: "rgba(5, 8, 17, 0.76)",
+              fontSize: 19,
+              fontWeight: 900,
+              letterSpacing: 2.0,
+            }}
+          >
+            {safeRightLabel}
+          </div>
+          <div
+            style={{
+              color: "#050811",
+              fontSize: safeRightValue.length > 9 ? 42 : 62,
+              fontWeight: 900,
+              marginTop: 10,
+              lineHeight: 1.06,
+            }}
+          >
+            {formatCountUp(safeRightValue, 1)}
+          </div>
+        </div>
+      </div>
+
+      {/* Supporting floating pill badges */}
+      <div style={{ display: "flex", gap: 16, justifyContent: "center" }}>
+        {safeMetrics.slice(0, 3).map((m, idx) => {
+          const mPop = spring({
+            frame: Math.max(0, localFrame - (5 + idx * 3)),
+            fps,
+            config: SPRING_SNAPPY,
+          });
+          const tc = toneColor(m.tone);
+          return (
+            <div
+              key={idx}
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0, 0, 0, 0.56)",
+                border: `1px solid ${tc}66`,
+                backdropFilter: "blur(16px)",
+                borderRadius: 20,
+                padding: "18px 18px",
+                textAlign: "center",
+                opacity: mPop,
+                transform: `translateY(${interpolate(mPop, [0, 1], [16, 0])}px)`,
+              }}
+            >
+              <div style={{ color: "rgba(255,255,255,0.68)", fontSize: 15, fontWeight: 800, letterSpacing: 1.4 }}>
+                {m.label}
+              </div>
+              <div style={{ color: tc, fontSize: 28, fontWeight: 900, marginTop: 6 }}>
+                {formatStatDisplay(m.value)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {safeFootnote ? (
+        <div
+          style={{
+            textAlign: "center",
+            marginTop: 18,
+            color: "rgba(255,255,255,0.72)",
+            fontSize: 19,
+            fontWeight: 600,
+            textShadow: "0 2px 10px rgba(0,0,0,0.7)",
+          }}
+        >
+          {safeFootnote}
+        </div>
+      ) : null}
     </div>
   );
 };

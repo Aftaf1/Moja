@@ -151,6 +151,13 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         if not title or not link:
             continue
 
+        # Ban raw Hacker News self-post formats ("Tell HN:", "Ask HN:") and strip prefixes cleanly
+        if re.match(r"^(?:tell|ask)\s+hn\s*:", title, re.I):
+            continue
+        title = re.sub(r"^(?:show|launch)\s+hn\s*:\s*", "", title, flags=re.I).strip()
+        if not title or len(title) < 12:
+            continue
+
         # Parse HN engagement stats from hnrss description
         points = 0
         comments = 0
@@ -165,7 +172,7 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         # Remove raw URLs and HN RSS boilerplate from summary text
         summary = re.sub(r"https?://\S+", "", summary)
         summary = re.sub(
-            r"(Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+)",
+            r"(Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+|^(?:tell|ask|show|launch)\s+hn\s*:\s*)",
             "",
             summary,
             flags=re.I,
@@ -173,19 +180,13 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         summary = re.sub(r"\s+", " ", summary).strip(" .;-–|")
         domain = extract_domain(link)
         if len(summary) < 20:
-            if source_name == "Hacker News" and points > 0:
-                summary = (
-                    f"Trending on Hacker News with {points} points and "
-                    f"{comments} comments from {domain}."
-                )
-            else:
-                summary = ""
+            summary = ""
 
         # Keep richer prose so the creative director can write specific breakdowns
         raw_sents = [
             s.strip(" .;-–|")
             for s in re.split(r"(?<=[.!?])\s+", summary)
-            if len(s.strip()) >= 18
+            if len(s.strip()) >= 18 and not re.match(r"^(?:tell|ask|show|launch)\s+hn\b", s.strip(), re.I)
         ]
         summary_numbers = re.findall(
             r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",

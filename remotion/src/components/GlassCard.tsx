@@ -14,10 +14,8 @@ interface GlassCardProps {
 }
 
 /**
- * Sleek MojaWire Holographic Glass Frame:
- * - Thin accent-colored glowing perimeter border & corner HUD reticle ticks
- * - Subtle inner holographic coordinate grid & glass scan shimmer
- * - Gentle continuous 3D perspective tilt + soft studio drop shadow
+ * Story-tinted Glass Container used selectively by browser/editor windows
+ * (no hardcoded green or uniform HUD rectangle on every beat!).
  */
 export const GlassCard: React.FC<GlassCardProps> = ({
   children,
@@ -25,9 +23,9 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   accentColor = "rgba(96, 165, 250, 0.45)",
   palette,
   flash = 0,
-  tiltStrength = 1,
-  showReflection = true,
-  reflectionHeight = 64,
+  tiltStrength = 0.85,
+  showReflection = false,
+  reflectionHeight = 48,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -36,14 +34,13 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   const primary = palette?.primary ?? "#60a5fa";
   const borderCol = palette?.border ?? "rgba(147, 197, 253, 0.65)";
   const glowCol = palette?.glow ?? accentColor;
+  const bgMid = palette?.bgMid ?? "rgba(15, 23, 42, 0.82)";
+  const bgBot = palette?.bgBot ?? "rgba(6, 10, 22, 0.88)";
   const flashClamped = Math.max(0, Math.min(1, flash));
 
-  // Gentle 3D holographic panel tilt in studio space
-  const rotY = Math.sin(t * 0.9) * 2.1 * tiltStrength;
-  const rotX = Math.cos(t * 0.72) * 1.3 * tiltStrength;
-
-  // Periodic faint horizontal holo shimmer sweep
-  const sheenX = ((t * 44) % 160) - 30;
+  const rotY = Math.sin(t * 0.9) * 1.8 * tiltStrength;
+  const rotX = Math.cos(t * 0.72) * 1.1 * tiltStrength;
+  const sheenX = ((t * 42) % 160) - 30;
 
   return (
     <div
@@ -54,60 +51,37 @@ export const GlassCard: React.FC<GlassCardProps> = ({
         transformStyle: "preserve-3d",
       }}
     >
-      {/* Diffused holographic backlight beneath frame */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
-          inset: "8% 4% -6% 4%",
-          borderRadius: 46,
+          inset: "10% 5% -6% 5%",
+          borderRadius: 42,
           background: glowCol,
-          opacity: 0.26 + flashClamped * 0.28,
-          filter: "blur(56px)",
+          opacity: 0.22 + flashClamped * 0.26,
+          filter: "blur(52px)",
           pointerEvents: "none",
           zIndex: 0,
         }}
       />
 
-      {/* Holographic Glass Panel */}
       <div
         style={{
           position: "relative",
           zIndex: 2,
-          background:
-            "linear-gradient(158deg, rgba(19, 29, 50, 0.80) 0%, rgba(9, 14, 27, 0.74) 100%)",
+          background: `linear-gradient(155deg, ${bgMid}e0 0%, ${bgBot}eb 100%)`,
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
           border: `1.5px solid ${borderCol}`,
-          borderRadius: 34,
-          padding: "38px 40px",
-          boxShadow: `0 34px 80px rgba(2, 6, 18, 0.78), 0 0 ${
-            Math.round(28 + flashClamped * 34)
-          }px ${glowCol}, inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 28px ${
-            palette?.soft ?? "rgba(96, 165, 250, 0.10)"
-          }`,
+          borderRadius: 30,
+          padding: "34px 36px",
+          boxShadow: `0 32px 76px rgba(0, 0, 0, 0.62), 0 0 ${Math.round(
+            24 + flashClamped * 28
+          )}px ${glowCol}, inset 0 1px 0 rgba(255, 255, 255, 0.22)`,
           overflow: "hidden",
           ...style,
         }}
       >
-        {/* Subtle inner holographic coordinate grid */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: `linear-gradient(${primary}14 1px, transparent 1px), linear-gradient(90deg, ${primary}14 1px, transparent 1px)`,
-            backgroundSize: "38px 38px",
-            maskImage:
-              "radial-gradient(ellipse 90% 90% at 50% 45%, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.22) 82%, transparent 100%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 90% 90% at 50% 45%, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.22) 82%, transparent 100%)",
-            pointerEvents: "none",
-            zIndex: 0,
-          }}
-        />
-
-        {/* Diagonal holographic glass sheen */}
         <div
           aria-hidden="true"
           style={{
@@ -115,7 +89,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
             top: -120,
             bottom: -120,
             left: `${sheenX}%`,
-            width: 140,
+            width: 130,
             background:
               "linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0) 100%)",
             transform: "skewX(-18deg)",
@@ -123,54 +97,20 @@ export const GlassCard: React.FC<GlassCardProps> = ({
             zIndex: 0,
           }}
         />
-
-        {/* Top glossy specular bevel */}
         <div
           aria-hidden="true"
           style={{
             position: "absolute",
             top: 0,
-            left: "10%",
-            right: "10%",
-            height: 2,
-            background: `linear-gradient(90deg, rgba(255,255,255,0) 0%, ${primary} 50%, rgba(255,255,255,0) 100%)`,
-            opacity: 0.72 + flashClamped * 0.28,
+            left: "8%",
+            right: "8%",
+            height: 2.5,
+            background: `linear-gradient(90deg, transparent 0%, ${primary} 50%, transparent 100%)`,
+            opacity: 0.78 + flashClamped * 0.22,
             pointerEvents: "none",
             zIndex: 1,
           }}
         />
-
-        {/* Four subtle glowing HUD corner bracket ticks inside holo frame */}
-        {[
-          { top: 14, left: 14, bt: true, bl: true },
-          { top: 14, right: 14, bt: true, br: true },
-          { bottom: 14, left: 14, bb: true, bl: true },
-          { bottom: 14, right: 14, bb: true, br: true },
-        ].map((c, ci) => (
-          <span
-            key={ci}
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              width: 16,
-              height: 16,
-              top: c.top,
-              bottom: c.bottom,
-              left: c.left,
-              right: c.right,
-              borderTop: c.bt ? `2.5px solid ${primary}` : "none",
-              borderBottom: c.bb ? `2.5px solid ${primary}` : "none",
-              borderLeft: c.bl ? `2.5px solid ${primary}` : "none",
-              borderRight: c.br ? `2.5px solid ${primary}` : "none",
-              opacity: 0.8 + flashClamped * 0.2,
-              borderRadius: 3,
-              pointerEvents: "none",
-              zIndex: 3,
-            }}
-          />
-        ))}
-
-        {/* Frame flash wash on Frame 1 or micro-frame cuts */}
         {flashClamped > 0.02 && (
           <div
             aria-hidden="true"
@@ -178,46 +118,27 @@ export const GlassCard: React.FC<GlassCardProps> = ({
               position: "absolute",
               inset: 0,
               background: `radial-gradient(circle at 50% 35%, ${primary} 0%, transparent 72%)`,
-              opacity: flashClamped * 0.22,
+              opacity: flashClamped * 0.2,
               pointerEvents: "none",
               zIndex: 1,
             }}
           />
         )}
-
         <div style={{ position: "relative", zIndex: 2 }}>{children}</div>
       </div>
 
-      {/* Glossy vertical floor reflection sheen beneath floating holo panel */}
       {showReflection && (
         <div
           aria-hidden="true"
           style={{
             position: "relative",
             height: reflectionHeight,
-            marginTop: 8,
-            overflow: "hidden",
+            marginTop: 6,
+            background: `linear-gradient(180deg, ${primary}28 0%, transparent 100%)`,
+            filter: "blur(18px)",
             pointerEvents: "none",
-            opacity: 0.26,
-            filter: "blur(7px)",
-            maskImage:
-              "linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%)",
-            WebkitMaskImage:
-              "linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%)",
           }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: "6%",
-              right: "6%",
-              height: reflectionHeight,
-              borderRadius: "28px 28px 0 0",
-              background: `linear-gradient(180deg, ${glowCol} 0%, rgba(15, 23, 42, 0.08) 70%, transparent 100%)`,
-            }}
-          />
-        </div>
+        />
       )}
     </div>
   );

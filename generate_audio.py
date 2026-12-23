@@ -27,6 +27,9 @@ import wave
 from generate_sfx import ensure_sfx_library, make_ambient_bed_wav
 
 SAMPLE_RATE = 44100
+LOCKED_VOICE_ID = "en-US-AndrewMultilingualNeural"
+LOCKED_VOICE_RATE = "+10%"
+LOCKED_VOICE_PITCH = "+4Hz"
 
 
 def probe_duration(path: str) -> float:
@@ -495,13 +498,15 @@ def main():
 
     opt_rules = plan.get("optimizationRules") or {}
     max_hold_sec = float(opt_rules.get("maxMicroFrameHoldSec") or 2.2)
-    hook_intensity = opt_rules.get("hookIntensity") or "high"
-    default_rate = "+12%" if hook_intensity == "ultra" else ("+8%" if hook_intensity == "normal" else "+10%")
 
-    voice = args.voice or plan.get("voice") or "en-US-AndrewMultilingualNeural"
-    rate = args.rate or plan.get("voiceRate") or default_rate
-    pitch = args.pitch or plan.get("voicePitch") or "+4Hz"
-    theme = plan.get("theme") or "dev_tools"
+    # Hard-lock original MojaWire TTS voice — NEVER silently switch to another speaker.
+    requested_voice = args.voice or plan.get("voice") or LOCKED_VOICE_ID
+    if requested_voice != LOCKED_VOICE_ID:
+        print(f"WARN: Overriding voice '{requested_voice}' -> locked voice '{LOCKED_VOICE_ID}'.")
+    voice = LOCKED_VOICE_ID
+    rate = args.rate or LOCKED_VOICE_RATE
+    pitch = args.pitch or LOCKED_VOICE_PITCH
+    theme = plan.get("theme") or "ai_research"
     hook_style = plan.get("hookStyle") or "direct_question"
     full_script = (
         plan.get("fullScript")
@@ -519,25 +524,30 @@ def main():
         raw_wav = os.path.join(tmpdir, "full_raw.wav")
         tight_wav = os.path.join(tmpdir, "full_tight.wav")
 
-        # ONE continuous TTS pass (zero stitch seams, zero pitch resets!)
+        # ONE continuous TTS pass using ONLY the locked voice (retry transient 1006 resets, NEVER swap voices!)
         words_raw = []
         used_tts = False
-        fallback_voices = [voice, "en-US-GuyNeural", "en-US-AriaNeural"]
-        for attempt, try_voice in enumerate(fallback_voices, start=1):
+        max_attempts = 6
+        for attempt in range(1, max_attempts + 1):
             try:
                 words_raw = asyncio.run(
-                    synthesize_full_script(full_script, raw_mp3, try_voice, rate, pitch)
+                    synthesize_full_script(full_script, raw_mp3, LOCKED_VOICE_ID, rate, pitch)
                 )
-                if probe_duration(raw_mp3) > 0.5:
+                if probe_duration(raw_mp3) > 0.5 and len(words_raw) > 0:
                     used_tts = True
-                    voice = try_voice
+                    voice = LOCKED_VOICE_ID
                     break
+                print(f"WARN: locked voice attempt {attempt}/{max_attempts} returned empty/short audio; retrying.")
             except Exception as exc:
-                print(f"WARN: edge-tts single-pass attempt {attempt} ({try_voice}) failed: {exc}")
-                _t.sleep(0.8 * attempt)
+                print(f"WARN: edge-tts locked voice attempt {attempt}/{max_attempts} ({LOCKED_VOICE_ID}) failed: {exc}")
+            if attempt < max_attempts:
+                _t.sleep(min(6.0, 1.2 * attempt))
 
         if not used_tts:
-            raise RuntimeError("Single-pass edge-tts failed on all fallback voices.")
+            raise RuntimeError(
+                f"Single-pass edge-tts failed after {max_attempts} attempts on locked voice {LOCKED_VOICE_ID}. "
+                "Refusing to substitute a different voice."
+            )
 
         # Convert to mono 44.1kHz PCM WAV and tighten any silence gaps > 180ms
         subprocess.run(
