@@ -1,5 +1,5 @@
-import { SpringConfig } from "remotion";
-import { WordTiming } from "../types";
+import { Easing, SpringConfig } from "remotion";
+import { CardEntranceStyle, WordTiming } from "../types";
 
 export const SPRING_SNAPPY: Partial<SpringConfig> = {
   damping: 13,
@@ -19,29 +19,36 @@ export const SPRING_SMOOTH: Partial<SpringConfig> = {
   mass: 0.84,
 };
 
+export const EASE_OUT_EXPO = Easing.bezier(0.16, 1, 0.3, 1);
+
+export function getSpringForEntrance(style?: CardEntranceStyle): Partial<SpringConfig> {
+  if (style === "scale_snap") return { damping: 14, stiffness: 250, mass: 0.68 };
+  if (style === "blur_glide") return { damping: 24, stiffness: 160, mass: 0.85 };
+  if (style === "slide_whip") return SPRING_SNAPPY;
+  return SPRING_BOUNCY;
+}
+
 /**
- * Animates numeric values inside formatted labels like "100%", "+100%", "-15%",
- * "14.2K", "490 PTS", or "$20/mo" from 0 up to the target value.
+ * Normalizes stat and currency casing consistently:
+ * "$78b" / "$78 billion" -> "$78B", "$40m" -> "$40M", "4.8k" -> "4.8K".
  */
-export function formatCountUp(raw: string, progress: number): string {
+export function formatStatDisplay(raw: string): string {
   if (!raw) return "";
-  const p = Math.max(0, Math.min(1, progress));
-  if (p >= 0.995) return raw;
+  let s = raw.trim();
+  s = s.replace(/(\$?\s*\d+(?:\.\d+)?)\s*(?:billion|b)\b/gi, (_, n) => `${n.replace(/\s+/g, "")}B`);
+  s = s.replace(/(\$?\s*\d+(?:\.\d+)?)\s*(?:million|m)\b/gi, (_, n) => `${n.replace(/\s+/g, "")}M`);
+  s = s.replace(/(\$?\s*\d+(?:\.\d+)?)\s*(?:thousand|k)\b/gi, (_, n) => `${n.replace(/\s+/g, "")}K`);
+  s = s.replace(/(\$?\s*\d+(?:\.\d+)?)\s*\/mo\b/gi, (_, n) => `${n.replace(/\s+/g, "")}/MO`);
+  s = s.replace(/\$\s+/g, "$");
+  return s;
+}
 
-  const m = raw.match(/^([^0-9]*)(\d+(?:\.\d+)?)(.*)$/);
-  if (!m) return raw;
-
-  const [, prefix, numStr, suffix] = m;
-  const target = parseFloat(numStr);
-  if (!Number.isFinite(target)) return raw;
-
-  const hasDecimal = numStr.includes(".");
-  const eased = 1 - Math.pow(1 - p, 3);
-  const current = target * eased;
-  const formatted = hasDecimal
-    ? current.toFixed(numStr.split(".")[1].length)
-    : Math.round(current).toString();
-  return `${prefix}${formatted}${suffix}`;
+/**
+ * Displays stat metrics crisply using exact story figures immediately on entrance
+ * (never rolling through distorted intermediates like $11B, 16,400, 292 pts, or R1).
+ */
+export function formatCountUp(raw: string, _progress: number): string {
+  return formatStatDisplay(raw);
 }
 
 export function pulsingAlpha(frame: number, fps: number, speed = 2.4): number {

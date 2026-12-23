@@ -7,9 +7,17 @@ export type StoryTheme =
   | "safety_policy"
   | "debate_opinion"
   | "open_source"
-  | "product_launch";
+  | "product_launch"
+  | "hardware_infra";
 
 export type BackdropConcept =
+  | "mobile_apps"
+  | "coding_dev"
+  | "funding_markets"
+  | "ai_research_3d"
+  | "safety_policy"
+  | "hardware_infra"
+  // legacy aliases kept for backward compatibility with older props
   | "neural_blueprint"
   | "isometric_terminal"
   | "glossy_floor"
@@ -17,7 +25,6 @@ export type BackdropConcept =
   | "editorial_slate"
   | "charcoal_blueprint"
   | "studio_spotlight"
-  // legacy aliases kept for backward compatibility with older props
   | "spotlight_studio"
   | "isometric_grid"
   | "glossy_reflection"
@@ -27,6 +34,26 @@ export type BackdropConcept =
 export type CameraMove = "zoom_in" | "iso_pan" | "tilt_parallax" | "pull_back";
 
 export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap";
+
+export type CardEntranceStyle =
+  | "spring_punch"
+  | "slide_whip"
+  | "scale_snap"
+  | "blur_glide";
+
+export type HookIntensity = "normal" | "high" | "ultra";
+
+export type EndingStyle =
+  | "comment_bait_split"
+  | "seamless_loop"
+  | "hybrid_loop_split";
+
+export interface OptimizationRules {
+  maxMicroFrameHoldSec?: number;
+  cardEntranceStyle?: CardEntranceStyle;
+  hookIntensity?: HookIntensity;
+  endingStyle?: EndingStyle;
+}
 
 export type HookArchetype =
   | "curiosity_twist"
@@ -169,6 +196,7 @@ export interface Storyboard {
   tools: string[];
   concept: BackdropConcept;
   palette: AccentPalette;
+  optimizationRules?: OptimizationRules;
   voice: string;
   voiceRate: string;
   durationSeconds: number;

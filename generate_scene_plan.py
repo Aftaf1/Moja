@@ -17,64 +17,303 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 import random
 import re
 
 
+DEFAULT_OPT_RULES = {
+    "maxMicroFrameHoldSec": 2.2,
+    "cardEntranceStyle": "spring_punch",
+    "hookIntensity": "high",
+    "endingStyle": "comment_bait_split",
+}
+
+
+def load_optimization_rules(path: str = "config/optimization_rules.json") -> dict:
+    rules = dict(DEFAULT_OPT_RULES)
+    if path and os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            if isinstance(raw, dict):
+                if "maxMicroFrameHoldSec" in raw:
+                    rules["maxMicroFrameHoldSec"] = max(1.2, min(3.0, float(raw["maxMicroFrameHoldSec"])))
+                if raw.get("cardEntranceStyle") in ("spring_punch", "slide_whip", "scale_snap", "blur_glide"):
+                    rules["cardEntranceStyle"] = raw["cardEntranceStyle"]
+                if raw.get("hookIntensity") in ("normal", "high", "ultra"):
+                    rules["hookIntensity"] = raw["hookIntensity"]
+                if raw.get("endingStyle") in ("comment_bait_split", "seamless_loop", "hybrid_loop_split"):
+                    rules["endingStyle"] = raw["endingStyle"]
+        except Exception:
+            pass
+    return rules
+
+
+# 6 Canonical Story-Matched Animated Environments with coordinated palettes
+ENV_PALETTES = {
+    "mobile_apps": [
+        {
+            "name": "blue_violet",
+            "primary": "#60a5fa",
+            "soft": "rgba(96, 165, 250, 0.24)",
+            "border": "rgba(147, 197, 253, 0.82)",
+            "secondary": "#a78bfa",
+            "secondarySoft": "rgba(167, 139, 250, 0.22)",
+            "positive": "#34d399",
+            "glow": "rgba(96, 165, 250, 0.48)",
+            "bgTop": "#060914",
+            "bgMid": "#101633",
+            "bgBot": "#04060e",
+        },
+        {
+            "name": "sky_coral",
+            "primary": "#38bdf8",
+            "soft": "rgba(56, 189, 248, 0.22)",
+            "border": "rgba(125, 211, 252, 0.82)",
+            "secondary": "#fb7185",
+            "secondarySoft": "rgba(251, 113, 133, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(56, 189, 248, 0.48)",
+            "bgTop": "#070a14",
+            "bgMid": "#10192c",
+            "bgBot": "#04060c",
+        },
+        {
+            "name": "indigo_cyan",
+            "primary": "#818cf8",
+            "soft": "rgba(129, 140, 248, 0.22)",
+            "border": "rgba(165, 180, 252, 0.84)",
+            "secondary": "#22d3ee",
+            "secondarySoft": "rgba(34, 211, 238, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(129, 140, 248, 0.48)",
+            "bgTop": "#060814",
+            "bgMid": "#10142e",
+            "bgBot": "#04050e",
+        },
+    ],
+    "coding_dev": [
+        {
+            "name": "teal_mint",
+            "primary": "#2dd4bf",
+            "soft": "rgba(45, 212, 191, 0.22)",
+            "border": "rgba(94, 234, 212, 0.84)",
+            "secondary": "#6ee7b7",
+            "secondarySoft": "rgba(110, 231, 183, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(45, 212, 191, 0.48)",
+            "bgTop": "#080d12",
+            "bgMid": "#0f1b22",
+            "bgBot": "#05080b",
+        },
+        {
+            "name": "lime_sky",
+            "primary": "#a3e635",
+            "soft": "rgba(163, 230, 53, 0.20)",
+            "border": "rgba(190, 242, 100, 0.82)",
+            "secondary": "#38bdf8",
+            "secondarySoft": "rgba(56, 189, 248, 0.18)",
+            "positive": "#22c55e",
+            "glow": "rgba(163, 230, 53, 0.46)",
+            "bgTop": "#060b10",
+            "bgMid": "#0a171c",
+            "bgBot": "#04080c",
+        },
+        {
+            "name": "emerald_cyan",
+            "primary": "#34d399",
+            "soft": "rgba(52, 211, 153, 0.22)",
+            "border": "rgba(110, 231, 183, 0.82)",
+            "secondary": "#22d3ee",
+            "secondarySoft": "rgba(34, 211, 238, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(52, 211, 153, 0.46)",
+            "bgTop": "#080d14",
+            "bgMid": "#0e1a22",
+            "bgBot": "#05080e",
+        },
+    ],
+    "funding_markets": [
+        {
+            "name": "emerald_gold",
+            "primary": "#10b981",
+            "soft": "rgba(16, 185, 129, 0.24)",
+            "border": "rgba(52, 211, 153, 0.82)",
+            "secondary": "#facc15",
+            "secondarySoft": "rgba(250, 204, 21, 0.22)",
+            "positive": "#34d399",
+            "glow": "rgba(16, 185, 129, 0.50)",
+            "bgTop": "#050a12",
+            "bgMid": "#0b1a1b",
+            "bgBot": "#04070b",
+        },
+        {
+            "name": "gold_sky",
+            "primary": "#facc15",
+            "soft": "rgba(250, 204, 21, 0.22)",
+            "border": "rgba(253, 224, 71, 0.84)",
+            "secondary": "#38bdf8",
+            "secondarySoft": "rgba(56, 189, 248, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(250, 204, 21, 0.48)",
+            "bgTop": "#0a0a12",
+            "bgMid": "#1b1710",
+            "bgBot": "#06060a",
+        },
+        {
+            "name": "teal_gold",
+            "primary": "#2dd4bf",
+            "soft": "rgba(45, 212, 191, 0.22)",
+            "border": "rgba(94, 234, 212, 0.82)",
+            "secondary": "#fbbf24",
+            "secondarySoft": "rgba(251, 191, 36, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(45, 212, 191, 0.46)",
+            "bgTop": "#060c11",
+            "bgMid": "#0c1d1f",
+            "bgBot": "#04080b",
+        },
+    ],
+    "ai_research_3d": [
+        {
+            "name": "cyan_indigo",
+            "primary": "#22d3ee",
+            "soft": "rgba(34, 211, 238, 0.22)",
+            "border": "rgba(103, 232, 249, 0.80)",
+            "secondary": "#818cf8",
+            "secondarySoft": "rgba(129, 140, 248, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(34, 211, 238, 0.48)",
+            "bgTop": "#050b16",
+            "bgMid": "#08182b",
+            "bgBot": "#040812",
+        },
+        {
+            "name": "violet_cyan",
+            "primary": "#a78bfa",
+            "soft": "rgba(167, 139, 250, 0.22)",
+            "border": "rgba(196, 181, 253, 0.82)",
+            "secondary": "#22d3ee",
+            "secondarySoft": "rgba(34, 211, 238, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(167, 139, 250, 0.46)",
+            "bgTop": "#080714",
+            "bgMid": "#14102b",
+            "bgBot": "#05040d",
+        },
+        {
+            "name": "sky_mint",
+            "primary": "#38bdf8",
+            "soft": "rgba(56, 189, 248, 0.22)",
+            "border": "rgba(125, 211, 252, 0.82)",
+            "secondary": "#34d399",
+            "secondarySoft": "rgba(52, 211, 153, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(56, 189, 248, 0.48)",
+            "bgTop": "#060b12",
+            "bgMid": "#0b1a24",
+            "bgBot": "#04080e",
+        },
+    ],
+    "safety_policy": [
+        {
+            "name": "amber_crimson",
+            "primary": "#f59e0b",
+            "soft": "rgba(245, 158, 11, 0.24)",
+            "border": "rgba(251, 191, 36, 0.84)",
+            "secondary": "#fb7185",
+            "secondarySoft": "rgba(251, 113, 133, 0.22)",
+            "positive": "#22c55e",
+            "glow": "rgba(245, 158, 11, 0.50)",
+            "bgTop": "#100809",
+            "bgMid": "#220f12",
+            "bgBot": "#070406",
+        },
+        {
+            "name": "crimson_amber",
+            "primary": "#fb7185",
+            "soft": "rgba(251, 113, 133, 0.24)",
+            "border": "rgba(253, 164, 175, 0.84)",
+            "secondary": "#fbbf24",
+            "secondarySoft": "rgba(251, 191, 36, 0.20)",
+            "positive": "#22c55e",
+            "glow": "rgba(251, 113, 133, 0.50)",
+            "bgTop": "#110910",
+            "bgMid": "#24101c",
+            "bgBot": "#070408",
+        },
+        {
+            "name": "indigo_coral",
+            "primary": "#fb7185",
+            "soft": "rgba(251, 113, 133, 0.23)",
+            "border": "rgba(253, 164, 175, 0.84)",
+            "secondary": "#818cf8",
+            "secondarySoft": "rgba(129, 140, 248, 0.22)",
+            "positive": "#34d399",
+            "glow": "rgba(251, 113, 133, 0.48)",
+            "bgTop": "#070b18",
+            "bgMid": "#121831",
+            "bgBot": "#050711",
+        },
+    ],
+    "hardware_infra": [
+        {
+            "name": "cyan_amber",
+            "primary": "#22d3ee",
+            "soft": "rgba(34, 211, 238, 0.22)",
+            "border": "rgba(103, 232, 249, 0.82)",
+            "secondary": "#f59e0b",
+            "secondarySoft": "rgba(245, 158, 11, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(34, 211, 238, 0.48)",
+            "bgTop": "#050a14",
+            "bgMid": "#0b1726",
+            "bgBot": "#03070d",
+        },
+        {
+            "name": "lime_cyan",
+            "primary": "#84cc16",
+            "soft": "rgba(132, 204, 22, 0.22)",
+            "border": "rgba(163, 230, 53, 0.82)",
+            "secondary": "#22d3ee",
+            "secondarySoft": "rgba(34, 211, 238, 0.20)",
+            "positive": "#22c55e",
+            "glow": "rgba(132, 204, 22, 0.46)",
+            "bgTop": "#060c10",
+            "bgMid": "#0d1b18",
+            "bgBot": "#04080a",
+        },
+        {
+            "name": "amber_sky",
+            "primary": "#fbbf24",
+            "soft": "rgba(251, 191, 36, 0.22)",
+            "border": "rgba(252, 211, 77, 0.82)",
+            "secondary": "#38bdf8",
+            "secondarySoft": "rgba(56, 189, 248, 0.20)",
+            "positive": "#34d399",
+            "glow": "rgba(251, 191, 36, 0.46)",
+            "bgTop": "#0a0c12",
+            "bgMid": "#141a24",
+            "bgBot": "#05070c",
+        },
+    ],
+}
+
+CANONICAL_ENVS = [
+    "mobile_apps",
+    "coding_dev",
+    "funding_markets",
+    "ai_research_3d",
+    "safety_policy",
+    "hardware_infra",
+]
+
+
 THEMES = {
     "ai_research": {
         "label": "AI RESEARCH",
-        "variants": [
-            {
-                "concept": "neural_blueprint",
-                "palette": {
-                    "name": "cyan_indigo",
-                    "primary": "#22d3ee",
-                    "soft": "rgba(34, 211, 238, 0.22)",
-                    "border": "rgba(103, 232, 249, 0.80)",
-                    "secondary": "#818cf8",
-                    "secondarySoft": "rgba(129, 140, 248, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(34, 211, 238, 0.48)",
-                    "bgTop": "#050b16",
-                    "bgMid": "#08182b",
-                    "bgBot": "#040812",
-                },
-            },
-            {
-                "concept": "isometric_terminal",
-                "palette": {
-                    "name": "sky_mint",
-                    "primary": "#38bdf8",
-                    "soft": "rgba(56, 189, 248, 0.22)",
-                    "border": "rgba(125, 211, 252, 0.82)",
-                    "secondary": "#34d399",
-                    "secondarySoft": "rgba(52, 211, 153, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(56, 189, 248, 0.48)",
-                    "bgTop": "#060b12",
-                    "bgMid": "#0b1a24",
-                    "bgBot": "#04080e",
-                },
-            },
-            {
-                "concept": "studio_spotlight",
-                "palette": {
-                    "name": "violet_cyan",
-                    "primary": "#a78bfa",
-                    "soft": "rgba(167, 139, 250, 0.22)",
-                    "border": "rgba(196, 181, 253, 0.82)",
-                    "secondary": "#22d3ee",
-                    "secondarySoft": "rgba(34, 211, 238, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(167, 139, 250, 0.46)",
-                    "bgTop": "#080714",
-                    "bgMid": "#14102b",
-                    "bgBot": "#05040d",
-                },
-            },
-        ],
         "module_priority": [
             "workflow_diagram",
             "timeline_scrubber",
@@ -86,56 +325,6 @@ THEMES = {
     },
     "dev_tools": {
         "label": "DEV TOOLS",
-        "variants": [
-            {
-                "concept": "isometric_terminal",
-                "palette": {
-                    "name": "lime_sky",
-                    "primary": "#a3e635",
-                    "soft": "rgba(163, 230, 53, 0.20)",
-                    "border": "rgba(190, 242, 100, 0.82)",
-                    "secondary": "#38bdf8",
-                    "secondarySoft": "rgba(56, 189, 248, 0.18)",
-                    "positive": "#22c55e",
-                    "glow": "rgba(163, 230, 53, 0.46)",
-                    "bgTop": "#060b10",
-                    "bgMid": "#0a171c",
-                    "bgBot": "#04080c",
-                },
-            },
-            {
-                "concept": "charcoal_blueprint",
-                "palette": {
-                    "name": "emerald_cyan",
-                    "primary": "#34d399",
-                    "soft": "rgba(52, 211, 153, 0.22)",
-                    "border": "rgba(110, 231, 183, 0.82)",
-                    "secondary": "#22d3ee",
-                    "secondarySoft": "rgba(34, 211, 238, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(52, 211, 153, 0.46)",
-                    "bgTop": "#0b0f14",
-                    "bgMid": "#111a22",
-                    "bgBot": "#070a0f",
-                },
-            },
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "amber_lime",
-                    "primary": "#facc15",
-                    "soft": "rgba(250, 204, 21, 0.20)",
-                    "border": "rgba(253, 224, 71, 0.82)",
-                    "secondary": "#a3e635",
-                    "secondarySoft": "rgba(163, 230, 53, 0.18)",
-                    "positive": "#22c55e",
-                    "glow": "rgba(250, 204, 21, 0.44)",
-                    "bgTop": "#090b0e",
-                    "bgMid": "#151a14",
-                    "bgBot": "#050709",
-                },
-            },
-        ],
         "module_priority": [
             "terminal_diff",
             "browser_window",
@@ -146,57 +335,7 @@ THEMES = {
         ],
     },
     "benchmarks_funding": {
-        "label": "BENCHMARKS",
-        "variants": [
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "emerald_gold",
-                    "primary": "#10b981",
-                    "soft": "rgba(16, 185, 129, 0.24)",
-                    "border": "rgba(52, 211, 153, 0.82)",
-                    "secondary": "#facc15",
-                    "secondarySoft": "rgba(250, 204, 21, 0.22)",
-                    "positive": "#34d399",
-                    "glow": "rgba(16, 185, 129, 0.50)",
-                    "bgTop": "#050a12",
-                    "bgMid": "#0b1a1b",
-                    "bgBot": "#04070b",
-                },
-            },
-            {
-                "concept": "studio_spotlight",
-                "palette": {
-                    "name": "gold_sky",
-                    "primary": "#facc15",
-                    "soft": "rgba(250, 204, 21, 0.22)",
-                    "border": "rgba(253, 224, 71, 0.84)",
-                    "secondary": "#38bdf8",
-                    "secondarySoft": "rgba(56, 189, 248, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(250, 204, 21, 0.48)",
-                    "bgTop": "#0a0a12",
-                    "bgMid": "#1b1710",
-                    "bgBot": "#06060a",
-                },
-            },
-            {
-                "concept": "isometric_terminal",
-                "palette": {
-                    "name": "teal_gold",
-                    "primary": "#2dd4bf",
-                    "soft": "rgba(45, 212, 191, 0.22)",
-                    "border": "rgba(94, 234, 212, 0.82)",
-                    "secondary": "#fbbf24",
-                    "secondarySoft": "rgba(251, 191, 36, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(45, 212, 191, 0.46)",
-                    "bgTop": "#060c11",
-                    "bgMid": "#0c1d1f",
-                    "bgBot": "#04080b",
-                },
-            },
-        ],
+        "label": "FUNDING & MARKETS",
         "module_priority": [
             "comparison_cards",
             "pillar_chart",
@@ -208,56 +347,6 @@ THEMES = {
     },
     "safety_policy": {
         "label": "SAFETY & POLICY",
-        "variants": [
-            {
-                "concept": "spotlight_amber",
-                "palette": {
-                    "name": "amber_crimson",
-                    "primary": "#f59e0b",
-                    "soft": "rgba(245, 158, 11, 0.24)",
-                    "border": "rgba(251, 191, 36, 0.84)",
-                    "secondary": "#fb7185",
-                    "secondarySoft": "rgba(251, 113, 133, 0.22)",
-                    "positive": "#22c55e",
-                    "glow": "rgba(245, 158, 11, 0.50)",
-                    "bgTop": "#100809",
-                    "bgMid": "#220f12",
-                    "bgBot": "#070406",
-                },
-            },
-            {
-                "concept": "editorial_slate",
-                "palette": {
-                    "name": "crimson_amber",
-                    "primary": "#fb7185",
-                    "soft": "rgba(251, 113, 133, 0.24)",
-                    "border": "rgba(253, 164, 175, 0.84)",
-                    "secondary": "#fbbf24",
-                    "secondarySoft": "rgba(251, 191, 36, 0.20)",
-                    "positive": "#22c55e",
-                    "glow": "rgba(251, 113, 133, 0.50)",
-                    "bgTop": "#110910",
-                    "bgMid": "#24101c",
-                    "bgBot": "#070408",
-                },
-            },
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "coral_orange",
-                    "primary": "#fb923c",
-                    "soft": "rgba(251, 146, 60, 0.24)",
-                    "border": "rgba(253, 186, 116, 0.84)",
-                    "secondary": "#f43f5e",
-                    "secondarySoft": "rgba(244, 63, 94, 0.22)",
-                    "positive": "#22c55e",
-                    "glow": "rgba(251, 146, 60, 0.48)",
-                    "bgTop": "#0e090a",
-                    "bgMid": "#1e1210",
-                    "bgBot": "#060405",
-                },
-            },
-        ],
         "module_priority": [
             "quote_debate",
             "timeline_scrubber",
@@ -269,56 +358,6 @@ THEMES = {
     },
     "debate_opinion": {
         "label": "DEBATE & OPINION",
-        "variants": [
-            {
-                "concept": "studio_spotlight",
-                "palette": {
-                    "name": "indigo_coral",
-                    "primary": "#fb7185",
-                    "soft": "rgba(251, 113, 133, 0.23)",
-                    "border": "rgba(253, 164, 175, 0.84)",
-                    "secondary": "#818cf8",
-                    "secondarySoft": "rgba(129, 140, 248, 0.22)",
-                    "positive": "#34d399",
-                    "glow": "rgba(251, 113, 133, 0.48)",
-                    "bgTop": "#070b18",
-                    "bgMid": "#121831",
-                    "bgBot": "#050711",
-                },
-            },
-            {
-                "concept": "editorial_slate",
-                "palette": {
-                    "name": "rose_violet",
-                    "primary": "#f472b6",
-                    "soft": "rgba(244, 114, 182, 0.22)",
-                    "border": "rgba(249, 168, 212, 0.82)",
-                    "secondary": "#a78bfa",
-                    "secondarySoft": "rgba(167, 139, 250, 0.22)",
-                    "positive": "#34d399",
-                    "glow": "rgba(244, 114, 182, 0.48)",
-                    "bgTop": "#0c0714",
-                    "bgMid": "#1a0e26",
-                    "bgBot": "#06040b",
-                },
-            },
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "coral_slate",
-                    "primary": "#fb923c",
-                    "soft": "rgba(251, 146, 60, 0.22)",
-                    "border": "rgba(253, 186, 116, 0.82)",
-                    "secondary": "#60a5fa",
-                    "secondarySoft": "rgba(96, 165, 250, 0.22)",
-                    "positive": "#34d399",
-                    "glow": "rgba(251, 146, 60, 0.46)",
-                    "bgTop": "#080b14",
-                    "bgMid": "#151826",
-                    "bgBot": "#05060c",
-                },
-            },
-        ],
         "module_priority": [
             "quote_debate",
             "timeline_scrubber",
@@ -330,56 +369,6 @@ THEMES = {
     },
     "open_source": {
         "label": "OPEN SOURCE",
-        "variants": [
-            {
-                "concept": "charcoal_blueprint",
-                "palette": {
-                    "name": "teal_mint",
-                    "primary": "#2dd4bf",
-                    "soft": "rgba(45, 212, 191, 0.22)",
-                    "border": "rgba(94, 234, 212, 0.84)",
-                    "secondary": "#6ee7b7",
-                    "secondarySoft": "rgba(110, 231, 183, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(45, 212, 191, 0.48)",
-                    "bgTop": "#0c1015",
-                    "bgMid": "#121a21",
-                    "bgBot": "#080b0f",
-                },
-            },
-            {
-                "concept": "isometric_terminal",
-                "palette": {
-                    "name": "mint_sky",
-                    "primary": "#34d399",
-                    "soft": "rgba(52, 211, 153, 0.22)",
-                    "border": "rgba(110, 231, 183, 0.82)",
-                    "secondary": "#38bdf8",
-                    "secondarySoft": "rgba(56, 189, 248, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(52, 211, 153, 0.46)",
-                    "bgTop": "#090e13",
-                    "bgMid": "#101b20",
-                    "bgBot": "#06090d",
-                },
-            },
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "teal_emerald",
-                    "primary": "#14b8a6",
-                    "soft": "rgba(20, 184, 166, 0.24)",
-                    "border": "rgba(45, 212, 191, 0.82)",
-                    "secondary": "#a3e635",
-                    "secondarySoft": "rgba(163, 230, 53, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(20, 184, 166, 0.48)",
-                    "bgTop": "#080d11",
-                    "bgMid": "#0f1c1d",
-                    "bgBot": "#05090b",
-                },
-            },
-        ],
         "module_priority": [
             "terminal_diff",
             "comparison_cards",
@@ -391,61 +380,22 @@ THEMES = {
     },
     "product_launch": {
         "label": "PRODUCT LAUNCH",
-        "variants": [
-            {
-                "concept": "studio_spotlight",
-                "palette": {
-                    "name": "blue_violet",
-                    "primary": "#60a5fa",
-                    "soft": "rgba(96, 165, 250, 0.24)",
-                    "border": "rgba(147, 197, 253, 0.82)",
-                    "secondary": "#a78bfa",
-                    "secondarySoft": "rgba(167, 139, 250, 0.22)",
-                    "positive": "#34d399",
-                    "glow": "rgba(96, 165, 250, 0.48)",
-                    "bgTop": "#060914",
-                    "bgMid": "#101633",
-                    "bgBot": "#04060e",
-                },
-            },
-            {
-                "concept": "glossy_floor",
-                "palette": {
-                    "name": "sky_coral",
-                    "primary": "#38bdf8",
-                    "soft": "rgba(56, 189, 248, 0.22)",
-                    "border": "rgba(125, 211, 252, 0.82)",
-                    "secondary": "#fb7185",
-                    "secondarySoft": "rgba(251, 113, 133, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(56, 189, 248, 0.48)",
-                    "bgTop": "#070a14",
-                    "bgMid": "#10192c",
-                    "bgBot": "#04060c",
-                },
-            },
-            {
-                "concept": "isometric_terminal",
-                "palette": {
-                    "name": "indigo_cyan",
-                    "primary": "#818cf8",
-                    "soft": "rgba(129, 140, 248, 0.22)",
-                    "border": "rgba(165, 180, 252, 0.84)",
-                    "secondary": "#22d3ee",
-                    "secondarySoft": "rgba(34, 211, 238, 0.20)",
-                    "positive": "#34d399",
-                    "glow": "rgba(129, 140, 248, 0.48)",
-                    "bgTop": "#060814",
-                    "bgMid": "#10142e",
-                    "bgBot": "#04050e",
-                },
-            },
-        ],
         "module_priority": [
             "phone_mockup",
             "browser_window",
             "pillar_chart",
             "comparison_cards",
+            "timeline_scrubber",
+            "quote_debate",
+        ],
+    },
+    "hardware_infra": {
+        "label": "HARDWARE & INFRA",
+        "module_priority": [
+            "pillar_chart",
+            "comparison_cards",
+            "workflow_diagram",
+            "browser_window",
             "timeline_scrubber",
             "quote_debate",
         ],
@@ -503,12 +453,20 @@ STOPWORDS = {
 }
 
 DANGLING = {
-    "with", "and", "or", "to", "for", "of", "in", "on", "at", "by", "from",
-    "the", "a", "an", "as", "that", "while", "during", "through", "across",
-    "against", "under", "between", "into", "is", "are", "its", "their", "your",
+    "with", "and", "or", "but", "yet", "so", "nor", "to", "for", "of", "in",
+    "on", "at", "by", "from", "the", "a", "an", "as", "that", "while", "during",
+    "through", "across", "against", "under", "between", "into", "onto", "via",
+    "without", "beyond", "is", "are", "was", "were", "its", "their", "your",
     "be", "been", "being", "than", "then", "where", "who", "which", "when",
     "didn't", "doesn't", "don't", "can't", "won't", "isn't", "very",
-    "they", "we", "he", "she", "i", "it",
+    "they", "we", "he", "she", "i", "it", "now", "can", "could", "will",
+    "would", "should", "may", "might", "must", "just", "also", "even",
+    "still", "already", "almost", "nearly", "about", "around", "before",
+    "after", "until", "because", "unless", "valued", "leaving", "using",
+    "making", "letting", "allowing", "helping", "putting", "showing", "taking",
+    "cutting", "marking", "bringing", "reasoning", "open-weight", "independent",
+    "sparse", "autonomous", "straight", "active", "past", "compared",
+    "merge", "assign", "unveiled", "reached", "launched",
 }
 
 STATE_PATH = ".creative_state.json"
@@ -524,7 +482,18 @@ def _load_last_state() -> dict:
     return {}
 
 
-def _save_last_state(hook_style: str, theme: str, concept: str, palette_name: str):
+def _save_last_state(
+    hook_style: str,
+    theme: str,
+    concept: str,
+    palette_name: str,
+    prev_state: dict = None,
+):
+    recent = list((prev_state or {}).get("recentConcepts") or [])
+    if concept in recent:
+        recent.remove(concept)
+    recent.append(concept)
+    recent = recent[-4:]
     try:
         with open(STATE_PATH, "w", encoding="utf-8") as f:
             json.dump(
@@ -534,6 +503,7 @@ def _save_last_state(hook_style: str, theme: str, concept: str, palette_name: st
                     "lastConcept": concept,
                     "lastPalette": palette_name,
                     "lastCombo": f"{concept}:{palette_name}",
+                    "recentConcepts": recent,
                 },
                 f,
                 indent=2,
@@ -542,37 +512,117 @@ def _save_last_state(hook_style: str, theme: str, concept: str, palette_name: st
         pass
 
 
-def choose_variant(theme: str, last_state: dict, rng: random.Random, last_combo_override: str = "") -> dict:
-    """Pick a (concept, palette) variant inside the theme that NEVER repeats
-    the previous video's palette + backdrop combo (even within the same theme)."""
-    variants = list(THEMES[theme]["variants"])
-    last_combo = last_combo_override or last_state.get("lastCombo", "")
-    last_concept = last_state.get("lastConcept", "")
+def clean_root_domain(domain_or_url: str) -> str:
+    raw = (domain_or_url or "").strip()
+    raw = re.sub(r"^https?://", "", raw, flags=re.I)
+    raw = re.sub(r"^www\.", "", raw, flags=re.I)
+    root = raw.split("/")[0].split("?")[0].split("#")[0].lower()
+    return root or "news"
+
+
+def normalize_stat_text(raw: str) -> str:
+    if not raw:
+        return ""
+    s = re.sub(r"\s+", " ", raw.strip())
+    s = re.sub(
+        r"(\$\s?\d+(?:\.\d+)?)\s*(?:billion|b)\b",
+        lambda m: f"{m.group(1).replace(' ', '')}B",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(
+        r"(\$\s?\d+(?:\.\d+)?)\s*(?:million|m)\b",
+        lambda m: f"{m.group(1).replace(' ', '')}M",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(
+        r"(\$\s?\d+(?:\.\d+)?)\s*(?:thousand|k)\b",
+        lambda m: f"{m.group(1).replace(' ', '')}K",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(
+        r"(\$\s?\d+(?:\.\d+)?)\s*/\s*mo\b",
+        lambda m: f"{m.group(1).replace(' ', '')}/MO",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(r"\b(\d+(?:\.\d+)?)\s*k\b", r"\1K", s, flags=re.I)
+    s = re.sub(r"\$\s+", "$", s)
+    return s
+
+
+def choose_story_environment(
+    headline: str,
+    summary: str,
+    domain: str,
+    theme: str,
+    prices: list,
+    stars: int,
+    last_state: dict,
+    rng: random.Random,
+    last_concept_override: str = "",
+    last_combo_override: str = "",
+) -> tuple:
+    """Dynamically pick one of the 6 animated environments matched to headline & keywords,
+    never repeating the most recent environment/palette combo across consecutive Shorts."""
+    h_low = (headline or "").lower()
+    blob = f"{headline} {summary} {domain}".lower()
+    scores = {e: 0.0 for e in CANONICAL_ENVS}
+
+    if theme == "product_launch":
+        scores["mobile_apps"] += 4.2
+    if theme in ("dev_tools", "open_source"):
+        scores["coding_dev"] += 4.2
+    if theme == "benchmarks_funding":
+        scores["funding_markets"] += 4.2
+    if theme in ("ai_research", "debate_opinion"):
+        scores["ai_research_3d"] += 3.8
+    if theme == "safety_policy":
+        scores["safety_policy"] += 4.4
+    if theme == "hardware_infra":
+        scores["hardware_infra"] += 4.6
+
+    if int(stars or 0) > 0 or "github.com" in blob:
+        scores["coding_dev"] += 3.6
+    if any("$" in p and ("B" in p or "M" in p) for p in (prices or [])):
+        scores["funding_markets"] += 3.6
+
+    kw_groups = {
+        "mobile_apps": ("iphone", "ipad", "ios", "android", "app store", "mobile", "phone", "shopping", "consumer", "app"),
+        "coding_dev": ("code", "coding", "pull request", "merge", "compiler", "programming language", "git", "repo", "terminal", "cli", "sdk", "api", "developer", "open-source", "open source"),
+        "funding_markets": ("valuation", "valued", "funding", "raises", "raised", "billion", "million", "series", "ipo", "revenue", "market", "investor", "acquisition"),
+        "ai_research_3d": ("model", "llm", "gpt", "claude", "gemini", "deepseek", "llama", "neural", "weights", "reasoning", "benchmark", "eval", "research", "paper", "training"),
+        "safety_policy": ("safety", "alignment", "drift", "regulation", "policy", "lawsuit", "sued", "ban", "privacy", "security", "audit", "breach", "outage", "copyright", "risk"),
+        "hardware_infra": ("chip", "chips", "gpu", "gpus", "nvidia", "blackwell", "tpu", "silicon", "semiconductor", "amd", "intel", "tsmc", "data center", "datacenter", "cluster", "hardware", "rack", "server", "wafer"),
+    }
+    for env_id, kws in kw_groups.items():
+        for kw in kws:
+            if re.search(rf"\b{re.escape(kw)}\b", blob):
+                scores[env_id] += 2.6 if kw in h_low else 1.5
+
+    recent = list(last_state.get("recentConcepts") or [])
+    last_concept = last_concept_override or last_state.get("lastConcept", "")
     last_palette = last_state.get("lastPalette", "")
+    if last_combo_override and ":" in last_combo_override:
+        c_part, p_part = last_combo_override.split(":", 1)
+        last_concept = c_part
+        last_palette = p_part
+    if last_concept and (not recent or recent[-1] != last_concept):
+        recent.append(last_concept)
 
-    if last_combo and ":" in last_combo and not last_combo_override:
-        pass
-    elif last_combo and ":" in last_combo:
-        last_concept, last_palette = last_combo.split(":", 1)
+    # Sort descending by story suitability; never pick the immediately previous environment!
+    ranked_envs = sorted(CANONICAL_ENVS, key=lambda e: (scores[e], rng.random()), reverse=True)
+    chosen_env = next(
+        (e for e in ranked_envs if e != last_concept and e not in recent[-2:]),
+        next((e for e in ranked_envs if e != last_concept), ranked_envs[0]),
+    )
 
-    # First preference: neither same combo, nor same backdrop, nor same palette
-    strict = [
-        v for v in variants
-        if f"{v['concept']}:{v['palette']['name']}" != last_combo
-        and v["concept"] != last_concept
-        and v["palette"]["name"] != last_palette
-    ]
-    if strict:
-        return rng.choice(strict)
-
-    # Second preference: different combo AND different backdrop
-    diff_combo = [
-        v for v in variants
-        if f"{v['concept']}:{v['palette']['name']}" != last_combo
-    ]
-    if diff_combo:
-        return rng.choice(diff_combo)
-    return rng.choice(variants)
+    pal_pool = list(ENV_PALETTES[chosen_env])
+    fresh_pals = [p for p in pal_pool if p["name"] != last_palette]
+    chosen_palette = rng.choice(fresh_pals or pal_pool)
+    return chosen_env, chosen_palette
 
 
 def seed_for_story(headline: str, generated_at: str) -> int:
@@ -588,6 +638,69 @@ def trim_dangling_words(text: str) -> str:
     return " ".join(words)
 
 
+def _distill_complete_clause(
+    clause: str, subject: str = "", min_w: int = 3, max_w: int = 6
+) -> str:
+    """Produce a complete grammatical 3-6 word clause with ZERO mid-thought truncation
+    (never leaving dangling phrases like 'Developers can now' or 'merge code without')."""
+    s = sanitize_spoken(clause or "")
+    s = re.sub(
+        r"^(?:according to(?: [^,]+)?,\s*|developers? can now\s+|users? can now\s+|teams? can now\s+|engineers? can now\s+|you can now\s+|it now lets (?:developers?|users?|teams?)?\s+|it allows (?:developers?|users?|teams?)?\s+to\s+|with the launch of\s+|and\s+|but\s+)",
+        "",
+        s,
+        flags=re.I,
+    ).strip(" .,-–—")
+    # Collapse verbose appositive descriptors before valuations ('Cognition, the AI lab now valued at $78B' -> 'Cognition valued at $78B')
+    s = re.sub(r",\s*(?:the|an?)\s+[^,]{3,28}\s+(?:now\s+)?(valued|priced|backed)\s+", r" \1 ", s, flags=re.I)
+    # Remove mid-sentence subordinate tails if primary part is already complete (>= 3 words)
+    parts = [
+        trim_dangling_words(p.strip(" .,-–—"))
+        for p in re.split(
+            r"\s+without leaving\s+|\s+without needing\s+|,\s+(?:which|while|allowing|making|as)\s+|\s+—\s+|;\s+",
+            s,
+            flags=re.I,
+        )
+        if p.strip(" .,-–—")
+    ]
+    cand = next((p for p in parts if len(p.split()) >= min_w), s)
+    cand = normalize_stat_text(cand)
+    words = cand.split()
+    if len(words) > max_w:
+        # First check for a clean comma or stat endpoint inside min_w..max_w
+        best_cand = ""
+        for k in range(min_w, min(len(words), max_w) + 1):
+            w_raw = words[k - 1]
+            w_low = w_raw.lower().strip(".,;:")
+            if w_low not in DANGLING and (
+                w_raw.endswith((",", ";", ":"))
+                or "$" in w_raw
+            ):
+                best_cand = " ".join(words[:k]).strip(" ,;:")
+                break
+        if not best_cand:
+            for k in range(max_w, min(len(words), max_w + 2) + 1):
+                last_raw = words[k - 1]
+                last_low = last_raw.lower().strip(".,;:")
+                if last_low not in DANGLING:
+                    best_cand = " ".join(words[:k]).strip(" ,;:")
+                    break
+        if not best_cand:
+            best_cand = trim_dangling_words(" ".join(words[:max_w]))
+        cand = best_cand
+    else:
+        cand = trim_dangling_words(cand)
+
+    if not cand or len(cand.split()) < 2:
+        fallback = trim_dangling_words(normalize_stat_text(clause or ""))
+        if len(fallback.split()) > max_w:
+            fallback = trim_dangling_words(" ".join(fallback.split()[:max_w]))
+        cand = fallback or (f"{subject} key shift" if subject else "Key workflow update")
+
+    if cand and cand[0].isalpha() and cand[0].islower():
+        cand = cand[0].upper() + cand[1:]
+    return cand
+
+
 def _word_cap(text: str, max_chars: int) -> str:
     raw = re.sub(r"\s+", " ", (text or "").strip())
     if len(raw) <= max_chars:
@@ -601,12 +714,8 @@ def _word_cap(text: str, max_chars: int) -> str:
     return trim_dangling_words(" ".join(out))[:max_chars].strip()
 
 
-def _max_crisp_words(text: str, max_w: int = 4) -> str:
-    cleaned = trim_dangling_words(re.sub(r"\s+", " ", (text or "").strip(" .,-–—")))
-    words = cleaned.split()
-    if len(words) <= max_w:
-        return cleaned
-    return trim_dangling_words(" ".join(words[:max_w]))
+def _max_crisp_words(text: str, max_w: int = 5) -> str:
+    return _distill_complete_clause(text, "", min_w=2, max_w=max_w)
 
 
 def _short_source_name(source: str) -> str:
@@ -688,6 +797,7 @@ def classify_theme(
         "benchmarks_funding": 0.0,
         "ai_research": 0.0,
         "product_launch": 0.0,
+        "hardware_infra": 0.0,
     }
 
     if dom_low == "github.com" or "github.com/" in url_low or int(stars or 0) > 0:
@@ -758,6 +868,14 @@ def classify_theme(
     ):
         if kw in blob:
             scores["product_launch"] += 2.4
+
+    for kw in (
+        "chip", "chips", "gpu", "gpus", "nvidia", "blackwell", "rubin",
+        "tpu", "silicon", "semiconductor", "amd", "intel", "tsmc",
+        "data center", "datacenter", "cluster", "hardware", "rack", "wafer", "server",
+    ):
+        if re.search(rf"\b{re.escape(kw)}\b", blob):
+            scores["hardware_infra"] += 3.0 if kw in h_low else 2.2
 
     best_theme, best_score = max(scores.items(), key=lambda kv: kv[1])
     return best_theme if best_score > 0 else "debate_opinion"
@@ -847,12 +965,15 @@ def extract_facts(lead: dict):
         real_sents.append(s)
 
     pcts = re.findall(r"\b\d{1,3}(?:\.\d+)?%", blob)
-    prices = re.findall(
-        r"\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|month|b|m|k|million|billion))?",
-        blob,
-        re.I,
-    )
-    mults = re.findall(r"\b\d+(?:\.\d+)?x\b", blob, re.I)
+    prices = [
+        normalize_stat_text(p)
+        for p in re.findall(
+            r"\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|month|b|m|k|million|billion))?",
+            blob,
+            re.I,
+        )
+    ]
+    mults = [m.upper() for m in re.findall(r"\b\d+(?:\.\d+)?x\b", blob, re.I)]
 
     # Extract concise non-bio clauses for cards
     clauses = []
@@ -901,7 +1022,7 @@ def extract_facts(lead: dict):
         "sentences": real_sents,
         "clauses": clauses,
         "pcts": pcts,
-        "prices": [p.replace(" ", "") for p in prices],
+        "prices": prices,
         "mults": mults,
         "contrast_pair": (pcts[0], pcts[1]) if len(pcts) >= 2 else None,
         "entities": entities,
@@ -930,6 +1051,9 @@ def choose_hook_archetype(facts: dict, lead: dict, theme: str, last_hook: str, r
 
 
 def _format_num_token(tok: str) -> str:
+    norm = normalize_stat_text(tok)
+    if norm:
+        return norm.upper() if ("$" in norm or "k" in norm.lower() or "m" in norm.lower() or "b" in norm.lower()) else norm
     return re.sub(r"\s+", "", tok).upper()
 
 
@@ -942,51 +1066,58 @@ def _extract_clause_highlight(slice_text: str, facts: dict, lead: dict) -> tuple
     comments = int(lead.get("comments", 0) or 0)
     stars_c = facts.get("stars_compact", "")
 
+    # Match explicit metric-unit pairs first so '18.4K stars and 215 comments' never mixes numbers
+    m_stars = re.search(r"(\d+(?:\.\d+)?[kKmM]?)\s+(?:github\s+)?stars?\b", slice_text, re.I)
+    if m_stars:
+        val = _format_num_token(m_stars.group(1))
+        return f"{stars_c or val} ★", "GITHUB STARS", "LIVE REPO"
+    m_pts = re.search(r"(\d[\d,]*)\s+(?:hn\s+)?(?:upvotes?|points?|pts)\b", slice_text, re.I)
+    if m_pts:
+        return f"{m_pts.group(1)} PTS", f"{comments} COMMENTS" if comments else "HACKER NEWS", "COMMUNITY"
+    m_cmt = re.search(r"(\d[\d,]*)\s+(?:\w+\s+){0,2}(?:comments?|replies)\b", slice_text, re.I)
+    if m_cmt:
+        return f"{m_cmt.group(1)} REPLIES", "ENGINEER DEBATE", "DISCUSSION"
+
     # Check exact numbers directly spoken inside this slice
     m_num = re.search(
-        r"(\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d+\.\d+\b|\b\d{2,}(?:,\d{3})*\b)",
+        r"(\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|million|billion|thousand|m|b|k))?\b|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d+(?:\.\d+)?[kmb]\b|\b\d+\.\d+\b|\b\d{2,}(?:,\d{3})*\b)",
         slice_text,
         re.I,
     )
     if m_num:
         val = _format_num_token(m_num.group(1))
-        if "upvote" in low or "point" in low:
-            return f"{val} PTS", f"{comments} COMMENTS" if comments else "HACKER NEWS", "COMMUNITY SIGNAL"
-        if "comment" in low:
-            return f"{val} REPLIES", "ENGINEER DEBATE", "DEVELOPER REACTION"
-        if "star" in low and stars_c:
-            return f"{stars_c} ★", "GITHUB STARS", "REPO MOMENTUM"
         if "1.0" in val:
-            return "PRE-1.0", "NO BACKWARD COMPAT", "RELEASE STAGE"
+            return "PRE-1.0", "NO BACKWARD COMPAT", "RELEASE"
         if "$" in val:
-            return val, f"{subj.upper()} VALUATION" if "billion" in low or "million" in low else f"{subj.upper()} COST", "KEY NUMBER"
-        return val, f"{subj.upper()} METRIC", "BY THE NUMBERS"
+            is_val = "billion" in low or "million" in low or "b" in val.lower() or "m" in val.lower()
+            return val, f"{subj.upper()} VALUATION" if is_val else f"{subj.upper()} PRICING", "KEY STAT"
+        return val, f"{subj.upper()} METRIC", "BY NUMBERS"
 
     # Domain / keyword factual callouts matching exact spoken phrase
     if "pre-alpha" in low or "early" in low:
-        return "PRE-ALPHA", "EARLY EXPERIMENTAL", "BUILD STATUS"
+        return "PRE-ALPHA", "EARLY EXPERIMENTAL", "BUILD STAGE"
     if "stupidly fast" in low or "fast language" in low or "fast systems" in low:
-        return "FAST SYSTEMS", f"{subj.upper()} COMPILER", "PERFORMANCE"
+        return "FAST SYSTEMS", f"{subj.upper()} COMPILER", "SPEED"
     if "wasm" in low or "webassembly" in low or "native code" in low:
-        return "NATIVE + WASM", "COMPILE TARGETS", "ARCHITECTURE"
+        return "NATIVE + WASM", "COMPILE TARGETS", "TARGET"
     if "cryptography" in low and "tls" in low:
-        return "UNAUDITED", "CRYPTO & TLS STACK", "SECURITY WARNING"
+        return "UNAUDITED", "CRYPTO & TLS STACK", "SECURITY"
     if "cryptography" in low:
-        return "UNAUDITED", "CRYPTOGRAPHY LAYER", "AUDIT STATUS"
+        return "UNAUDITED", "CRYPTOGRAPHY LAYER", "SECURITY"
     if "tls" in low or "unaudited" in low:
-        return "PRE-AUDIT TLS", "NO SECURITY REVIEW", "SECURITY WARNING"
+        return "PRE-AUDIT TLS", "NO SECURITY REVIEW", "SECURITY"
     if "ownership checker" in low or "gaps" in low:
-        return "KNOWN GAPS", "OWNERSHIP CHECKER", "SAFETY NOTICE"
+        return "KNOWN GAPS", "OWNERSHIP CHECKER", "SAFETY"
     if "change a lot" in low or "changing rapidly" in low or "rapidly" in low:
         return "PRE-ALPHA", "RAPIDLY EVOLVING", "STABILITY"
     if "compatibility" in low or "backward" in low:
-        return "NO 1.0 COMPAT", "BREAKING CHANGES", "API NOTICE"
+        return "NO 1.0 COMPAT", "BREAKING CHANGES", "API"
     if "build almost anything" in low or "general purpose" in low:
-        return f"{_word_cap(subj.upper(), 10)} SCOPE", "GENERAL SYSTEMS", "CAPABILITY"
+        return f"{_word_cap(subj.upper(), 10)} SCOPE", "GENERAL SYSTEMS", "SCOPE"
     if "production" in low:
-        return "NO PROD", "TEST USE ONLY", "DEV WARNING"
+        return "NO PROD", "TEST USE ONLY", "NOTICE"
     if "systems programming" in low or "programming language" in low:
-        return f"{subj.upper()} LANG", "SYSTEMS TARGET", "CORE PURPOSE"
+        return f"{subj.upper()} LANG", "SYSTEMS TARGET", "PURPOSE"
     if "december" in low or "dec " in low or "september" in low or "sep " in low:
         dm = re.search(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\b", slice_text, re.I)
         dval = dm.group(0).upper()[:12] if dm else "TIMELINE"
@@ -994,46 +1125,62 @@ def _extract_clause_highlight(slice_text: str, facts: dict, lead: dict) -> tuple
     if "halted" in low or "stopped" in low:
         return "HALTED", "AGENTS STOPPED", "CONTAINMENT"
     if "no evidence" in low or "outside" in low:
-        return "ZERO SPREAD", "INTERNAL ONLY", "IMPACT SCOPE"
+        return "ZERO SPREAD", "INTERNAL ONLY", "SCOPE"
     if "alignment" in low or "review" in low:
-        return codename or "ALIGNMENT", "ACTIVE AUDIT", "REVIEW STATUS"
+        return codename or "ALIGNMENT", "ACTIVE AUDIT", "REVIEW"
     if "pull request" in low or "merge" in low or "delegate" in low:
-        return "MOBILE PRs", "DELEGATE & MERGE", "LIVE WORKFLOW"
+        return "MOBILE PRs", "DELEGATE & MERGE", "WORKFLOW"
     if "iphone" in low or "ipad" in low or "app store" in low:
-        return "iOS LAUNCH", "APP STORE LIVE", "PLATFORM EXPANSION"
+        return "iOS LAUNCH", "APP STORE LIVE", "LAUNCH"
+    if "blackwell" in low or "gpu" in low or "chip" in low or "silicon" in low:
+        return "SILICON", f"{subj.upper()} HARDWARE", "INFRA"
     if "dead-end" in low or "humanity" in low or "progress" in low:
-        return "HIGH STAKES", "LONG-TERM PATH", "CORE THESIS"
+        return "HIGH STAKES", "LONG-TERM PATH", "STAKES"
     if "lucky" in low or "exist" in low:
-        return f"{subj.upper()} CLAIM", "CORE PREMISE", "AUTHOR STANCE"
+        return f"{subj.upper()} CLAIM", "CORE PREMISE", "STANCE"
     if codename:
-        return codename, f"{subj.upper()} MODEL", "MODEL FOCUS"
+        return codename, f"{subj.upper()} MODEL", "MODEL"
     if stars_c and "star" in low:
-        return f"{stars_c} ★", "GITHUB STARS", "REPO SIGNAL"
+        return f"{stars_c} ★", "GITHUB STARS", "LIVE REPO"
     if pts > 0 and _mentions_traction(slice_text):
-        return f"{pts} PTS", f"{comments} COMMENTS", "HN TRACTION"
+        return f"{pts} PTS", f"{comments} COMMENTS", "COMMUNITY"
 
-    # Extract concrete noun/verb phrase directly from spoken slice (zero generic copy)
-    words = [w.strip(".,!?:;\"'()—–") for w in slice_text.split() if len(w.strip(".,!?:;\"'()—–")) >= 3]
+    # Extract concrete noun/verb phrase directly from spoken slice (zero generic DETAIL/FILLER)
+    clean_slice = _distill_complete_clause(slice_text, subj, 3, 5)
+    words = [w.strip(".,!?:;\"'()—–") for w in clean_slice.split() if len(w.strip(".,!?:;\"'()—–")) >= 3]
     content = [w for w in words if w.lower() not in STOPWORDS]
     hero = _word_cap(" ".join((content or words)[:2]).upper(), 18) or _word_cap(subj.upper(), 18)
-    return hero, _max_crisp_words(slice_text, 3).upper(), f"{_word_cap(subj.upper(), 12)} DETAIL"
+    return normalize_stat_text(hero), clean_slice.upper(), ""
 
 
 def _split_words_into_chunks(words: list, n_chunks: int) -> list:
-    """Split a beat's word list into n_chunks balanced spans at natural pauses when possible."""
+    """Split a beat's word list into n_chunks balanced spans while avoiding breaks after
+    dangling words (e.g. never split 'valued' | 'at' | '$78B')."""
     total = len(words)
     if n_chunks <= 1 or total <= n_chunks:
         return [(0, max(0, total - 1))]
     bounds = [0]
     for k in range(1, n_chunks):
         ideal = int(round(total * (k / float(n_chunks))))
-        # Nudge slightly toward punctuation pause within +/- 2 words
-        best = ideal
-        for cand in range(max(bounds[-1] + 2, ideal - 2), min(total - (n_chunks - k) * 2, ideal + 2) + 1):
-            if words[cand - 1].endswith((",", "—", ";", ":")):
+        lo = max(bounds[-1] + 2, ideal - 2)
+        hi = min(total - (n_chunks - k) * 2, ideal + 2)
+        best = max(bounds[-1] + 2, min(total - (n_chunks - k) * 2, ideal))
+        best_score = -999.0
+        for cand in range(lo, hi + 1):
+            prev_raw = words[cand - 1]
+            prev_clean = prev_raw.lower().strip(".,!?:;\"'()—–")
+            next_clean = words[cand].lower().strip(".,!?:;\"'()—–") if cand < total else ""
+            score = -abs(cand - ideal) * 0.4
+            if prev_raw.endswith((",", "—", ";", ":")):
+                score += 6.0
+            if prev_clean in DANGLING:
+                score -= 8.0
+            # Never detach currency/number from preceding preposition
+            if next_clean.startswith("$") and prev_clean in ("at", "to", "for", "of", "hit", "reached", "valued"):
+                score -= 10.0
+            if score > best_score:
+                best_score = score
                 best = cand
-                break
-        best = max(bounds[-1] + 2, min(total - (n_chunks - k) * 2, best))
         bounds.append(best)
     bounds.append(total)
     spans = []
@@ -1042,6 +1189,31 @@ def _split_words_into_chunks(words: list, n_chunks: int) -> list:
         if e >= s:
             spans.append((s, e))
     return spans or [(0, total - 1)]
+
+
+def _complete_subframe_detail(
+    slice_txt: str,
+    beat_text: str,
+    card_facts: list,
+    idx: int,
+    mode: str,
+    subj: str,
+) -> str:
+    """Guarantee every subFrame detail is a grammatically complete phrase (zero mid-thought clipping)."""
+    norm_slice = normalize_stat_text(slice_txt)
+    last_w = norm_slice.strip(".,!?:;\"'()—–").split()[-1].lower() if norm_slice.strip() else ""
+    dangling_slice = last_w in DANGLING or len(norm_slice.split()) < 3
+    if mode in ("zoom_callout", "proof_flash", "hook_flash"):
+        if not dangling_slice and len(norm_slice.split()) <= 8:
+            return norm_slice
+        if not dangling_slice:
+            return _distill_complete_clause(norm_slice, subj, 3, 7)
+        if card_facts:
+            return normalize_stat_text(card_facts[min(idx, len(card_facts) - 1)][1])
+        return _distill_complete_clause(beat_text, subj, 3, 7)
+    if card_facts:
+        return normalize_stat_text(card_facts[min(idx, len(card_facts) - 1)][1])
+    return _distill_complete_clause(norm_slice, subj, 3, 6)
 
 
 def build_beat_subframes(
@@ -1055,46 +1227,73 @@ def build_beat_subframes(
     cursor: float,
     dur: float,
     hook_sfx: str,
+    opt_rules: dict = None,
 ) -> list:
-    """Break every beat into 2–3 tight sub-frames (each ~1.0–2.2s, never >2.5s)
-    paired directly with spoken clauses and micro-SFX hits."""
+    """Break every beat into crisp sub-frames capped by optimizationRules.maxMicroFrameHoldSec,
+    paired directly with spoken clauses, normalized stats, and micro-SFX hits."""
+    rules = opt_rules or DEFAULT_OPT_RULES
+    max_hold = max(1.2, min(3.0, float(rules.get("maxMicroFrameHoldSec", 2.2))))
+    hook_intensity = rules.get("hookIntensity", "high")
+    ending_style = rules.get("endingStyle", "comment_bait_split")
+
     words = seg["text"].split()
     ws_base = seg["wordStart"]
-    n_sub = 2 if (beat_idx in (0, 4) or len(words) < 9) else 3
+    max_by_words = max(2, len(words) // 2)
+    target_sub = max(2, min(4, int(math.ceil(dur / max(1.0, max_hold * 0.78)))))
+    if beat_idx in (0, 4) and dur <= max_hold * 2.0:
+        n_sub = 2
+    else:
+        n_sub = min(target_sub, max_by_words)
+    if len(words) < 6:
+        n_sub = 2
+
     spans = _split_words_into_chunks(words, n_sub)
     total_w = max(1, len(words))
-    domain = lead.get("sourceDomain", "news")
+    domain = clean_root_domain(lead.get("sourceDomain") or lead.get("url", ""))
     subj = facts["subject"]
     stars_c = facts.get("stars_compact", "")
     pts = int(lead.get("points", 0) or 0)
+
+    hook_zoom_0 = 1.11 if hook_intensity == "ultra" else (1.08 if hook_intensity == "high" else 1.04)
+    hook_zoom_1 = 1.05 if hook_intensity == "ultra" else (1.04 if hook_intensity == "high" else 1.02)
 
     sub_frames = []
     t_cur = cursor
     for idx, (ls, le) in enumerate(spans):
         frac = (le - ls + 1) / float(total_w)
-        sf_dur = max(0.95, dur * frac)
-        slice_txt = " ".join(words[ls : le + 1]).strip()
+        sf_dur = max(0.85, dur * frac)
+        slice_txt = normalize_stat_text(" ".join(words[ls : le + 1]).strip())
         stat_val, stat_lbl, eyebrow = _extract_clause_highlight(slice_txt, facts, lead)
 
-        # Pick strongest factual headline / hero stat for Beat 1 lock
+        # Pick strongest exact factual headline / hero stat for Beat 1 lock
         if beat_idx == 0 and idx == 1:
             if stars_c:
                 stat_val, stat_lbl, eyebrow = f"{stars_c} ★", f"OPEN SOURCE • {domain.upper()}", "LIVE REPO"
             elif facts["prices"]:
-                stat_val, stat_lbl, eyebrow = facts["prices"][0].upper(), f"{subj.upper()} • {domain.upper()}", "KEY FIGURE"
+                stat_val = normalize_stat_text(facts["prices"][0]).upper()
+                is_val = "B" in stat_val or "M" in stat_val
+                stat_lbl = f"{subj.upper()} VALUATION" if is_val else f"{subj.upper()} • {domain.upper()}"
+                eyebrow = "KEY STAT"
             elif facts["codename"]:
-                stat_val, stat_lbl, eyebrow = facts["codename"], f"{subj.upper()} • {domain.upper()}", "STORY FOCUS"
+                stat_val, stat_lbl, eyebrow = facts["codename"], f"{subj.upper()} • {domain.upper()}", "MODEL"
             elif pts > 0:
-                stat_val, stat_lbl, eyebrow = f"{pts} PTS", f"{domain.upper()} TRENDING", "STORY SIGNAL"
+                stat_val, stat_lbl, eyebrow = f"{pts} PTS", f"{domain.upper()} TRENDING", "COMMUNITY"
 
         if beat_idx == 0:
             mode = "hook_flash" if idx == 0 else "zoom_callout"
             pose = "pointing_up" if idx == 1 else ("pointing_up" if facts["prices"] or facts["stars"] else "thinking_chin")
             sfx = hook_sfx if idx == 0 else "tick_soft"
-            zoom = 1.07 if idx == 0 else 1.04
+            zoom = hook_zoom_0 if idx == 0 else hook_zoom_1
         elif beat_idx == 4:
-            mode = "main_card" if idx == 0 else "loop_bridge"
-            pose = "explaining" if idx == 0 else "thumbs_up"
+            if ending_style == "seamless_loop":
+                mode = "main_card" if idx == 0 else "loop_bridge"
+                pose = "pointing_up" if idx == len(spans) - 1 else "explaining"
+            elif ending_style == "comment_bait_split":
+                mode = "main_card" if idx == 0 else "stage_focus"
+                pose = "thumbs_up" if idx == len(spans) - 1 else "explaining"
+            else:
+                mode = "main_card" if idx == 0 else "loop_bridge"
+                pose = "explaining" if idx == 0 else "thumbs_up"
             sfx = "pop_crisp" if idx == 0 else "chime_payoff"
             zoom = 1.0 if idx == 0 else 1.045
         else:
@@ -1115,7 +1314,8 @@ def build_beat_subframes(
                 sfx = "mouse_click" if mod == "browser_window" else "pop_crisp"
                 zoom = 1.02
 
-        detail = slice_txt if mode in ("zoom_callout", "proof_flash") else (card_facts[min(idx, len(card_facts) - 1)][1] if card_facts else slice_txt)
+        detail = _complete_subframe_detail(slice_txt, seg["text"], card_facts, idx, mode, subj)
+        sf_eyebrow = eyebrow if mode == "zoom_callout" else (eyebrow or theme_label)
         sub_frames.append(
             {
                 "index": idx,
@@ -1124,9 +1324,9 @@ def build_beat_subframes(
                 "endSec": round(cursor + dur if idx == len(spans) - 1 else t_cur + sf_dur, 3),
                 "wordStart": ws_base + ls,
                 "wordEnd": ws_base + le,
-                "eyebrow": eyebrow if mode == "zoom_callout" else theme_label,
+                "eyebrow": sf_eyebrow,
                 "headline": slice_txt,
-                "statValue": stat_val,
+                "statValue": normalize_stat_text(stat_val),
                 "statLabel": stat_lbl,
                 "detail": detail,
                 "focusItemIdx": idx if idx < 2 else 3,
@@ -1444,20 +1644,36 @@ def _distill_distinct_beats(facts: dict, lead: dict, theme: str):
             ("TRACTION", f"{stars_c} ★ • {pts} HN" if pts > 0 else f"{stars_c} ★"),
         ]
     else:
-        # Derive 4 crisp real fragments cleanly from article clauses & metrics
+        # Derive 4 crisp complete clauses cleanly from article clauses & metrics
+        domain_clean = clean_root_domain(lead.get("sourceDomain") or lead.get("url", ""))
         c0 = facts["clauses"][0] if len(facts["clauses"]) > 0 else (sents[0] if len(sents) > 0 else facts["headline"])
         c1 = facts["clauses"][1] if len(facts["clauses"]) > 1 else (sents[1] if len(sents) > 1 else facts["conflict_topic"])
-        c2 = facts["clauses"][2] if len(facts["clauses"]) > 2 else (sents[2] if len(sents) > 2 else lead["sourceDomain"])
+        if len(facts["clauses"]) > 2:
+            c2 = facts["clauses"][2]
+        elif len(sents) > 2:
+            c2 = sents[2]
+        elif facts["pcts"]:
+            c2 = f"{facts['pcts'][0]} benchmark milestone"
+        elif facts["prices"]:
+            p_str = normalize_stat_text(facts["prices"][0]).upper()
+            c2 = f"{subj} reaches {p_str} valuation" if ("B" in p_str or "M" in p_str) else f"{subj} at {p_str}"
+        else:
+            c2 = facts["headline"]
         sig_val = (
             f"{stars_c} GitHub ★"
             if stars_c
-            else (f"{pts} HN pts" if pts > 0 else (facts["prices"][0].upper() if facts["prices"] else lead["sourceDomain"]))
+            else (
+                f"{pts} HN pts"
+                if pts > 0
+                else (normalize_stat_text(facts["prices"][0]).upper() if facts["prices"] else domain_clean)
+            )
         )
+        t0 = "LAUNCH" if theme in ("product_launch", "open_source") else ("CHIPS" if theme == "hardware_infra" else "UPDATE")
         cards = [
-            ("WHAT HAPPENED", _max_crisp_words(c0, 3).rstrip("'")),
-            ("KEY MECHANIC", _max_crisp_words(c1, 3).rstrip("'")),
-            ("REAL IMPACT", _max_crisp_words(c2, 3).rstrip("'")),
-            ("STORY METRIC", _max_crisp_words(sig_val, 3)),
+            (t0, _distill_complete_clause(c0, subj, 3, 6)),
+            ("WORKFLOW", _distill_complete_clause(c1, subj, 3, 6)),
+            ("IMPACT", _distill_complete_clause(c2, subj, 3, 6)),
+            ("SIGNAL", normalize_stat_text(sig_val)),
         ]
     return b2, b3, b4, cards
 
@@ -1545,12 +1761,13 @@ def build_module_payload(
     card_facts: list,
     beat_text: str,
     hn_state: dict,
+    ending_style: str = "comment_bait_split",
 ):
     """Ensure every beat shows DISTINCT, story-accurate visuals with ZERO filler."""
     headline = facts["headline"]
-    short_h = _word_cap(headline, 60)
+    short_h = _word_cap(headline, 92)
     src_short = _short_source_name(lead["sourceName"])
-    domain = lead["sourceDomain"]
+    domain = clean_root_domain(lead.get("sourceDomain") or lead.get("url", ""))
     subject = facts["subject"]
     theme_label = THEMES[theme]["label"]
     pts = int(lead.get("points", 0) or 0)
@@ -1564,14 +1781,18 @@ def build_module_payload(
         if not hn_state["used"] and pts > 0:
             hn_state["used"] = True
             return f"{pts} PTS"
-        return facts["codename"] or (facts["prices"][0].upper() if facts["prices"] else (facts["pcts"][0] if facts["pcts"] else theme_label))
+        return facts["codename"] or (
+            normalize_stat_text(facts["prices"][0]).upper()
+            if facts["prices"]
+            else (facts["pcts"][0] if facts["pcts"] else theme_label)
+        )
 
     if module == "kinetic_headline":
         top_stat = (
             f"{stars_c} ★ GITHUB"
             if stars > 0
             else (
-                facts["prices"][0].upper()
+                normalize_stat_text(facts["prices"][0]).upper()
                 if facts["prices"]
                 else (f"{pts} HN PTS" if pts > 0 else theme_label)
             )
@@ -1601,7 +1822,7 @@ def build_module_payload(
 
     if module == "timeline_scrubber":
         return {
-            "title": f"{subject.upper()} STORY ARC",
+            "title": f"{subject.upper()} TIMELINE",
             "badge": theme_label,
             "events": [
                 {"tag": "01", "label": card_facts[0][0], "desc": card_facts[0][1]},
@@ -1619,7 +1840,7 @@ def build_module_payload(
             steps.append({
                 "num": i + 1,
                 "label": _max_crisp_words(lbl, 2).upper(),
-                "desc": _max_crisp_words(desc, 4),
+                "desc": _distill_complete_clause(desc, subject, 3, 6),
                 "heightPct": heights[i],
             })
         return {"title": f"{subject.upper()} BREAKDOWN", "steps": steps}
@@ -1628,17 +1849,16 @@ def build_module_payload(
         return {
             "title": f"{subject.upper()} FLOW",
             "nodes": [
-                {"num": 1, "label": card_facts[0][0], "sub": _max_crisp_words(card_facts[0][1], 4)},
-                {"num": 2, "label": card_facts[1][0], "sub": _max_crisp_words(card_facts[1][1], 4)},
-                {"num": 3, "label": card_facts[2][0], "sub": _max_crisp_words(card_facts[2][1], 4)},
-                {"num": 4, "label": card_facts[3][0], "sub": _max_crisp_words(card_facts[3][1], 4)},
+                {"num": 1, "label": "", "sub": _distill_complete_clause(card_facts[0][1], subject, 3, 6)},
+                {"num": 2, "label": "", "sub": _distill_complete_clause(card_facts[1][1], subject, 3, 6)},
+                {"num": 3, "label": "", "sub": _distill_complete_clause(card_facts[2][1], subject, 3, 6)},
+                {"num": 4, "label": "", "sub": _distill_complete_clause(card_facts[3][1], subject, 3, 6)},
             ],
         }
 
     if module == "browser_window":
-        slug = re.sub(r"[^a-z0-9]+", "-", short_h.lower()).strip("-")[:28]
         return {
-            "url": f"https://{domain}/{slug}",
+            "url": domain,
             "title": short_h,
             "snippet": _word_cap(beat_text, 120),
             "sourceName": lead["sourceName"],
@@ -1648,16 +1868,29 @@ def build_module_payload(
 
     if module == "terminal_diff":
         subj_slug = re.sub(r"[^a-z0-9]+", "-", subject.lower()).strip("-") or "story"
+        def _term_fit(raw_txt: str) -> str:
+            c = _distill_complete_clause(raw_txt, subject, 2, 6)
+            if len(c) <= 36:
+                return c
+            head = re.split(r"\s+(?:and|while|with|using)\s+|,\s+", c, maxsplit=1)[0].strip(" ,;:")
+            if 10 <= len(head) <= 36:
+                return trim_dangling_words(head)
+            c4 = _distill_complete_clause(raw_txt, subject, 2, 4)
+            return c4 if len(c4) <= 36 else trim_dangling_words(_word_cap(c4, 36))
+
+        f0 = _term_fit(card_facts[0][1])
+        f1 = _term_fit(card_facts[1][1])
+        f2 = _term_fit(card_facts[2][1])
         if stars > 0:
-            line1 = f"$ gh repo view {domain.replace('github.com', '').strip('/') or subj_slug} --stars {stars_c}"
-            line2 = f"- status: {card_facts[1][1]}"
-            line3 = f"+ target: {card_facts[0][1]}"
-            line4 = f"# notice: {card_facts[2][1]}"
+            line1 = f"$ gh repo view {domain} --stars {stars_c}"
+            line2 = f"- status: {f1}"
+            line3 = f"+ target: {f0}"
+            line4 = f"# notice: {f2}"
         else:
             line1 = f"$ inspect --source {domain} --topic {subj_slug}"
-            line2 = f"- detail: {card_facts[0][1]}"
-            line3 = f"+ shift:  {card_facts[1][1]}"
-            line4 = f"# impact: {card_facts[2][1]}"
+            line2 = f"- detail: {f0}"
+            line3 = f"+ shift:  {f1}"
+            line4 = f"# impact: {f2}"
         return {
             "windowTitle": f"{subj_slug}.diff — {domain}",
             "lines": [
@@ -1679,7 +1912,7 @@ def build_module_payload(
             "sideASub": sides["sideASub"],
             "sideBLabel": sides["sideBLabel"],
             "sideBSub": sides["sideBSub"],
-            "prompt": "Comment A or B ↓",
+            "prompt": "Watch how this connects ↻" if ending_style == "seamless_loop" else "Comment A or B ↓",
         }
 
     if module == "comparison_cards":
@@ -1692,7 +1925,7 @@ def build_module_payload(
                 "comparison": {
                     "title": f"{subject.upper()} REPO TRACTION",
                     "leftLabel": "HN UPVOTES" if pts > 0 else "STAGE",
-                    "leftValue": f"{pts} PTS" if pts > 0 else _max_crisp_words(card_facts[1][1], 2).upper(),
+                    "leftValue": f"{pts} PTS" if pts > 0 else trim_dangling_words(_max_crisp_words(card_facts[1][1], 2)).upper(),
                     "rightLabel": "GITHUB STARS",
                     "rightValue": f"{stars:,}",
                     "badge": "OPEN SOURCE",
@@ -1700,7 +1933,7 @@ def build_module_payload(
                 },
                 "metrics": [
                     {"label": "DISCUSSIONS", "value": f"{comments}", "tone": "yellow"} if comments > 0 else {"label": "ACCESS", "value": "FREE", "tone": "emerald"},
-                    {"label": "TARGET", "value": _max_crisp_words(card_facts[0][1], 2).upper(), "tone": "cyan"},
+                    {"label": "TARGET", "value": trim_dangling_words(_max_crisp_words(card_facts[0][1], 2)).upper(), "tone": "cyan"},
                 ],
             }
 
@@ -1759,14 +1992,14 @@ def build_module_payload(
             "comparison": {
                 "title": f"{subject.upper()} KEY FACTS",
                 "leftLabel": card_facts[0][0],
-                "leftValue": _max_crisp_words(card_facts[0][1], 2).upper(),
+                "leftValue": normalize_stat_text(_distill_complete_clause(card_facts[0][1], subject, 2, 4)).upper(),
                 "rightLabel": card_facts[2][0],
-                "rightValue": _max_crisp_words(card_facts[2][1], 2).upper(),
+                "rightValue": normalize_stat_text(_distill_complete_clause(card_facts[2][1], subject, 2, 4)).upper(),
                 "badge": theme_label,
                 "footnote": f"Source: {domain}",
             },
             "metrics": [
-                {"label": card_facts[1][0], "value": _max_crisp_words(card_facts[1][1], 2), "tone": "coral"},
+                {"label": card_facts[1][0], "value": normalize_stat_text(_distill_complete_clause(card_facts[1][1], subject, 2, 4)), "tone": "coral"},
                 {"label": "SOURCE", "value": src_short, "tone": "cyan"},
             ],
         }
@@ -1802,28 +2035,46 @@ def build_module_payload(
     }
 
 
-def build_storyboard(news: dict, last_hook_override: str = "", last_combo_override: str = "") -> dict:
+def build_storyboard(
+    news: dict,
+    last_hook_override: str = "",
+    last_combo_override: str = "",
+    last_concept_override: str = "",
+    rules_path: str = "config/optimization_rules.json",
+    opt_rules_override: dict = None,
+) -> dict:
     lead = news["lead"]
     related = news.get("relatedStories", [])
     generated_at = news.get("generatedAt", datetime.now(timezone.utc).isoformat())
+    opt_rules = dict(opt_rules_override) if opt_rules_override else load_optimization_rules(rules_path)
 
     seed = seed_for_story(lead["headline"], generated_at)
     rng = random.Random(seed)
 
+    domain_clean = clean_root_domain(lead.get("sourceDomain") or lead.get("url", ""))
     facts = extract_facts(lead)
     theme = classify_theme(
         lead["headline"],
         facts["summary"],
-        lead.get("sourceDomain", ""),
+        domain_clean,
         stars=facts["stars"],
         url=lead.get("url", ""),
     )
     theme_cfg = THEMES[theme]
 
     last_state = _load_last_state()
-    variant = choose_variant(theme, last_state, rng, last_combo_override=last_combo_override)
-    chosen_concept = variant["concept"]
-    chosen_palette = variant["palette"]
+    chosen_concept, chosen_palette = choose_story_environment(
+        lead["headline"],
+        facts["summary"],
+        domain_clean,
+        theme,
+        facts["prices"],
+        facts["stars"],
+        last_state,
+        rng,
+        last_concept_override=last_concept_override,
+        last_combo_override=last_combo_override,
+    )
 
     last_hook = last_hook_override or last_state.get("lastHook", "")
     hook_style = choose_hook_archetype(facts, lead, theme, last_hook, rng)
@@ -1839,7 +2090,7 @@ def build_storyboard(news: dict, last_hook_override: str = "", last_combo_overri
         "what": "explaining",
         "why": "explaining",
         "nuance": "pointing_up" if theme in ("safety_policy", "debate_opinion", "open_source") else "explaining",
-        "payoff": "thumbs_up",
+        "payoff": "pointing_up" if opt_rules["endingStyle"] == "seamless_loop" else "thumbs_up",
     }
 
     if theme in ("safety_policy", "debate_opinion") or hook_style in ("curiosity_twist", "in_medias_res"):
@@ -1857,10 +2108,30 @@ def build_storyboard(news: dict, last_hook_override: str = "", last_combo_overri
         dur = max(1.8, len(text.split()) * 0.28)
         highlight = pick_highlight_word(text, facts["entities"], seg.get("keywords"))
         payload = build_module_payload(
-            mod, lead, related, facts, theme, hook_line, hook_keywords, card_facts, text, hn_state
+            mod,
+            lead,
+            related,
+            facts,
+            theme,
+            hook_line,
+            hook_keywords,
+            card_facts,
+            text,
+            hn_state,
+            ending_style=opt_rules["endingStyle"],
         )
         sub_frames = build_beat_subframes(
-            i, mod, seg, card_facts, facts, lead, theme_cfg["label"], cursor, dur, hook_sfx
+            i,
+            mod,
+            seg,
+            card_facts,
+            facts,
+            lead,
+            theme_cfg["label"],
+            cursor,
+            dur,
+            hook_sfx,
+            opt_rules=opt_rules,
         )
         beats.append(
             {
@@ -1884,7 +2155,16 @@ def build_storyboard(news: dict, last_hook_override: str = "", last_combo_overri
         )
         cursor += dur
 
-    _save_last_state(hook_style, theme, chosen_concept, chosen_palette["name"])
+    _save_last_state(
+        hook_style,
+        theme,
+        chosen_concept,
+        chosen_palette["name"],
+        prev_state=last_state,
+    )
+
+    hook_intensity = opt_rules["hookIntensity"]
+    voice_rate = "+8%" if hook_intensity == "normal" else ("+12%" if hook_intensity == "ultra" else "+10%")
 
     return {
         "generatedAt": generated_at,
@@ -1899,8 +2179,9 @@ def build_storyboard(news: dict, last_hook_override: str = "", last_combo_overri
         "tools": facts["entities"],
         "concept": chosen_concept,
         "palette": chosen_palette,
+        "optimizationRules": opt_rules,
         "voice": "en-US-AndrewMultilingualNeural",
-        "voiceRate": "+10%",
+        "voiceRate": voice_rate,
         "voicePitch": "+4Hz",
         "durationSeconds": round(cursor + 0.48, 2),
         "audioFile": "audio_mix.mp3",
@@ -1908,7 +2189,7 @@ def build_storyboard(news: dict, last_hook_override: str = "", last_combo_overri
         "lead": {
             "headline": lead["headline"],
             "sourceName": lead["sourceName"],
-            "sourceDomain": lead["sourceDomain"],
+            "sourceDomain": domain_clean,
             "url": lead["url"],
             "summary": facts["summary"] or lead["headline"],
         },
@@ -1923,14 +2204,22 @@ def main():
     parser = argparse.ArgumentParser(description="Generate story-aware storyboard.json.")
     parser.add_argument("--input", default="news_data.json", help="Input news JSON")
     parser.add_argument("--output", default="storyboard.json", help="Output storyboard JSON")
+    parser.add_argument("--rules", default="config/optimization_rules.json", help="Optimization rules JSON")
     parser.add_argument("--last-hook", default="", help="Optional previous hook archetype to avoid")
+    parser.add_argument("--last-concept", default="", help="Optional previous animated environment ID to avoid")
     parser.add_argument("--last-combo", default="", help="Optional previous concept:palette combo to avoid")
     args = parser.parse_args()
 
     with open(args.input, "r", encoding="utf-8") as f:
         news = json.load(f)
 
-    plan = build_storyboard(news, last_hook_override=args.last_hook, last_combo_override=args.last_combo)
+    plan = build_storyboard(
+        news,
+        last_hook_override=args.last_hook,
+        last_combo_override=args.last_combo,
+        last_concept_override=args.last_concept,
+        rules_path=args.rules,
+    )
     out_abs = os.path.abspath(args.output)
     with open(out_abs, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=2, ensure_ascii=False)

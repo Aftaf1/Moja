@@ -11,6 +11,8 @@ remotion/public/*
 !remotion/public/sfx/
 !remotion/public/sfx/*.wav
 remotion/node_modules/
+.remotion/
+remotion/.remotion/
 .creative_state.json
 __pycache__/
 *.pyc

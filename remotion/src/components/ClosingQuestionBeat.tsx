@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, PALETTE, WordTiming } from "../types";
+import { AccentPalette, EndingStyle, PALETTE, WordTiming } from "../types";
 import {
   getWordEmphasisPulse,
   pulsingAlpha,
@@ -25,6 +25,7 @@ interface ClosingQuestionBeatProps {
   startSec: number;
   wordTimings?: WordTiming[];
   loopBridge?: number;
+  endingStyle?: EndingStyle;
 }
 
 const cleanW = (w: string) => w.toLowerCase().replace(/[^a-z0-9%$]/g, "");
@@ -39,6 +40,7 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
   startSec,
   wordTimings,
   loopBridge = 0,
+  endingStyle = "comment_bait_split",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -61,6 +63,12 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
 
   const hlNorm = cleanW(data?.highlightWord ?? "");
   const words = (data?.question ?? "Which side do you take?").split(/\s+/).filter(Boolean);
+  const bridgeWeight =
+    endingStyle === "seamless_loop"
+      ? 1.0
+      : endingStyle === "hybrid_loop_split"
+      ? 0.85
+      : 0.48;
 
   return (
     <div
@@ -71,7 +79,7 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard palette={palette} flash={loopBridge * 0.85} accentColor={palette.glow}>
+      <GlassCard palette={palette} flash={loopBridge * bridgeWeight} accentColor={palette.glow}>
         {/* Header row */}
         <div
           style={{
@@ -320,7 +328,10 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
             }),
           }}
         >
-          {data?.prompt ?? "Comment A or B ↓"}
+          {data?.prompt ??
+            (endingStyle === "seamless_loop"
+              ? "Watch how this connects ↻"
+              : "Comment A or B ↓")}
         </div>
       </GlassCard>
     </div>

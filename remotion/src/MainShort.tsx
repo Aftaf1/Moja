@@ -33,6 +33,7 @@ import {
   WordTiming,
 } from "./types";
 import {
+  getSpringForEntrance,
   getWordEmphasisPulse,
   pulsingAlpha,
   SPRING_BOUNCY,
@@ -121,7 +122,9 @@ const renderBeatModule = (
   wordTimings: WordTiming[] | undefined,
   domain: string,
   subFrame?: BeatSubFrame,
-  loopBridge = 0
+  loopBridge = 0,
+  hookIntensity: "normal" | "high" | "ultra" = "high",
+  endingStyle: "comment_bait_split" | "seamless_loop" | "hybrid_loop_split" = "comment_bait_split"
 ): React.ReactNode => {
   // Micro-frame zoom_callout / proof_flash renders crisp zoomed HoloCalloutCard
   if (subFrame && (subFrame.mode === "zoom_callout" || subFrame.mode === "proof_flash")) {
@@ -144,6 +147,7 @@ const renderBeatModule = (
           palette={palette}
           startSec={beat.startSec}
           wordTimings={wordTimings}
+          hookIntensity={hookIntensity}
         />
       </div>
     );
@@ -232,6 +236,7 @@ const renderBeatModule = (
           startSec={beat.startSec}
           wordTimings={wordTimings}
           loopBridge={loopBridge}
+          endingStyle={endingStyle}
         />
       </div>
     );
@@ -269,6 +274,12 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
       ? incomingProps
       : DEFAULT_STORYBOARD;
 
+  const optRules = sb.optimizationRules ?? {};
+  const cardEntranceStyle = optRules.cardEntranceStyle ?? "spring_punch";
+  const hookIntensity = optRules.hookIntensity ?? "high";
+  const endingStyle = optRules.endingStyle ?? "comment_bait_split";
+  const entranceSpringCfg = getSpringForEntrance(cardEntranceStyle);
+
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const time = frame / Math.max(1, fps);
@@ -282,7 +293,14 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   }
   const activeBeat: StoryboardBeat = sb.beats[activeIdx];
   const prevBeat: StoryboardBeat | null = activeIdx > 0 ? sb.beats[activeIdx - 1] : null;
-  const transStyle: TransitionStyle = activeBeat.transition || "whip_slide";
+  const transStyle: TransitionStyle =
+    cardEntranceStyle === "scale_snap"
+      ? "scale_through"
+      : cardEntranceStyle === "blur_glide"
+      ? "blur_swap"
+      : cardEntranceStyle === "slide_whip"
+      ? "whip_slide"
+      : activeBeat.transition || "whip_slide";
 
   // Resolve current micro-frame (2-3 sub-frames per beat so no panel holds >2.4s)
   const subFrames = activeBeat.subFrames ?? [];
@@ -299,7 +317,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     : 999;
   const sfEnter =
     activeSubFrame && activeSubFrame.index > 0
-      ? spring({ frame: sfLocalFrame, fps, config: SPRING_BOUNCY })
+      ? spring({ frame: sfLocalFrame, fps, config: entranceSpringCfg })
       : 1;
   const sfPunchScale =
     activeSubFrame && activeSubFrame.index > 0
@@ -314,7 +332,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     : spring({
         frame: beatEnterFrame,
         fps,
-        config: SPRING_SNAPPY,
+        config: entranceSpringCfg,
       });
 
   const transitionWindowFrames = 14;
@@ -473,7 +491,9 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
             sb.wordTimings,
             domain,
             prevBeat.subFrames?.[prevBeat.subFrames.length - 1],
-            0
+            0,
+            hookIntensity,
+            endingStyle
           )}
         </AbsoluteFill>
       )}
@@ -498,7 +518,9 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
             sb.wordTimings,
             domain,
             activeSubFrame,
-            loopBridge
+            loopBridge,
+            hookIntensity,
+            endingStyle
           )}
         </AbsoluteFill>
       )}

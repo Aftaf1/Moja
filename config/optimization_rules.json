@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "description": "Visual & pacing knobs for the Retention & Optimization Agent. Hard-locked components (2D MojaWire host identity and selection-box captions) are invariant.",
+  "maxMicroFrameHoldSec": 2.2,
+  "cardEntranceStyle": "spring_punch",
+  "hookIntensity": "high",
+  "endingStyle": "comment_bait_split",
+  "constraints": {
+    "lockedComponents": ["Presenter2D", "SelectionBoxCaptions"],
+    "maxMicroFrameHoldSecRange": [1.2, 3.0],
+    "cardEntranceStyleOptions": ["spring_punch", "slide_whip", "scale_snap", "blur_glide"],
+    "hookIntensityOptions": ["normal", "high", "ultra"],
+    "endingStyleOptions": ["comment_bait_split", "seamless_loop", "hybrid_loop_split"]
+  }
+}

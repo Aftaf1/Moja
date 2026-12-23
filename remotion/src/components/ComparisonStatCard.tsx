@@ -1,7 +1,12 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, ComparisonData, MetricItem, PALETTE } from "../types";
-import { formatCountUp, SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
+import {
+  formatCountUp,
+  formatStatDisplay,
+  SPRING_BOUNCY,
+  SPRING_SNAPPY,
+} from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface ComparisonStatCardProps {
@@ -38,11 +43,11 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
   const localFrame = Math.max(0, frame - startSec * fps);
 
   const safeTitle = comparison?.title ?? "SIGNAL SNAPSHOT";
-  const safeBadge = comparison?.badge ?? "DAILY BRIEF";
+  const safeBadge = formatStatDisplay(comparison?.badge ?? "DAILY BRIEF");
   const safeLeftLabel = comparison?.leftLabel ?? "BEFORE";
-  const safeLeftValue = comparison?.leftValue ?? "—";
+  const safeLeftValue = formatStatDisplay(comparison?.leftValue ?? "—");
   const safeRightLabel = comparison?.rightLabel ?? "NOW";
-  const safeRightValue = comparison?.rightValue ?? "LIVE";
+  const safeRightValue = formatStatDisplay(comparison?.rightValue ?? "LIVE");
   const safeFootnote = comparison?.footnote ?? "";
   const safeMetrics = Array.isArray(metrics) ? metrics : [];
   const accentPrimary = palette?.primary ?? PALETTE.emerald;
@@ -271,7 +276,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
                     marginTop: 4,
                   }}
                 >
-                  {formatCountUp(m.value, mCount)}
+                  {formatCountUp(formatStatDisplay(m.value), mCount)}
                 </div>
               </div>
             );

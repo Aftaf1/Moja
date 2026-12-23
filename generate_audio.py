@@ -233,7 +233,7 @@ def chunk_captions_from_words(word_timings, beat_highlight: str, beat_idx: int):
     return chunks, snap_times
 
 
-def _align_subframes_to_words(b: dict, beat_words):
+def _align_subframes_to_words(b: dict, beat_words, max_hold_sec: float = 2.2):
     sub_frames = b.get("subFrames") or []
     if not sub_frames:
         return
@@ -241,6 +241,7 @@ def _align_subframes_to_words(b: dict, beat_words):
     be = float(b["endSec"])
     dur = max(0.8, be - bs)
     n_bw = len(beat_words)
+    max_hold = max(1.2, min(3.0, float(max_hold_sec or 2.2)))
 
     if n_bw == 0:
         step = dur / float(len(sub_frames))
@@ -262,25 +263,26 @@ def _align_subframes_to_words(b: dict, beat_words):
             max_t = round(be - 0.72 * (len(sub_frames) - k), 3)
             sf["startSec"] = round(max(min_t, min(max_t, t_cand)), 3)
 
-    # Guarantee every sub-frame stays <= 2.42s by gently shifting boundaries inside beat
+    # Guarantee every sub-frame stays <= max_hold by gently shifting boundaries inside beat
+    target_cap = max(1.15, max_hold - 0.06)
     for _pass in range(6):
         for k in range(len(sub_frames) - 1):
             sub_frames[k]["endSec"] = sub_frames[k + 1]["startSec"]
         sub_frames[-1]["endSec"] = round(be, 3)
         for k, sf in enumerate(sub_frames):
             span = sf["endSec"] - sf["startSec"]
-            if span > 2.42 and k < len(sub_frames) - 1:
-                excess = span - 2.35
+            if span > max_hold and k < len(sub_frames) - 1:
+                excess = span - target_cap
                 shift = min(excess * 0.85, 0.55)
                 next_span = sub_frames[k + 1]["endSec"] - (sub_frames[k + 1]["startSec"] - shift)
-                if next_span <= 2.42 or span > next_span:
+                if next_span <= max_hold or span > next_span:
                     sub_frames[k + 1]["startSec"] = round(sub_frames[k + 1]["startSec"] - shift, 3)
                     sub_frames[k]["endSec"] = sub_frames[k + 1]["startSec"]
-            elif span > 2.42 and k > 0:
-                excess = span - 2.35
+            elif span > max_hold and k > 0:
+                excess = span - target_cap
                 shift = min(excess * 0.85, 0.55)
                 prev_span = (sf["startSec"] + shift) - sub_frames[k - 1]["startSec"]
-                if prev_span <= 2.42 or span > prev_span:
+                if prev_span <= max_hold or span > prev_span:
                     sf["startSec"] = round(sf["startSec"] + shift, 3)
                     sub_frames[k - 1]["endSec"] = sf["startSec"]
 
@@ -293,7 +295,7 @@ def _norm_alpha(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (text or "").lower())
 
 
-def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
+def map_beats_to_word_timings(beats, word_timings, audio_dur: float, max_hold_sec: float = 2.2):
     """Align each beat sequentially to exact WordBoundary tokens so captions never bleed across beat edges."""
     n_wb = len(word_timings)
     if n_wb == 0:
@@ -304,7 +306,7 @@ def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
             d = max(1.8, (bw / float(total_w)) * audio_dur)
             b["startSec"] = round(cur, 3)
             b["endSec"] = round(cur + d, 3)
-            _align_subframes_to_words(b, [])
+            _align_subframes_to_words(b, [], max_hold_sec=max_hold_sec)
             cur += d
         return
 
@@ -360,7 +362,7 @@ def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
 
     for b_idx, b in enumerate(beats):
         i0, i1 = beat_ranges[b_idx]
-        _align_subframes_to_words(b, word_timings[i0 : i1 + 1])
+        _align_subframes_to_words(b, word_timings[i0 : i1 + 1], max_hold_sec=max_hold_sec)
 
 
 def mix_audio_with_ffmpeg(
@@ -491,8 +493,13 @@ def main():
     with open(args.storyboard, "r", encoding="utf-8") as f:
         plan = json.load(f)
 
+    opt_rules = plan.get("optimizationRules") or {}
+    max_hold_sec = float(opt_rules.get("maxMicroFrameHoldSec") or 2.2)
+    hook_intensity = opt_rules.get("hookIntensity") or "high"
+    default_rate = "+12%" if hook_intensity == "ultra" else ("+8%" if hook_intensity == "normal" else "+10%")
+
     voice = args.voice or plan.get("voice") or "en-US-AndrewMultilingualNeural"
-    rate = args.rate or plan.get("voiceRate") or "+10%"
+    rate = args.rate or plan.get("voiceRate") or default_rate
     pitch = args.pitch or plan.get("voicePitch") or "+4Hz"
     theme = plan.get("theme") or "dev_tools"
     hook_style = plan.get("hookStyle") or "direct_question"
@@ -593,7 +600,7 @@ def main():
         all_words = merged_words
 
         # Map each visual beat to its exact spoken word span
-        map_beats_to_word_timings(plan["beats"], all_words, tight_dur)
+        map_beats_to_word_timings(plan["beats"], all_words, tight_dur, max_hold_sec=max_hold_sec)
 
         # Build crisp 4-word middle-zone captions grouped per beat
         all_captions = []

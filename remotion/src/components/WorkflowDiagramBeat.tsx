@@ -179,17 +179,18 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                       display: "flex",
                       alignItems: "center",
                       gap: 16,
-                      marginBottom: 14,
+                      marginBottom: node.label ? 12 : 0,
                     }}
                   >
                     <span
                       style={{
-                        width: 44,
-                        height: 44,
+                        width: 42,
+                        height: 42,
+                        flexShrink: 0,
                         borderRadius: 999,
                         backgroundColor: isActive ? c : "rgba(30,41,59,0.92)",
                         color: isActive ? "#050810" : PALETTE.textWhite,
-                        fontSize: 22,
+                        fontSize: 21,
                         fontWeight: 900,
                         display: "inline-flex",
                         alignItems: "center",
@@ -200,28 +201,43 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
                     >
                       {node.num ?? idx + 1}
                     </span>
-                    <span
+                    {node.label ? (
+                      <span
+                        style={{
+                          color: isActive ? c : PALETTE.textWhite,
+                          fontSize: 25,
+                          fontWeight: 900,
+                          letterSpacing: 0.6,
+                        }}
+                      >
+                        {node.label}
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          color: PALETTE.textWhite,
+                          fontSize: 24,
+                          fontWeight: 800,
+                          lineHeight: 1.24,
+                        }}
+                      >
+                        {formatCountUp(node.sub ?? "", countProg)}
+                      </span>
+                    )}
+                  </div>
+                  {node.label && node.sub ? (
+                    <div
                       style={{
-                        color: isActive ? c : PALETTE.textWhite,
-                        fontSize: 27,
-                        fontWeight: 900,
-                        letterSpacing: 0.6,
+                        color: "#e2e8f0",
+                        fontSize: 22,
+                        fontWeight: 700,
+                        lineHeight: 1.25,
+                        paddingLeft: 58,
                       }}
                     >
-                      {node.label}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      color: "#e2e8f0",
-                      fontSize: 22,
-                      fontWeight: 700,
-                      lineHeight: 1.25,
-                      paddingLeft: 60,
-                    }}
-                  >
-                    {formatCountUp(node.sub ?? "", countProg)}
-                  </div>
+                      {formatCountUp(node.sub ?? "", countProg)}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

@@ -2,6 +2,7 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, PALETTE, WordTiming } from "../types";
 import {
+  formatStatDisplay,
   getWordEmphasisPulse,
   pulsingAlpha,
   SPRING_BOUNCY,
@@ -21,13 +22,14 @@ interface KineticHeadlineBeatProps {
   palette: AccentPalette;
   startSec: number;
   wordTimings?: WordTiming[];
+  hookIntensity?: "normal" | "high" | "ultra";
 }
 
 const cleanTok = (s: string) => s.toLowerCase().replace(/[^a-z0-9%$]/g, "");
 
 /**
  * Beat 1 Pattern-Interrupt Hook floating inside the MojaWire Holographic Glass Frame:
- * - Already crisp & visible on Frame 0 with instant accent glow flash + scale 1.07 -> 1.0
+ * - Already crisp & visible on Frame 0 with instant accent glow flash + hookIntensity scale
  * - Sweeping gradient highlight across high-stakes tension keywords
  * - Safely bounded above the middle selection-box captions
  */
@@ -36,6 +38,7 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
   palette,
   startSec,
   wordTimings,
+  hookIntensity = "high",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -45,7 +48,7 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
   const hookZoom = spring({
     frame: localFrame,
     fps,
-    config: SPRING_SNAPPY,
+    config: hookIntensity === "ultra" ? { damping: 11, stiffness: 235, mass: 0.7 } : SPRING_SNAPPY,
   });
   const sweep = spring({
     frame: Math.max(0, localFrame - 2),
@@ -58,14 +61,20 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
     config: SPRING_SNAPPY,
   });
 
+  const startZoom = hookIntensity === "ultra" ? 1.11 : hookIntensity === "normal" ? 1.04 : 1.075;
+  const flashGain = hookIntensity === "ultra" ? 1.25 : hookIntensity === "normal" ? 0.65 : 1.0;
+
   // Frame-1 holographic flash pulse
-  const frame1Flash = interpolate(localFrame, [0, 12], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  const frame1Flash = Math.min(
+    1,
+    interpolate(localFrame, [0, 12], [1, 0], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }) * flashGain
+  );
   const live = pulsingAlpha(frame, fps, 3.2);
   const emphasis = getWordEmphasisPulse(wordTimings, time, data?.keywords);
-  const scale = interpolate(hookZoom, [0, 1], [1.07, 1.0]) + emphasis * 0.025;
+  const scale = interpolate(hookZoom, [0, 1], [startZoom, 1.0]) + emphasis * 0.025;
 
   const words = (data?.headline ?? "").split(/\s+/).filter(Boolean);
   const kwTokens = new Set(
@@ -243,7 +252,7 @@ export const KineticHeadlineBeat: React.FC<KineticHeadlineBeatProps> = ({
                     boxShadow: `0 8px 24px rgba(0,0,0,0.45)`,
                   }}
                 >
-                  {data.statBadge}
+                  {formatStatDisplay(data.statBadge)}
                 </span>
               ) : null}
               {data?.domain ? (

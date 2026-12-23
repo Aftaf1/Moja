@@ -342,6 +342,17 @@ def format_compact(n: int) -> str:
     return str(n)
 
 
+def _normalize_stat(raw: str) -> str:
+    if not raw:
+        return ""
+    s = re.sub(r"\s+", "", raw.strip())
+    s = re.sub(r"(billion|b)$", "B", s, flags=re.I)
+    s = re.sub(r"(million|m)$", "M", s, flags=re.I)
+    s = re.sub(r"(thousand|k)$", "K", s, flags=re.I)
+    s = re.sub(r"/mo$", "/MO", s, flags=re.I)
+    return s
+
+
 def extract_story_signals(story):
     blob = f"{story['title']} {story['summary']}"
     low = blob.lower()
@@ -352,7 +363,7 @@ def extract_story_signals(story):
     is_free = bool(re.search(r"\b(free|open[- ]source|mit license|apache 2\.0)\b", low))
 
     return {
-        "price": price_match.group(0).replace(" ", "") if price_match else "",
+        "price": _normalize_stat(price_match.group(0)) if price_match else "",
         "percent": pct_match.group(0) if pct_match else "",
         "multiplier": mult_match.group(0).upper() if mult_match else "",
         "is_free": is_free,

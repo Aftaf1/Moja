@@ -58,7 +58,7 @@ jobs:
       - name: Render 9:16 Animated Short with Remotion
         run: |
           cd remotion
-          npx remotion render src/index.ts MainShort ../video.mp4 --props=../storyboard.json
+          node render.mjs --props=../storyboard.json --output=../video.mp4 --gl=angle
 
       - name: Verify final video & synced audio with ffprobe
         run: |

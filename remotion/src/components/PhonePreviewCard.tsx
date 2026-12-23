@@ -3,6 +3,7 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, ComparisonData, MetricItem, PALETTE, RelatedStory } from "../types";
 import {
   formatCountUp,
+  formatStatDisplay,
   pulsingAlpha,
   SPRING_BOUNCY,
   SPRING_SNAPPY,
@@ -125,11 +126,17 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
     metric: lead?.sourceDomain ?? "REPORTED",
   };
 
-  const badgePrimary = safeBadges[0] || lead?.comparison?.badge || lead?.comparisonBadge || "DAILY BRIEF";
+  const badgePrimary = formatStatDisplay(
+    safeBadges[0] || lead?.comparison?.badge || lead?.comparisonBadge || "DAILY BRIEF"
+  );
   const badgeStep = safeBadges[1] || (lead?.sourceDomain ? lead.sourceDomain.toUpperCase() : "REPORT");
   const badgeSource = safeBadges[2] || (lead?.sourceName ? lead.sourceName.toUpperCase() : "AI NEWS");
-  const bottomBadge = lead?.comparison?.badge ?? lead?.comparisonBadge ?? badgePrimary;
-  const bottomMetric = lead?.metrics?.[0]?.value ?? lead?.primaryMetric ?? "LIVE";
+  const bottomBadge = formatStatDisplay(
+    lead?.comparison?.badge ?? lead?.comparisonBadge ?? badgePrimary
+  );
+  const bottomMetric = formatStatDisplay(
+    lead?.metrics?.[0]?.value ?? lead?.primaryMetric ?? "LIVE"
+  );
 
   return (
     <div
@@ -336,7 +343,10 @@ export const PhonePreviewCard: React.FC<PhonePreviewCardProps> = ({
                     opacity: liveDot,
                   }}
                 />
-                {lead?.sourceDomain ?? "news"}
+                {(lead?.sourceDomain ?? "news")
+                  .replace(/^https?:\/\//i, "")
+                  .replace(/^www\./i, "")
+                  .split("/")[0]}
               </div>
 
               <div

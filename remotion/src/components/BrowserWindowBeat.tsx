@@ -141,7 +141,10 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
               }}
             />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-              {data?.url ?? "https://news"}
+              {(data?.url ?? "news")
+                .replace(/^https?:\/\//i, "")
+                .replace(/^www\./i, "")
+                .split("/")[0] || "news"}
             </span>
           </div>
         </div>

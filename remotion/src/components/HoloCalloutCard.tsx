@@ -2,7 +2,7 @@ import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { AccentPalette, BeatSubFrame, PALETTE } from "../types";
 import {
-  formatCountUp,
+  formatStatDisplay,
   pulsingAlpha,
   SPRING_BOUNCY,
   SPRING_SNAPPY,
@@ -60,8 +60,11 @@ export const HoloCalloutCard: React.FC<HoloCalloutCardProps> = ({
   });
   const live = pulsingAlpha(frame, fps, 3.2);
 
-  const hero = (subFrame.statValue || subFrame.eyebrow || "").trim();
+  const hero = formatStatDisplay((subFrame.statValue || subFrame.eyebrow || "").trim());
   const isLongHero = hero.length > 10;
+  const cleanEyebrow = (subFrame.eyebrow || "").trim();
+  const showEyebrow =
+    cleanEyebrow.length > 0 && !/detail$/i.test(cleanEyebrow);
 
   return (
     <div
@@ -78,56 +81,60 @@ export const HoloCalloutCard: React.FC<HoloCalloutCardProps> = ({
     >
       <GlassCard palette={palette} flash={flash} accentColor={palette.glow}>
         {/* Top holographic telemetry bar */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 24,
-          }}
-        >
-          <span
+        {(showEyebrow || domain) && (
+          <div
             style={{
-              display: "inline-flex",
+              display: "flex",
+              justifyContent: showEyebrow ? "space-between" : "flex-end",
               alignItems: "center",
-              gap: 10,
-              backgroundColor: palette.soft,
-              color: palette.primary,
-              fontSize: 18,
-              fontWeight: 900,
-              letterSpacing: 1.8,
-              padding: "7px 18px",
-              borderRadius: 999,
-              boxShadow: `0 0 22px ${palette.glow}`,
+              marginBottom: 20,
             }}
           >
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: 99,
-                backgroundColor: palette.primary,
-                opacity: live,
-              }}
-            />
-            {subFrame.eyebrow || "LIVE DETAIL"}
-          </span>
+            {showEyebrow ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 10,
+                  backgroundColor: palette.soft,
+                  color: palette.primary,
+                  fontSize: 18,
+                  fontWeight: 900,
+                  letterSpacing: 1.8,
+                  padding: "7px 18px",
+                  borderRadius: 999,
+                  boxShadow: `0 0 22px ${palette.glow}`,
+                }}
+              >
+                <span
+                  style={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: 99,
+                    backgroundColor: palette.primary,
+                    opacity: live,
+                  }}
+                />
+                {cleanEyebrow}
+              </span>
+            ) : null}
 
-          {domain ? (
-            <span
-              style={{
-                color: palette.secondary,
-                fontSize: 18,
-                fontWeight: 800,
-                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-              }}
-            >
-              {domain}
-            </span>
-          ) : null}
-        </div>
+            {domain ? (
+              <span
+                style={{
+                  color: palette.secondary,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                }}
+              >
+                {domain}
+              </span>
+            ) : null}
+          </div>
+        )}
 
-        {/* Zoomed Hero Metric / Fact Callout */}
+        {/* Zoomed Hero Metric / Fact Callout (exact value without roll-up artifacts) */}
         <div
           style={{
             textAlign: "center",
@@ -148,7 +155,7 @@ export const HoloCalloutCard: React.FC<HoloCalloutCardProps> = ({
               filter: `drop-shadow(0 0 28px ${palette.glow})`,
             }}
           >
-            {formatCountUp(hero, countProg)}
+            {hero}
           </div>
 
           {subFrame.statLabel ? (

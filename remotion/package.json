@@ -2,12 +2,19 @@
   "name": "moja-remotion",
   "version": "1.0.0",
   "scripts": {
-    "build": "remotion render src/index.ts MainShort ../output_final.mp4"
+    "build": "remotion render src/index.ts MainShort ../output_final.mp4 --gl=angle",
+    "render:ssr": "node render.mjs --props=../storyboard.json --output=../video.mp4"
   },
   "dependencies": {
+    "@react-three/fiber": "8.17.10",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "@remotion/three": "4.0.550",
+    "@types/three": "0.170.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "remotion": "^4.0.200",
-    "@remotion/cli": "^4.0.200"
+    "remotion": "4.0.550",
+    "three": "0.170.0"
   }
 }
