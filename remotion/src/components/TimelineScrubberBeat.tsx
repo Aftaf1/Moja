@@ -19,6 +19,8 @@ interface TimelineScrubberBeatProps {
   palette: AccentPalette;
   startSec: number;
   endSec: number;
+  focusItemIdx?: number;
+  subFrameMode?: string;
 }
 
 export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
@@ -26,13 +28,16 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
   palette,
   startSec,
   endSec,
+  focusItemIdx,
+  subFrameMode,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const time = frame / Math.max(1, fps);
   const localFrame = Math.max(0, frame - startSec * fps);
   const durSec = Math.max(0.8, endSec - startSec);
-  const prog = Math.max(0, Math.min(1, (time - startSec) / durSec));
+  const rawProg = Math.max(0, Math.min(1, (time - startSec) / durSec));
+  const prog = subFrameMode === "stage_focus" ? Math.max(0.68, rawProg) : rawProg;
 
   const enter = spring({
     frame: localFrame,
@@ -42,10 +47,14 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
   const pulse = pulsingAlpha(frame, fps, 3.0);
 
   const safeEvents = Array.isArray(data?.events) ? data.events.slice(0, 4) : [];
-  const activeIdx = Math.min(
+  const timeActiveIdx = Math.min(
     Math.max(0, safeEvents.length - 1),
     Math.floor(prog * safeEvents.length)
   );
+  const activeIdx =
+    subFrameMode === "stage_focus" && typeof focusItemIdx === "number"
+      ? Math.min(Math.max(0, safeEvents.length - 1), Math.max(timeActiveIdx, focusItemIdx))
+      : timeActiveIdx;
 
   return (
     <div
@@ -56,7 +65,7 @@ export const TimelineScrubberBeat: React.FC<TimelineScrubberBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.glow}>
+      <GlassCard palette={palette} accentColor={palette.glow}>
         <div
           style={{
             display: "flex",

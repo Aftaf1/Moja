@@ -130,6 +130,8 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         for child in elem:
             ctag = local_tag(child.tag)
             ctext = (child.text or "").strip()
+            if not ctext and ctag in ("content", "encoded", "summary", "description"):
+                ctext = " ".join(t.strip() for t in child.itertext() if t and t.strip())
             if ctag == "title" and not title:
                 title = clean_html(ctext)
             elif ctag == "link" and not link:
@@ -138,9 +140,11 @@ def parse_feed(source_name: str, xml_bytes: bytes):
                     link = href
                 elif ctext.startswith("http"):
                     link = ctext
-            elif ctag in ("description", "summary", "content") and not raw_desc:
-                raw_desc = ctext
-                summary = clean_html(ctext)
+            elif ctag in ("encoded", "content", "description", "summary"):
+                cleaned_cand = clean_html(ctext)
+                if len(cleaned_cand) > len(summary):
+                    raw_desc = ctext
+                    summary = cleaned_cand
             elif ctag in ("pubdate", "published", "updated") and not pub_raw:
                 pub_raw = ctext
 
@@ -184,7 +188,7 @@ def parse_feed(source_name: str, xml_bytes: bytes):
             if len(s.strip()) >= 18
         ]
         summary_numbers = re.findall(
-            r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|b|m|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
+            r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
             f"{title} {summary}",
             re.I,
         )
@@ -192,9 +196,9 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         stories.append(
             {
                 "title": title[:160],
-                "summary": summary[:700],
-                "summarySentences": raw_sents[:4],
-                "numbers": list(dict.fromkeys(n.strip() for n in summary_numbers))[:5],
+                "summary": summary[:1600],
+                "summarySentences": raw_sents[:8],
+                "numbers": list(dict.fromkeys(n.strip() for n in summary_numbers))[:8],
                 "sourceName": source_name,
                 "sourceDomain": domain,
                 "url": link,
@@ -218,9 +222,24 @@ def fetch_github_stars(url: str) -> int:
     try:
         api_url = f"https://api.github.com/repos/{owner}/{repo}"
         data = json.loads(fetch_url(api_url, accept="application/vnd.github+json").decode("utf-8"))
-        return int(data.get("stargazers_count", 0))
+        stars = int(data.get("stargazers_count", 0))
+        if stars > 0:
+            return stars
     except Exception:
-        return 0
+        pass
+    try:
+        page_html = fetch_url(f"https://github.com/{owner}/{repo}", accept="text/html").decode("utf-8", errors="ignore")
+        for pat in (
+            r'"stargazerCount"\s*:\s*(\d+)',
+            r'id=["\']repo-stars-counter-star["\'][^>]*title=["\']([0-9,]+)["\']',
+            r'([0-9,]+)\s+users starred this repository',
+        ):
+            mh = re.search(pat, page_html, re.I)
+            if mh:
+                return int(mh.group(1).replace(",", ""))
+    except Exception:
+        pass
+    return 0
 
 
 def safe_fetch_article_snippet(url: str) -> str:
@@ -233,17 +252,33 @@ def safe_fetch_article_snippet(url: str) -> str:
                 "Accept": "text/html,application/xhtml+xml",
             },
         )
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=7) as resp:
             ctype = (resp.headers.get("Content-Type") or "").lower()
             if "html" not in ctype:
                 return ""
-            raw = resp.read(140_000).decode("utf-8", errors="ignore")
+            raw = resp.read(450_000).decode("utf-8", errors="ignore")
     except Exception:
         return ""
 
     low = raw.lower()
-    if any(m in low for m in ("cf-browser-verification", "captcha", "verify you are human", "attention required!")):
+    if any(
+        m in low
+        for m in (
+            "cf-browser-verification",
+            "<title>just a moment",
+            "verify you are human",
+            "attention required! | cloudflare",
+        )
+    ):
         return ""
+
+    # If GitHub repo page, prioritize markdown-body README content cleanly
+    search_html = raw
+    is_github_repo = "github.com/" in url.lower()
+    if is_github_repo and 'class="markdown-body' in raw:
+        mb = re.search(r'<article[^>]*class=["\'][^"\']*markdown-body[^"\']*["\'][^>]*>(.*?)</article>', raw, re.I | re.S)
+        if mb:
+            search_html = mb.group(1)
 
     pieces = []
     bio_noise = (
@@ -251,26 +286,39 @@ def safe_fetch_article_snippet(url: str) -> str:
         "privacy policy", "technologist", "proactivist", "philanthropist",
         "follow me on", "bluesky", "mastodon", "rss feed", "email me",
         "written by", "newsletter", "copyright ©", "terms of service",
+        "image credits", "topics", "most popular", "commenting",
+        "creating an account on github", "skip to content",
     )
     for pat in (
-        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{40,500})["\']',
-        r'<meta[^>]+content=["\']([^"\']{40,500})["\'][^>]+property=["\']og:description["\']',
-        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{40,500})["\']',
+        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{30,500})["\']',
+        r'<meta[^>]+content=["\']([^"\']{30,500})["\'][^>]+property=["\']og:description["\']',
+        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{30,500})["\']',
     ):
         m = re.search(pat, raw, re.I)
         if m:
             txt = clean_html(m.group(1))
-            if txt and not any(b in txt.lower() for b in bio_noise):
+            txt = re.sub(r"\s*Contribute to [^\s]+ development by creating an account on GitHub\.?$", "", txt, flags=re.I).strip()
+            if txt and len(txt) >= 24 and not any(b in txt.lower() for b in bio_noise):
                 pieces.append(txt)
                 break
 
     seen_prefixes = {re.sub(r"[^a-z0-9]", "", x.lower())[:45] for x in pieces}
-    for m in re.finditer(r"<p[^>]*>(.*?)</p>", raw, re.I | re.S):
+    for m in re.finditer(r"<p[^>]*>(.*?)</p>", search_html, re.I | re.S):
         p = clean_html(m.group(1))
-        if len(p) < 60 or len(p) > 420:
+        # Strip inline author + publish timestamp prefix (e.g. "Title Author Name 8:41 AM PST · Dec 22, 2026 ...")
+        p = re.sub(
+            r"^.*?\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*[A-Z]{2,4}\s*[·•\-]\s*[A-Za-z]+\s+\d{1,2},\s*\d{4}\s*",
+            "",
+            p,
+            flags=re.I,
+        ).strip()
+        if len(p) < 42 or len(p) > 480:
             continue
         pl = p.lower()
         if any(b in pl for b in bio_noise):
+            continue
+        # Skip raw CLI command lines / install snippets
+        if any(cmd in pl for cmd in ("curl -", "export path=", "npm install", "pip install", "cargo add", "git clone ")):
             continue
         # Skip tagline-style bio fragments containing "&" and no verb-like punctuation
         if " & " in p and len(p.split()) <= 6:
@@ -280,10 +328,10 @@ def safe_fetch_article_snippet(url: str) -> str:
             continue
         seen_prefixes.add(key)
         pieces.append(p)
-        if len(" ".join(pieces)) >= 620 or len(pieces) >= 4:
+        if len(" ".join(pieces)) >= 1100 or len(pieces) >= 6:
             break
 
-    return re.sub(r"\s+", " ", " ".join(pieces)).strip()[:880]
+    return re.sub(r"\s+", " ", " ".join(pieces)).strip()[:1200]
 
 
 def format_compact(n: int) -> str:
@@ -492,9 +540,9 @@ def build_metrics_and_comparison(lead):
         }
     elif lead["stars"] > 0:
         comparison = {
-            "title": "OPEN-SOURCE MOMENTUM",
-            "leftLabel": "TYPICAL TOOL",
-            "leftValue": "$20/mo",
+            "title": "GITHUB REPO TRACTION",
+            "leftLabel": "HN UPVOTES" if lead["points"] > 0 else "LICENSE",
+            "leftValue": f"{lead['points']} PTS" if lead["points"] > 0 else "OPEN SOURCE",
             "rightLabel": "GITHUB STARS",
             "rightValue": f"{format_compact(lead['stars'])} ★",
             "badge": "OPEN SOURCE",
@@ -509,7 +557,7 @@ def build_metrics_and_comparison(lead):
             "rightValue": (
                 f"{lead['points']} PTS"
                 if lead["points"] > 0
-                else (sig["percent"] or "VIRAL")
+                else (sig["percent"] or "LIVE REPORT")
             ),
             "badge": "DAILY BRIEF",
             "footnote": f"Tracked across {lead['sourceDomain']}",
@@ -517,9 +565,9 @@ def build_metrics_and_comparison(lead):
 
     # Ensure at least 2 clean stat items for card layout
     if len(metrics) < 2:
-        metrics.append({"label": "CATEGORY", "value": "AI & TECH", "tone": "blue"})
+        metrics.append({"label": "SOURCE", "value": short_source_label(lead["sourceName"]), "tone": "blue"})
     if len(metrics) < 2:
-        metrics.append({"label": "ACCESS", "value": "FREE" if sig["is_free"] else "LIVE", "tone": "emerald"})
+        metrics.append({"label": "ACCESS", "value": "FREE" if sig["is_free"] else "REPORTED", "tone": "emerald"})
 
     return metrics[:3], comparison, sig
 
@@ -661,21 +709,26 @@ def build_payload(ranked_stories):
     if "github.com/" in lead["url"].lower():
         lead["stars"] = fetch_github_stars(lead["url"])
 
-    if not lead.get("summary") or lead["summary"].startswith("Trending on Hacker News with"):
+    if (
+        not lead.get("summary")
+        or lead["summary"].startswith("Trending on Hacker News with")
+        or len(lead.get("summarySentences") or []) < 3
+        or len(lead.get("summary", "")) < 220
+    ):
         enriched = safe_fetch_article_snippet(lead["url"])
-        if enriched:
+        if enriched and len(enriched) > len(lead.get("summary") or ""):
             lead["summary"] = enriched
             lead["summarySentences"] = [
                 s.strip(" .;-–|")
                 for s in re.split(r"(?<=[.!?])\s+", enriched)
                 if len(s.strip()) >= 18
-            ][:4]
+            ][:6]
             extra_nums = re.findall(
-                r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|b|m|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
+                r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
                 f"{lead['title']} {enriched}",
                 re.I,
             )
-            lead["numbers"] = list(dict.fromkeys(n.strip() for n in extra_nums))[:6]
+            lead["numbers"] = list(dict.fromkeys(n.strip() for n in extra_nums))[:8]
 
     metrics, comparison, sig = build_metrics_and_comparison(lead)
     steps = split_summary_steps(lead["summary"], lead["title"])

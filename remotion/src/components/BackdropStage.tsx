@@ -5,6 +5,7 @@ import { AccentPalette, BackdropConcept } from "../types";
 interface BackdropStageProps {
   concept: BackdropConcept;
   palette: AccentPalette;
+  loopBridge?: number;
 }
 
 const MOTES = [
@@ -44,10 +45,17 @@ const NEURAL_EDGES: Array<[number, number]> = [
 ];
 
 /**
- * Full-bleed story-themed atmospheric backdrop with gentle parallax, soft focal
- * glow, subtle film grain, and vignette — zero repeating static outer neon rails.
+ * Full-bleed 1080x1920 softly blurred futuristic AI newsroom studio:
+ * - Out-of-focus studio architectural glass bays & vertical ambient columns
+ * - Soft blurred background newsroom monitors & pulsing telemetry bars
+ * - Dynamic theme-tinted lighting & backdrop geometry per sub-palette
+ * - Zero split-screen horizontal box dividers behind the overlaid host
  */
-export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }) => {
+export const BackdropStage: React.FC<BackdropStageProps> = ({
+  concept,
+  palette,
+  loopBridge = 0,
+}) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const t = frame / Math.max(1, fps);
@@ -61,7 +69,6 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
   const bgMid = palette.bgMid || "#0b1426";
   const bgBot = palette.bgBot || "#04070e";
 
-  // Normalize legacy concept names cleanly
   const mode =
     concept === "blueprint_terminal"
       ? "neural_blueprint"
@@ -73,32 +80,171 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
       ? "studio_spotlight"
       : concept;
 
+  // Gentle parallax camera drift across the blurred newsroom depth planes
+  const parallaxFarX = sway * 16;
+  const parallaxMidX = sway * 28;
+  const loopGlow = Math.max(0, Math.min(1, loopBridge));
+
   return (
     <AbsoluteFill style={{ backgroundColor: bgTop, overflow: "hidden" }}>
-      {/* Base theme gradient */}
+      {/* Deep base studio gradient */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(178deg, ${bgTop} 0%, ${bgMid} 52%, ${bgBot} 100%)`,
+          background: `linear-gradient(176deg, ${bgTop} 0%, ${bgMid} 48%, ${bgBot} 100%)`,
         }}
       />
 
-      {/* Soft focal radial glow behind the main top-55% focal stage */}
+      {/* Full-bleed blurred futuristic AI newsroom studio architecture */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: 120 + breathe * 18,
+          inset: -40,
+          transform: `translateX(${parallaxFarX}px)`,
+          pointerEvents: "none",
+        }}
+      >
+        {/* Left & right angled frosted glass studio wall panels */}
+        <div
+          style={{
+            position: "absolute",
+            left: -40,
+            top: 80,
+            width: 310,
+            height: 1760,
+            background: `linear-gradient(95deg, ${palette.primary}18 0%, rgba(15, 23, 42, 0.34) 48%, transparent 100%)`,
+            borderRight: `1px solid ${palette.primary}20`,
+            transform: "perspective(900px) rotateY(14deg)",
+            filter: "blur(6px)",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            right: -40,
+            top: 80,
+            width: 310,
+            height: 1760,
+            background: `linear-gradient(265deg, ${palette.secondary}18 0%, rgba(15, 23, 42, 0.34) 48%, transparent 100%)`,
+            borderLeft: `1px solid ${palette.secondary}20`,
+            transform: "perspective(900px) rotateY(-14deg)",
+            filter: "blur(6px)",
+          }}
+        />
+
+        {/* Vertical architectural studio light columns (full-height continuity behind host) */}
+        {[120, 956].map((xPos, idx) => (
+          <div
+            key={idx}
+            style={{
+              position: "absolute",
+              left: xPos,
+              top: 60,
+              width: 8,
+              height: 1800,
+              borderRadius: 99,
+              background: `linear-gradient(180deg, transparent 0%, ${
+                idx === 0 ? palette.primary : palette.secondary
+              }55 24%, ${idx === 0 ? palette.primary : palette.secondary}24 78%, transparent 100%)`,
+              filter: "blur(5px)",
+              opacity: 0.62,
+            }}
+          />
+        ))}
+
+        {/* Softly out-of-focus background AI newsroom telemetry monitors (left & right depth) */}
+        {[
+          { left: -24, top: 340, rot: 12, color: palette.primary, h: 310 },
+          { right: -24, top: 410, rot: -12, color: palette.secondary, h: 290 },
+          { left: 26, top: 1180, rot: 9, color: palette.secondary, h: 280 },
+          { right: 26, top: 1210, rot: -9, color: palette.primary, h: 280 },
+        ].map((mon, mIdx) => (
+          <div
+            key={mIdx}
+            style={{
+              position: "absolute",
+              left: mon.left,
+              right: mon.right,
+              top: mon.top + Math.sin(t * 0.7 + mIdx) * 10,
+              width: 245,
+              height: mon.h,
+              borderRadius: 24,
+              background: `linear-gradient(155deg, ${mon.color}20 0%, rgba(8, 14, 28, 0.45) 100%)`,
+              border: `1px solid ${mon.color}36`,
+              boxShadow: `0 0 42px ${mon.color}22`,
+              transform: `perspective(720px) rotateY(${mon.rot}deg)`,
+              filter: "blur(7px)",
+              padding: 22,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              opacity: 0.58,
+            }}
+          >
+            {/* Blurred ambient waveform / telemetry lines */}
+            <div style={{ display: "flex", gap: 10, alignItems: "flex-end", height: 92 }}>
+              {[0.45, 0.8, 0.6, 0.95, 0.5, 0.72].map((bH, bI) => {
+                const dyn = bH * (0.75 + 0.25 * Math.sin(t * 2.1 + bI + mIdx));
+                return (
+                  <div
+                    key={bI}
+                    style={{
+                      flex: 1,
+                      height: `${Math.round(dyn * 100)}%`,
+                      borderRadius: 6,
+                      backgroundColor: bI % 2 === 0 ? palette.primary : palette.secondary,
+                      opacity: 0.42,
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ width: "86%", height: 8, borderRadius: 4, backgroundColor: `${mon.color}40` }} />
+              <div style={{ width: "62%", height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.18)" }} />
+              <div style={{ width: "74%", height: 8, borderRadius: 4, backgroundColor: `${mon.color}30` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Overhead studio ceiling truss glow casting light onto upper holo panel & host */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: -120,
+          left: `${14 + sway * 3}%`,
+          width: "72%",
+          height: 980,
+          background: `linear-gradient(180deg, ${palette.primary}${
+            loopGlow > 0.1 ? "42" : "28"
+          } 0%, ${palette.secondary}12 45%, transparent 100%)`,
+          clipPath: "polygon(28% 0%, 72% 0%, 100% 100%, 0% 100%)",
+          filter: "blur(46px)",
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* Soft focal radial glow behind holographic glass frame & center stage */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 130 + breathe * 16,
           left: "8%",
           width: "84%",
           height: 760,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${palette.primary}22 0%, ${palette.secondary}0d 42%, transparent 72%)`,
+          background: `radial-gradient(circle, ${palette.primary}${
+            loopGlow > 0.1 ? "38" : "24"
+          } 0%, ${palette.secondary}12 44%, transparent 72%)`,
           filter: "blur(64px)",
-          transform: `translateX(${sway * 28}px)`,
+          transform: `translateX(${parallaxMidX}px)`,
         }}
       />
 
-      {/* 1. AI RESEARCH — Neural network blueprint grid with drifting signal pulses */}
+      {/* Theme-specific backdrop geometry layers */}
       {mode === "neural_blueprint" && (
         <>
           <div
@@ -120,7 +266,7 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
               position: "absolute",
               inset: 0,
               transform: `translateY(${interpolate(drift, [0, 1], [16, -24])}px)`,
-              opacity: 0.45,
+              opacity: 0.42,
             }}
           >
             {NEURAL_EDGES.map(([a, b], idx) => {
@@ -138,9 +284,9 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
                     y2={p2.y}
                     stroke={palette.primary}
                     strokeWidth="1.5"
-                    strokeOpacity="0.28"
+                    strokeOpacity="0.26"
                   />
-                  <circle cx={sx} cy={sy} r="4.5" fill={palette.secondary} opacity="0.82" />
+                  <circle cx={sx} cy={sy} r="4.5" fill={palette.secondary} opacity="0.8" />
                 </g>
               );
             })}
@@ -151,14 +297,13 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
                 cy={n.y}
                 r={5.5 + Math.sin(t * 2.2 + idx) * 1.8}
                 fill={idx % 2 === 0 ? palette.primary : palette.secondary}
-                opacity="0.55"
+                opacity="0.5"
               />
             ))}
           </svg>
         </>
       )}
 
-      {/* 2. DEV TOOLS — Isometric receding terminal grid + soft ambient code tint */}
       {mode === "isometric_terminal" && (
         <>
           <div
@@ -168,35 +313,13 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
               right: -300,
               bottom: -160,
               height: 1120,
-              backgroundImage: `linear-gradient(${palette.primary}34 1.25px, transparent 1.25px), linear-gradient(90deg, ${palette.primary}2c 1.25px, transparent 1.25px)`,
+              backgroundImage: `linear-gradient(${palette.primary}2e 1.25px, transparent 1.25px), linear-gradient(90deg, ${palette.primary}26 1.25px, transparent 1.25px)`,
               backgroundSize: "76px 76px",
               transform: `perspective(620px) rotateX(61deg) translateY(${(frame * 2.0) % 76}px)`,
-              maskImage: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 40%, rgba(0,0,0,0.95) 100%)",
-              WebkitMaskImage: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 40%, rgba(0,0,0,0.95) 100%)",
+              maskImage: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.90) 100%)",
+              WebkitMaskImage: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.90) 100%)",
             }}
           />
-          {/* Parallax translucent code-glyph planes */}
-          {[
-            { x: 68, y: 240, w: 72, h: 12, c: palette.primary },
-            { x: 890, y: 310, w: 96, h: 12, c: palette.secondary },
-            { x: 96, y: 920, w: 120, h: 10, c: palette.secondary },
-            { x: 840, y: 860, w: 84, h: 10, c: palette.primary },
-          ].map((bar, i) => (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                left: bar.x + Math.sin(t * 0.7 + i) * 16,
-                top: bar.y + Math.cos(t * 0.95 + i) * 14,
-                width: bar.w,
-                height: bar.h,
-                borderRadius: 99,
-                backgroundColor: `${bar.c}24`,
-                filter: "blur(1.5px)",
-              }}
-            />
-          ))}
-          {/* Subtle top-to-bottom scanline sheen */}
           <div
             style={{
               position: "absolute",
@@ -204,50 +327,26 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
               right: 0,
               top: interpolate((t * 0.22) % 1, [0, 1], [-40, 1940]),
               height: 3,
-              background: `linear-gradient(90deg, transparent, ${palette.primary}55, transparent)`,
+              background: `linear-gradient(90deg, transparent, ${palette.primary}45, transparent)`,
             }}
           />
         </>
       )}
 
-      {/* 3. BENCHMARKS & FUNDING — Sleek glossy dark horizon floor (emerald/gold accents) */}
+      {/* Glossy studio floor sheen (smooth radial studio reflection — NO hard horizontal divider line) */}
       {mode === "glossy_floor" && (
         <>
           <div
             style={{
               position: "absolute",
-              top: 1090,
-              left: -120,
-              right: -120,
-              height: 240,
-              background: `radial-gradient(ellipse 66% 58% at ${50 + sway * 7}% 50%, ${palette.primary}2c 0%, ${palette.secondary}18 42%, transparent 74%)`,
-              filter: "blur(42px)",
+              top: 1080,
+              left: -140,
+              right: -140,
+              bottom: -80,
+              background: `radial-gradient(ellipse 84% 62% at ${50 + sway * 6}% 28%, ${palette.primary}22 0%, ${palette.secondary}12 36%, rgba(4, 7, 11, 0.9) 82%)`,
+              filter: "blur(36px)",
             }}
           />
-          <div
-            style={{
-              position: "absolute",
-              top: 1228,
-              left: 0,
-              right: 0,
-              height: 2,
-              background: `linear-gradient(90deg, transparent 5%, ${palette.primary}aa 38%, ${palette.secondary}aa 65%, transparent 95%)`,
-              boxShadow: `0 0 28px ${palette.glow}`,
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 1230,
-              left: -240,
-              right: -240,
-              bottom: -60,
-              background: `linear-gradient(180deg, ${palette.primary}26 0%, ${palette.secondary}0d 24%, rgba(4, 7, 11, 0.96) 76%)`,
-              transform: "perspective(540px) rotateX(22deg)",
-              transformOrigin: "center top",
-            }}
-          />
-          {/* Subtle rising diagonal light sweep */}
           <div
             style={{
               position: "absolute",
@@ -262,22 +361,8 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         </>
       )}
 
-      {/* 4. SAFETY & POLICY — Dramatic amber/crimson overhead spotlight + radial warning ring */}
       {mode === "spotlight_amber" && (
         <>
-          <div
-            style={{
-              position: "absolute",
-              top: -180,
-              left: `${16 + sway * 4}%`,
-              width: "68%",
-              height: 1240,
-              background: `linear-gradient(180deg, ${palette.primary}2b 0%, ${palette.secondary}10 52%, transparent 100%)`,
-              clipPath: "polygon(34% 0%, 66% 0%, 100% 100%, 0% 100%)",
-              filter: "blur(40px)",
-            }}
-          />
-          {/* Expanding subtle radar rings behind top stage */}
           {[0, 1].map((idx) => {
             const p = (t * 0.34 + idx * 0.5) % 1;
             const size = interpolate(p, [0, 1], [320, 1080]);
@@ -292,76 +377,25 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
                   height: size,
                   borderRadius: "50%",
                   border: `1.5px solid ${idx === 0 ? palette.primary : palette.secondary}`,
-                  opacity: (1 - p) * 0.22,
+                  opacity: (1 - p) * 0.2,
                 }}
               />
             );
           })}
-          {/* Soft crimson lower floor glow */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: -80,
-              left: 0,
-              right: 0,
-              height: 540,
-              background: `radial-gradient(ellipse 84% 55% at 50% 96%, ${palette.secondary}24 0%, transparent 74%)`,
-            }}
-          />
         </>
       )}
 
-      {/* 5. DEBATE & OPINION — Editorial split rose/violet haze with subtle diagonal rule */}
       {mode === "editorial_slate" && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              top: 60 + breathe * 24,
-              left: -200 + sway * 38,
-              width: 780,
-              height: 780,
-              borderRadius: "50%",
-              background: `radial-gradient(circle, ${palette.primary}2c 0%, transparent 70%)`,
-              filter: "blur(74px)",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 380 - breathe * 24,
-              right: -200 - sway * 36,
-              width: 760,
-              height: 760,
-              borderRadius: "50%",
-              background: `radial-gradient(circle, ${palette.secondary}28 0%, transparent 70%)`,
-              filter: "blur(78px)",
-            }}
-          />
-          {/* Subtle tilted editorial divider lines */}
-          <div
-            style={{
-              position: "absolute",
-              inset: -120,
-              backgroundImage: `repeating-linear-gradient(-24deg, transparent 0px, transparent 86px, ${palette.primary}12 87px, transparent 88px)`,
-              opacity: 0.65,
-            }}
-          />
-          {/* Subtle bottom anchor glow */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: -60,
-              left: "10%",
-              right: "10%",
-              height: 460,
-              background: `radial-gradient(ellipse 80% 55% at 50% 95%, ${palette.soft} 0%, transparent 72%)`,
-            }}
-          />
-        </>
+        <div
+          style={{
+            position: "absolute",
+            inset: -120,
+            backgroundImage: `repeating-linear-gradient(-24deg, transparent 0px, transparent 86px, ${palette.primary}12 87px, transparent 88px)`,
+            opacity: 0.62,
+          }}
+        />
       )}
 
-      {/* 6. OPEN SOURCE — Matte charcoal blueprint grid with subtle crosshair ticks & diff bars */}
       {mode === "charcoal_blueprint" && (
         <>
           <div
@@ -371,80 +405,34 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
               backgroundImage: `linear-gradient(${palette.primary}1a 1px, transparent 1px), linear-gradient(90deg, ${palette.primary}1a 1px, transparent 1px)`,
               backgroundSize: "48px 48px",
               backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.4)}px`,
-              maskImage:
-                "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
-              WebkitMaskImage:
-                "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
+              maskImage: "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse 92% 84% at 50% 42%, #000 32%, transparent 100%)",
             }}
           />
           <div
             style={{
               position: "absolute",
               inset: -32,
-              backgroundImage: `linear-gradient(${palette.secondary}14 1.2px, transparent 1.2px), linear-gradient(90deg, ${palette.secondary}14 1.2px, transparent 1.2px)`,
+              backgroundImage: `linear-gradient(${palette.secondary}12 1.2px, transparent 1.2px), linear-gradient(90deg, ${palette.secondary}12 1.2px, transparent 1.2px)`,
               backgroundSize: "192px 192px",
               backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.4)}px`,
-              opacity: 0.72,
-            }}
-          />
-          {/* Subtle floating diff accent strips */}
-          {[
-            { x: 52, y: 270, w: 120, c: palette.primary },
-            { x: 896, y: 340, w: 132, c: palette.secondary },
-            { x: 74, y: 980, w: 96, c: palette.secondary },
-            { x: 910, y: 910, w: 112, c: palette.primary },
-          ].map((strip, idx) => (
-            <div
-              key={idx}
-              style={{
-                position: "absolute",
-                left: strip.x + Math.sin(t * 0.8 + idx) * 14,
-                top: strip.y + Math.cos(t * 0.65 + idx) * 10,
-                width: strip.w,
-                height: 6,
-                borderRadius: 99,
-                backgroundColor: `${strip.c}32`,
-                boxShadow: `0 0 18px ${strip.c}24`,
-              }}
-            />
-          ))}
-          <div
-            style={{
-              position: "absolute",
-              bottom: -60,
-              left: 0,
-              right: 0,
-              height: 460,
-              background: `radial-gradient(ellipse 80% 55% at 50% 95%, ${palette.primary}20 0%, transparent 72%)`,
+              opacity: 0.68,
             }}
           />
         </>
       )}
 
-      {/* 7. PRODUCT LAUNCH — Clean dark studio spotlight with floating bokeh orbs */}
       {mode === "studio_spotlight" && (
         <>
           <div
             style={{
               position: "absolute",
-              top: -140,
-              left: `${18 + sway * 5}%`,
-              width: "64%",
-              height: 1120,
-              background: `linear-gradient(180deg, ${palette.primary}26 0%, ${palette.secondary}0e 56%, transparent 100%)`,
-              clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
-              filter: "blur(38px)",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
               top: 260 + breathe * 36,
-              left: -180 + sway * 50,
+              left: -180 + sway * 48,
               width: 720,
               height: 720,
               borderRadius: "50%",
-              background: `radial-gradient(circle, ${palette.primary}2c 0%, transparent 68%)`,
+              background: `radial-gradient(circle, ${palette.primary}2a 0%, transparent 68%)`,
               filter: "blur(76px)",
             }}
           />
@@ -452,52 +440,51 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
             style={{
               position: "absolute",
               top: 520 - breathe * 28,
-              right: -200 - sway * 42,
+              right: -200 - sway * 40,
               width: 700,
               height: 700,
               borderRadius: "50%",
-              background: `radial-gradient(circle, ${palette.secondary}28 0%, transparent 68%)`,
+              background: `radial-gradient(circle, ${palette.secondary}26 0%, transparent 68%)`,
               filter: "blur(78px)",
             }}
           />
         </>
       )}
 
-      {/* Subtle drifting architectural dot grid bridging cards and middle captions */}
+      {/* Subtle architectural dot matrix bridging upper holo frame and studio foreground */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage: `radial-gradient(${palette.primary}38 1.5px, transparent 1.5px)`,
+          backgroundImage: `radial-gradient(${palette.primary}34 1.5px, transparent 1.5px)`,
           backgroundSize: "44px 44px",
           backgroundPosition: `${Math.round(sway * 10)}px ${Math.round(frame * 0.45)}px`,
           maskImage:
-            "radial-gradient(ellipse 88% 58% at 50% 48%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.08) 78%, transparent 100%)",
+            "radial-gradient(ellipse 92% 72% at 50% 48%, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.12) 78%, transparent 100%)",
           WebkitMaskImage:
-            "radial-gradient(ellipse 88% 58% at 50% 48%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.08) 78%, transparent 100%)",
-          opacity: 0.46,
+            "radial-gradient(ellipse 92% 72% at 50% 48%, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.12) 78%, transparent 100%)",
+          opacity: 0.42,
           pointerEvents: "none",
         }}
       />
 
-      {/* Mid-zone soft ambient halo right behind kinetic captions */}
+      {/* Mid-zone soft ambient studio floor & caption backlight (replaces empty bottom dark void) */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: 760 + breathe * 14,
-          left: "14%",
-          width: "72%",
-          height: 360,
-          borderRadius: "50%",
-          background: `radial-gradient(ellipse, ${palette.primary}18 0%, ${palette.secondary}0a 50%, transparent 76%)`,
-          filter: "blur(52px)",
+          bottom: -90,
+          left: "-8%",
+          right: "-8%",
+          height: 760,
+          background: `radial-gradient(ellipse 86% 68% at ${50 - sway * 5}% 88%, ${palette.primary}22 0%, ${palette.secondary}14 42%, transparent 78%)`,
+          filter: "blur(56px)",
           pointerEvents: "none",
         }}
       />
 
-      {/* Floating ambient bokeh motes */}
+      {/* Floating ambient newsroom bokeh particles */}
       {MOTES.map((m, i) => {
         const yOff = (m.y - t * m.sp * 1.9) % 100;
         const yPct = yOff < 0 ? yOff + 100 : yOff;
@@ -520,14 +507,14 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         );
       })}
 
-      {/* Subtle procedural film grain overlay */}
+      {/* Procedural subtle film grain */}
       <svg
         width="1080"
         height="1920"
         style={{
           position: "absolute",
           inset: 0,
-          opacity: 0.045,
+          opacity: 0.04,
           pointerEvents: "none",
         }}
       >
@@ -538,11 +525,11 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({ concept, palette }
         <rect width="1080" height="1920" filter="url(#mojaGrain)" />
       </svg>
 
-      {/* Soft cinematic vignette */}
+      {/* Soft cinematic vignette preserving full-bleed studio light */}
       <AbsoluteFill
         style={{
           background:
-            "radial-gradient(ellipse 96% 88% at 50% 42%, rgba(0,0,0,0) 40%, rgba(2,4,10,0.72) 100%)",
+            "radial-gradient(ellipse 98% 92% at 50% 45%, rgba(0,0,0,0) 44%, rgba(2,4,10,0.68) 100%)",
           pointerEvents: "none",
         }}
       />

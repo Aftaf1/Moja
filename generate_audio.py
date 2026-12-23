@@ -17,6 +17,7 @@ import asyncio
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -201,7 +202,7 @@ def chunk_captions_from_words(word_timings, beat_highlight: str, beat_idx: int):
     for i in range(0, len(word_timings), group_size):
         grp = word_timings[i : i + group_size]
         text = " ".join(w["word"] for w in grp)
-        start = grp[0]["start"]
+        start = 0.0 if (beat_idx == 0 and i == 0) else grp[0]["start"]
         end = grp[-1]["end"] + 0.08
         content_words = [
             w for w in grp if w["word"].lower().strip(".,!?:;\"'()") not in trivial
@@ -232,11 +233,70 @@ def chunk_captions_from_words(word_timings, beat_highlight: str, beat_idx: int):
     return chunks, snap_times
 
 
+def _align_subframes_to_words(b: dict, beat_words):
+    sub_frames = b.get("subFrames") or []
+    if not sub_frames:
+        return
+    bs = float(b["startSec"])
+    be = float(b["endSec"])
+    dur = max(0.8, be - bs)
+    n_bw = len(beat_words)
+
+    if n_bw == 0:
+        step = dur / float(len(sub_frames))
+        for k, sf in enumerate(sub_frames):
+            sf["startSec"] = round(bs + k * step, 3)
+            sf["endSec"] = round(bs + (k + 1) * step if k < len(sub_frames) - 1 else be, 3)
+        return
+
+    beat_wc = max(1, b.get("wordEnd", 0) - b.get("wordStart", 0) + 1)
+    for k, sf in enumerate(sub_frames):
+        rel_ws = max(0, sf.get("wordStart", b.get("wordStart", 0)) - b.get("wordStart", 0))
+        i0 = int(round((rel_ws / float(beat_wc)) * n_bw))
+        i0 = max(0, min(n_bw - 1, i0))
+        if k == 0:
+            sf["startSec"] = round(bs, 3)
+        else:
+            t_cand = round(beat_words[i0]["start"], 3)
+            min_t = round(sub_frames[k - 1]["startSec"] + 0.72, 3)
+            max_t = round(be - 0.72 * (len(sub_frames) - k), 3)
+            sf["startSec"] = round(max(min_t, min(max_t, t_cand)), 3)
+
+    # Guarantee every sub-frame stays <= 2.42s by gently shifting boundaries inside beat
+    for _pass in range(6):
+        for k in range(len(sub_frames) - 1):
+            sub_frames[k]["endSec"] = sub_frames[k + 1]["startSec"]
+        sub_frames[-1]["endSec"] = round(be, 3)
+        for k, sf in enumerate(sub_frames):
+            span = sf["endSec"] - sf["startSec"]
+            if span > 2.42 and k < len(sub_frames) - 1:
+                excess = span - 2.35
+                shift = min(excess * 0.85, 0.55)
+                next_span = sub_frames[k + 1]["endSec"] - (sub_frames[k + 1]["startSec"] - shift)
+                if next_span <= 2.42 or span > next_span:
+                    sub_frames[k + 1]["startSec"] = round(sub_frames[k + 1]["startSec"] - shift, 3)
+                    sub_frames[k]["endSec"] = sub_frames[k + 1]["startSec"]
+            elif span > 2.42 and k > 0:
+                excess = span - 2.35
+                shift = min(excess * 0.85, 0.55)
+                prev_span = (sf["startSec"] + shift) - sub_frames[k - 1]["startSec"]
+                if prev_span <= 2.42 or span > prev_span:
+                    sf["startSec"] = round(sf["startSec"] + shift, 3)
+                    sub_frames[k - 1]["endSec"] = sf["startSec"]
+
+    for k in range(len(sub_frames) - 1):
+        sub_frames[k]["endSec"] = sub_frames[k + 1]["startSec"]
+    sub_frames[-1]["endSec"] = round(be, 3)
+
+
+def _norm_alpha(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
+
+
 def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
-    """Map each beat strictly to its wordStart..wordEnd slice of the continuous pass."""
+    """Align each beat sequentially to exact WordBoundary tokens so captions never bleed across beat edges."""
     n_wb = len(word_timings)
     if n_wb == 0:
-        # Fallback proportional mapping
         total_w = max(1, sum(len(b["narration"].split()) for b in beats))
         cur = 0.04
         for b in beats:
@@ -244,18 +304,50 @@ def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
             d = max(1.8, (bw / float(total_w)) * audio_dur)
             b["startSec"] = round(cur, 3)
             b["endSec"] = round(cur + d, 3)
+            _align_subframes_to_words(b, [])
             cur += d
         return
 
-    total_script_words = max(1, max(b.get("wordEnd", 0) for b in beats) + 1)
+    wb_norms = [_norm_alpha(w.get("word", "")) for w in word_timings]
+    cur_idx = 0
+    beat_ranges = []
+    n_beats = len(beats)
+
     for b_idx, b in enumerate(beats):
-        ws = b.get("wordStart", 0)
-        we = b.get("wordEnd", ws)
-        # Scale proportionally if edge-tts splits hyphenated/contraction words differently
-        i0 = int(round((ws / float(total_script_words)) * n_wb))
-        i1 = int(round(((we + 1) / float(total_script_words)) * n_wb)) - 1
-        i0 = max(0, min(n_wb - 1, i0))
-        i1 = max(i0, min(n_wb - 1, i1))
+        if b_idx == n_beats - 1:
+            i0 = min(cur_idx, n_wb - 1)
+            i1 = n_wb - 1
+            beat_ranges.append((i0, i1))
+            break
+
+        target_norm = _norm_alpha(b.get("narration", ""))
+        target_len = len(target_norm)
+        next_tokens = [_norm_alpha(tok) for tok in beats[b_idx + 1].get("narration", "").split()]
+        next_first = next((t for t in next_tokens if t), "")
+        cur_tokens = [_norm_alpha(tok) for tok in b.get("narration", "").split()]
+        cur_last = next((t for t in reversed(cur_tokens) if t), "")
+
+        i0 = min(cur_idx, n_wb - 1)
+        max_k = n_wb - (n_beats - b_idx)
+        acc = ""
+        i1 = i0
+
+        for k in range(i0, max_k + 1):
+            tok = wb_norms[k]
+            acc += tok
+            i1 = k
+            if len(acc) >= target_len - 1:
+                if cur_last and not acc.endswith(cur_last) and k + 1 <= max_k:
+                    next_tok = wb_norms[k + 1]
+                    if (next_tok != next_first or cur_last.endswith(next_tok)) and abs((len(acc) + len(next_tok)) - target_len) <= abs(len(acc) - target_len) + 2:
+                        continue
+                break
+
+        beat_ranges.append((i0, i1))
+        cur_idx = min(n_wb - 1, i1 + 1)
+
+    for b_idx, b in enumerate(beats):
+        i0, i1 = beat_ranges[b_idx]
         for w in word_timings[i0 : i1 + 1]:
             w["beatIndex"] = b["index"]
         b["startSec"] = 0.0 if b_idx == 0 else round(word_timings[i0]["start"], 3)
@@ -265,6 +357,10 @@ def map_beats_to_word_timings(beats, word_timings, audio_dur: float):
     for i in range(len(beats) - 1):
         beats[i]["endSec"] = round(max(beats[i]["startSec"] + 0.8, beats[i + 1]["startSec"]), 3)
     beats[-1]["endSec"] = round(max(beats[-1]["endSec"], audio_dur), 3)
+
+    for b_idx, b in enumerate(beats):
+        i0, i1 = beat_ranges[b_idx]
+        _align_subframes_to_words(b, word_timings[i0 : i1 + 1])
 
 
 def mix_audio_with_ffmpeg(
@@ -356,12 +452,29 @@ def mix_audio_with_ffmpeg(
     )
 
 
-def pick_hook_sfx(hook_style: str, theme: str) -> str:
+def pick_hook_sfx(hook_style: str, theme: str, first_beat_sfx: str = "") -> str:
+    if first_beat_sfx in ("rise_tension", "bass_hit", "pop_crisp"):
+        return first_beat_sfx
     if theme in ("safety_policy", "debate_opinion") or hook_style in ("curiosity_twist", "in_medias_res"):
         return "rise_tension"
-    if hook_style == "stat_shock" or theme == "benchmarks_funding":
+    if hook_style == "stat_shock" or theme in ("benchmarks_funding", "open_source"):
         return "bass_hit"
     return "pop_crisp"
+
+
+def dedupe_sfx_spacing(events, min_gap: float = 0.11):
+    """Ensure no two SFX stack inside 110ms so voiceover clarity stays crisp."""
+    ordered = sorted(events, key=lambda e: (float(e.get("timeSec", 0.0)), float(e.get("volumeDb", -18.0)) * -1))
+    kept = []
+    for ev in ordered:
+        t = float(ev.get("timeSec", 0.0))
+        if kept and abs(t - float(kept[-1].get("timeSec", 0.0))) < min_gap:
+            # Keep higher-priority transition/hook/payoff/bass SFX, drop secondary tick/pop collision
+            if ev.get("type") in ("chime_payoff", "rise_tension", "bass_hit"):
+                kept[-1] = ev
+            continue
+        kept.append(ev)
+    return kept
 
 
 def main():
@@ -445,6 +558,40 @@ def main():
                 }
             )
 
+        # Merge decimal / version tokens split by edge-tts (e.g. "4", ".", "8K-star" -> "4.8K-star", "1", ".", "0" -> "1.0")
+        merged_words = []
+        wi = 0
+        while wi < len(all_words):
+            cur_w = dict(all_words[wi])
+            cur_t = cur_w["word"]
+            if (
+                wi + 2 < len(all_words)
+                and all_words[wi + 1]["word"] == "."
+                and any(ch.isdigit() for ch in cur_t)
+                and all_words[wi + 2]["word"]
+                and all_words[wi + 2]["word"][0].isdigit()
+            ):
+                cur_w["word"] = f"{cur_t}.{all_words[wi + 2]['word']}"
+                cur_w["end"] = all_words[wi + 2]["end"]
+                merged_words.append(cur_w)
+                wi += 3
+                continue
+            if (
+                wi + 1 < len(all_words)
+                and len(all_words[wi + 1]["word"]) > 1
+                and all_words[wi + 1]["word"].startswith(".")
+                and any(ch.isdigit() for ch in cur_t)
+                and all_words[wi + 1]["word"][1].isdigit()
+            ):
+                cur_w["word"] = f"{cur_t}{all_words[wi + 1]['word']}"
+                cur_w["end"] = all_words[wi + 1]["end"]
+                merged_words.append(cur_w)
+                wi += 2
+                continue
+            merged_words.append(cur_w)
+            wi += 1
+        all_words = merged_words
+
         # Map each visual beat to its exact spoken word span
         map_beats_to_word_timings(plan["beats"], all_words, tight_dur)
 
@@ -453,13 +600,14 @@ def main():
         sfx_events = []
 
         # Frame-1 audio hook right at 0.02s
-        hook_sfx = pick_hook_sfx(hook_style, theme)
+        first_beat_sfx = plan["beats"][0].get("sfx", "") if plan.get("beats") else ""
+        hook_sfx = pick_hook_sfx(hook_style, theme, first_beat_sfx)
         sfx_events.append(
             {
                 "type": hook_sfx,
                 "file": f"sfx/{hook_sfx}.wav",
                 "timeSec": 0.02,
-                "volumeDb": -15.5,
+                "volumeDb": -16.0,
                 "reason": f"hook_{hook_style}",
             }
         )
@@ -482,8 +630,8 @@ def main():
                     {
                         "type": whoosh,
                         "file": f"sfx/{whoosh}.wav",
-                        "timeSec": round(max(0.0, cs - 0.09), 3),
-                        "volumeDb": -17.0,
+                        "timeSec": round(max(0.0, cs - 0.08), 3),
+                        "volumeDb": -17.8,
                         "reason": f"transition_{trans}",
                     }
                 )
@@ -495,7 +643,7 @@ def main():
                         "type": "mouse_click",
                         "file": "sfx/mouse_click.wav",
                         "timeSec": round(cs + min(1.3, dur * 0.5), 3),
-                        "volumeDb": -14.5,
+                        "volumeDb": -16.5,
                         "reason": "browser_cta_click",
                     }
                 )
@@ -505,7 +653,7 @@ def main():
                         "type": "key_type",
                         "file": "sfx/key_type.wav",
                         "timeSec": round(cs + 0.1, 3),
-                        "volumeDb": -16.5,
+                        "volumeDb": -17.5,
                         "reason": "terminal_typing",
                     }
                 )
@@ -514,8 +662,8 @@ def main():
                     {
                         "type": "bass_hit",
                         "file": "sfx/bass_hit.wav",
-                        "timeSec": round(cs + 0.18, 3),
-                        "volumeDb": -15.5,
+                        "timeSec": round(cs + 0.16, 3),
+                        "volumeDb": -16.5,
                         "reason": "stat_comparison_reveal",
                     }
                 )
@@ -525,7 +673,7 @@ def main():
                         "type": "alert_ping",
                         "file": "sfx/alert_ping.wav",
                         "timeSec": round(cs + 0.14, 3),
-                        "volumeDb": -17.0,
+                        "volumeDb": -17.5,
                         "reason": "tension_alert_ping",
                     }
                 )
@@ -535,8 +683,27 @@ def main():
                         "type": "pop_crisp",
                         "file": "sfx/pop_crisp.wav",
                         "timeSec": round(cs + 0.12, 3),
-                        "volumeDb": -16.5,
+                        "volumeDb": -17.5,
                         "reason": f"{mod}_pop",
+                    }
+                )
+
+            # Pair every sub-frame cut inside the beat with a crisp, subtle SFX
+            for sf_i, sf in enumerate(beat.get("subFrames") or []):
+                if sf_i == 0:
+                    continue
+                if b_i == total_beats - 1 and sf.get("mode") == "loop_bridge":
+                    # Payoff chime fires at the loop bridge / end
+                    continue
+                sf_sfx = sf.get("sfx") or "tick_soft"
+                vol = -16.5 if sf_sfx == "bass_hit" else (-17.5 if sf_sfx == "pop_crisp" else -18.5)
+                sfx_events.append(
+                    {
+                        "type": sf_sfx,
+                        "file": f"sfx/{sf_sfx}.wav",
+                        "timeSec": round(float(sf["startSec"]), 3),
+                        "volumeDb": vol,
+                        "reason": f"subframe_{b_i+1}_{sf_i}_{sf.get('mode','cut')}",
                     }
                 )
 
@@ -546,7 +713,7 @@ def main():
                         "type": "tick_soft",
                         "file": "sfx/tick_soft.wav",
                         "timeSec": snap_times[0],
-                        "volumeDb": -18.5,
+                        "volumeDb": -19.0,
                         "reason": "caption_highlight_snap",
                     }
                 )
@@ -557,15 +724,19 @@ def main():
                         "type": "chime_payoff",
                         "file": "sfx/chime_payoff.wav",
                         "timeSec": round(max(cs + 0.25, tight_dur - 0.18), 3),
-                        "volumeDb": -15.0,
+                        "volumeDb": -15.8,
                         "reason": "final_takeaway_chime",
                     }
                 )
 
-        # Clean 0.48s visual hold after last spoken word so payoff chime lands smoothly
+        sfx_events = dedupe_sfx_spacing(sfx_events, min_gap=0.11)
+
+        # Clean 0.48s visual hold + loop bridge after last spoken word
         final_hold_sec = 0.48
         total_duration = round(tight_dur + final_hold_sec, 2)
         plan["beats"][-1]["endSec"] = total_duration
+        if plan["beats"][-1].get("subFrames"):
+            plan["beats"][-1]["subFrames"][-1]["endSec"] = total_duration
         plan["durationSeconds"] = total_duration
         plan["voice"] = voice
         plan["voiceRate"] = rate

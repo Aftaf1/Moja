@@ -83,7 +83,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
     <div
       style={{
         position: "absolute",
-        top: 220,
+        top: 196,
         left: 44,
         right: 44,
         opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
@@ -95,7 +95,7 @@ export const ComparisonStatCard: React.FC<ComparisonStatCardProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={accentGlow}>
+      <GlassCard palette={palette} accentColor={accentGlow}>
         {/* Header row + borderless colored pill badge */}
         <div
           style={{

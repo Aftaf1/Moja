@@ -64,6 +64,16 @@ jobs:
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
+      - name: Upload rendered Short artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mojawire-daily-short
+          path: |
+            video.mp4
+            storyboard.json
+            metadata.json
+          retention-days: 7
+
       - name: Upload AI-labeled Short to YouTube
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}

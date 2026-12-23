@@ -121,6 +121,24 @@ export interface RelatedStory {
   metric: string;
 }
 
+export interface BeatSubFrame {
+  index: number;
+  mode: "hook_flash" | "main_card" | "zoom_callout" | "stage_focus" | "proof_flash" | "loop_bridge";
+  startSec: number;
+  endSec: number;
+  wordStart?: number;
+  wordEnd?: number;
+  eyebrow: string;
+  headline: string;
+  statValue?: string;
+  statLabel?: string;
+  detail?: string;
+  focusItemIdx?: number;
+  cameraZoom?: number;
+  poseCue?: PresenterPose;
+  sfx?: string;
+}
+
 export interface StoryboardBeat {
   id: string;
   index: number;
@@ -134,6 +152,7 @@ export interface StoryboardBeat {
   highlight: string;
   emphasisWords?: string[];
   sfx: string;
+  subFrames?: BeatSubFrame[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
 }

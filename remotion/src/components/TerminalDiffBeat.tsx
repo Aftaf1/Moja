@@ -44,7 +44,7 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
         transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px)`,
       }}
     >
-      <GlassCard accentColor={palette.glow} style={{ padding: 0 }}>
+      <GlassCard palette={palette} accentColor={palette.glow} style={{ padding: 0 }}>
         {/* Sleek borderless terminal header */}
         <div
           style={{
@@ -96,7 +96,7 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
           }}
         >
           {safeLines.map((line, i) => {
-            const lineStart = i * 10;
+            const lineStart = i * 4;
             const rowEnter = spring({
               frame: Math.max(0, localFrame - lineStart),
               fps,
@@ -107,7 +107,7 @@ export const TerminalDiffBeat: React.FC<TerminalDiffBeatProps> = ({
               Math.floor(
                 interpolate(
                   localFrame,
-                  [lineStart, lineStart + 18],
+                  [lineStart, lineStart + 9],
                   [0, line.text.length],
                   { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
                 )

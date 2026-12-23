@@ -23,6 +23,8 @@ interface WorkflowDiagramBeatProps {
   palette: AccentPalette;
   startSec: number;
   endSec: number;
+  focusItemIdx?: number;
+  subFrameMode?: string;
 }
 
 export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
@@ -30,6 +32,8 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
   palette,
   startSec,
   endSec,
+  focusItemIdx,
+  subFrameMode,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -43,7 +47,11 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
   });
 
   const stepWin = Math.max(0.45, (endSec - startSec) / 4);
-  const activeIdx = Math.min(3, Math.max(0, Math.floor((time - startSec) / stepWin)));
+  const timeIdx = Math.min(3, Math.max(0, Math.floor((time - startSec) / stepWin)));
+  const activeIdx =
+    subFrameMode === "stage_focus" && typeof focusItemIdx === "number"
+      ? Math.min(3, Math.max(timeIdx, focusItemIdx))
+      : timeIdx;
   const pulse = pulsingAlpha(frame, fps, 3.0);
 
   const nodeColors = [palette.primary, palette.secondary, palette.positive, palette.primary];
@@ -64,7 +72,7 @@ export const WorkflowDiagramBeat: React.FC<WorkflowDiagramBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.glow}>
+      <GlassCard palette={palette} accentColor={palette.glow}>
         <div
           style={{
             display: "flex",

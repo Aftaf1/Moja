@@ -24,6 +24,7 @@ interface ClosingQuestionBeatProps {
   palette: AccentPalette;
   startSec: number;
   wordTimings?: WordTiming[];
+  loopBridge?: number;
 }
 
 const cleanW = (w: string) => w.toLowerCase().replace(/[^a-z0-9%$]/g, "");
@@ -37,6 +38,7 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
   palette,
   startSec,
   wordTimings,
+  loopBridge = 0,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -50,7 +52,6 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
   const rightPop = spring({ frame: Math.max(0, localFrame - 15), fps, config: SPRING_BOUNCY });
 
   const live = pulsingAlpha(frame, fps, 2.8);
-  // Gently alternate soft pulse between the two viewer-take choices
   const alt = 0.5 + 0.5 * Math.sin(time * 3.1);
   const emphasis = getWordEmphasisPulse(
     wordTimings,
@@ -70,7 +71,7 @@ export const ClosingQuestionBeat: React.FC<ClosingQuestionBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.glow}>
+      <GlassCard palette={palette} flash={loopBridge * 0.85} accentColor={palette.glow}>
         {/* Header row */}
         <div
           style={{

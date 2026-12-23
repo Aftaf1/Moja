@@ -69,7 +69,7 @@ export const QuoteDebateBeat: React.FC<QuoteDebateBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.glow}>
+      <GlassCard palette={palette} accentColor={palette.glow}>
         <div
           style={{
             display: "flex",

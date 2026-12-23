@@ -96,7 +96,7 @@ export const BrowserWindowBeat: React.FC<BrowserWindowBeatProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor={palette.glow} style={{ padding: 0 }}>
+      <GlassCard palette={palette} accentColor={palette.glow} style={{ padding: 0 }}>
         {/* Sleek borderless macOS browser header */}
         <div
           style={{

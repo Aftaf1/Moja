@@ -1,14 +1,17 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { PALETTE, StepItem } from "../types";
+import { AccentPalette, PALETTE, StepItem } from "../types";
 import { SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
 import { GlassCard } from "./GlassCard";
 
 interface PillarChartCardProps {
   title?: string;
   steps?: StepItem[];
+  palette?: AccentPalette;
   startSec: number;
   endSec: number;
+  focusItemIdx?: number;
+  subFrameMode?: string;
 }
 
 const PILLAR_COLORS = [
@@ -21,8 +24,11 @@ const PILLAR_COLORS = [
 export const PillarChartCard: React.FC<PillarChartCardProps> = ({
   title,
   steps,
+  palette,
   startSec,
   endSec,
+  focusItemIdx,
+  subFrameMode,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -41,16 +47,20 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
 
   // Highlight active step pill sequentially across the card window
   const stepWindow = Math.max(0.5, (endSec - startSec) / 4);
-  const activeStep = Math.min(
+  const timeStep = Math.min(
     4,
     Math.max(1, Math.floor((time - startSec) / stepWindow) + 1)
   );
+  const activeStep =
+    subFrameMode === "stage_focus" && typeof focusItemIdx === "number"
+      ? Math.min(4, Math.max(timeStep, focusItemIdx + 1))
+      : timeStep;
 
   return (
     <div
       style={{
         position: "absolute",
-        top: 198,
+        top: 192,
         left: 44,
         right: 44,
         opacity: interpolate(enter, [0, 0.35, 1], [0, 1, 1]),
@@ -58,7 +68,7 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
         fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >
-      <GlassCard accentColor="rgba(59, 130, 246, 0.52)">
+      <GlassCard palette={palette} accentColor={palette?.glow ?? "rgba(59, 130, 246, 0.52)"}>
         <div
           style={{
             display: "flex",
@@ -79,8 +89,8 @@ export const PillarChartCard: React.FC<PillarChartCardProps> = ({
           </span>
           <span
             style={{
-              backgroundColor: "rgba(250, 204, 21, 0.18)",
-              color: PALETTE.yellow,
+              backgroundColor: palette?.soft ?? "rgba(250, 204, 21, 0.18)",
+              color: palette?.primary ?? PALETTE.yellow,
               fontSize: 20,
               fontWeight: 900,
               letterSpacing: 1,

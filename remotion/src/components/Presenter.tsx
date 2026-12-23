@@ -6,6 +6,7 @@ import { SPRING_BOUNCY } from "../utils/animation";
 interface PresenterProps {
   pose: PresenterPose;
   poseStartSec: number;
+  cueStartSec?: number;
   palette: AccentPalette;
   wordTimings?: WordTiming[];
 }
@@ -48,13 +49,15 @@ const pickMouthShape = (
 };
 
 /**
- * Refined editorial 2D illustrated waist-up host with tapered polygon sleeves
- * (no capsule tubes), cel-shaded jacket/collar/face/hair, clean finger anatomy,
- * natural blink cycle, idle breathing, and voiceover-synced head/torso lean.
+ * Overlaid 2D MojaWire host (clean-shaven, dark bomber jacket with signature
+ * cyan/amber trim, matching @mojawire) — zero split-screen box dividers,
+ * dynamic theme-matched holographic rim lighting from the screen above,
+ * grounded foreground drop shadow, and gestures synced to sub-frames & speech.
  */
 export const Presenter: React.FC<PresenterProps> = ({
   pose,
   poseStartSec,
+  cueStartSec,
   palette,
   wordTimings,
 }) => {
@@ -62,7 +65,8 @@ export const Presenter: React.FC<PresenterProps> = ({
   const { fps } = useVideoConfig();
   const time = frame / Math.max(1, fps);
 
-  const poseFrame = Math.max(0, (time - Math.max(0, poseStartSec)) * fps);
+  const activeCueSec = Math.max(0, cueStartSec ?? poseStartSec);
+  const poseFrame = Math.max(0, (time - activeCueSec) * fps);
   const poseSpring = spring({
     frame: poseFrame,
     fps,
@@ -72,10 +76,10 @@ export const Presenter: React.FC<PresenterProps> = ({
   const { shape: mouth, energy, stressed } = pickMouthShape(wordTimings, time);
 
   // Subtle natural idle breathing + slight voiceover-synced torso lean
-  const breatheY = Math.sin(time * 2.1) * 4.5;
+  const breatheY = Math.sin(time * 2.1) * 4.2 - energy * (stressed ? 3.5 : 1.5);
   const leanTarget =
-    pose === "thinking_chin" ? -1.8 : pose === "pointing_up" ? 1.4 : pose === "thumbs_up" ? 1.0 : 0;
-  const torsoLean = leanTarget + Math.sin(time * 1.4) * 0.7 + (stressed ? 0.9 * Math.sin(time * 6) : 0);
+    pose === "thinking_chin" ? -1.8 : pose === "pointing_up" ? 1.6 : pose === "thumbs_up" ? 1.1 : 0;
+  const torsoLean = leanTarget + Math.sin(time * 1.4) * 0.7 + (stressed ? 1.1 * Math.sin(time * 6) : 0);
 
   // Natural blinking rhythm (varies slightly every ~3.4s)
   const blinkCycle = time % 3.4;
@@ -85,9 +89,9 @@ export const Presenter: React.FC<PresenterProps> = ({
       : 1;
 
   // Expressive head tilt + speech emphasis nod
-  const baseTilt = pose === "thinking_chin" ? -5.0 : pose === "pointing_up" ? 3.2 : pose === "thumbs_up" ? -2.2 : 0.8;
+  const baseTilt = pose === "thinking_chin" ? -4.8 : pose === "pointing_up" ? 3.4 : pose === "thumbs_up" ? -2.0 : 0.8;
   const headTilt = baseTilt + Math.sin(time * 1.65) * 1.3;
-  const headY = Math.sin(time * 2.1 + 0.5) * 2.2 - energy * (stressed ? 4.2 : 2.2);
+  const headY = Math.sin(time * 2.1 + 0.5) * 2.2 - energy * (stressed ? 4.4 : 2.2);
 
   // Eyebrow micro-expressions
   const browLift = energy * 2.8 + (stressed ? 2.5 : 0);
@@ -98,8 +102,10 @@ export const Presenter: React.FC<PresenterProps> = ({
   const leftBrowRot = pose === "thinking_chin" ? 5 : 0;
   const rightBrowRot = pose === "thinking_chin" ? -6 : 0;
 
-  // Subtle rim aura synced to story theme
-  const auraColor = palette.primary || "#60a5fa";
+  // Dynamic theme-matched overhead holographic rim lighting
+  const auraColor = palette.primary || "#22d3ee";
+  const rimSecondary = palette.secondary || "#f59e0b";
+  const rimBoost = 0.74 + energy * 0.2 + (poseFrame < 10 ? 0.14 : 0);
 
   return (
     <div
@@ -116,17 +122,17 @@ export const Presenter: React.FC<PresenterProps> = ({
         zIndex: 15,
       }}
     >
-      {/* Subtle backlight separating host silhouette from dark backdrop */}
+      {/* Overhead holographic studio rim glow + grounded shadow behind host */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
-          bottom: 48,
-          width: 640,
-          height: 550,
+          bottom: 42,
+          width: 680,
+          height: 570,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${auraColor}28 0%, ${palette.secondary}10 46%, transparent 72%)`,
-          filter: "blur(52px)",
+          background: `radial-gradient(circle, ${auraColor}34 0%, ${rimSecondary}18 46%, transparent 72%)`,
+          filter: "blur(50px)",
         }}
       />
 
@@ -138,7 +144,7 @@ export const Presenter: React.FC<PresenterProps> = ({
           overflow: "visible",
           transform: `translateY(${breatheY}px) rotate(${torsoLean}deg)`,
           transformOrigin: "300px 580px",
-          filter: "drop-shadow(0 28px 54px rgba(2, 5, 14, 0.72))",
+          filter: `drop-shadow(0 28px 56px rgba(1, 3, 10, 0.88)) drop-shadow(0 -6px 26px ${auraColor}28)`,
         }}
       >
         <defs>
@@ -292,25 +298,45 @@ export const Presenter: React.FC<PresenterProps> = ({
           {/* Crisp zipper edge highlights */}
           <line x1="252" y1="364" x2="265" y2="610" stroke="rgba(148,163,184,0.38)" strokeWidth="2.8" />
           <line x1="348" y1="364" x2="335" y2="610" stroke="rgba(148,163,184,0.38)" strokeWidth="2.8" />
+          {/* Signature @mojawire bomber cyan/amber lapel piping */}
+          <line x1="246" y1="358" x2="259" y2="608" stroke="#22d3ee" strokeWidth="2.4" strokeOpacity="0.62" />
+          <line x1="354" y1="358" x2="341" y2="608" stroke="#f59e0b" strokeWidth="2.4" strokeOpacity="0.58" />
           {/* Subtle fabric fold highlights */}
           <path d="M196 452 Q216 492 210 558" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3.5" strokeLinecap="round" />
           <path d="M404 452 Q384 492 390 558" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3.5" strokeLinecap="round" />
-          {/* Theme-tinted rim light along shoulders */}
+          {/* Dynamic theme-matched overhead holographic rim light along shoulders */}
           <path
-            d="M180 374 C206 349, 232 343, 250 343"
+            d="M174 382 C198 351, 228 342, 250 342"
             fill="none"
             stroke={auraColor}
-            strokeWidth="3.6"
+            strokeWidth="4.6"
+            strokeLinecap="round"
+            opacity={rimBoost}
+          />
+          <path
+            d="M426 382 C402 351, 372 342, 350 342"
+            fill="none"
+            stroke={rimSecondary}
+            strokeWidth="4.4"
+            strokeLinecap="round"
+            opacity={rimBoost * 0.9}
+          />
+          {/* Subtle signature cyan/amber inner collar accent */}
+          <path
+            d="M214 358 C236 336, 260 331, 282 332"
+            fill="none"
+            stroke="#22d3ee"
+            strokeWidth="2.6"
             strokeLinecap="round"
             opacity="0.72"
           />
           <path
-            d="M420 374 C394 349, 368 343, 350 343"
+            d="M386 358 C364 336, 340 331, 318 332"
             fill="none"
-            stroke={palette.secondary}
-            strokeWidth="3.4"
+            stroke="#f59e0b"
+            strokeWidth="2.6"
             strokeLinecap="round"
-            opacity="0.62"
+            opacity="0.68"
           />
         </g>
 
@@ -337,12 +363,14 @@ export const Presenter: React.FC<PresenterProps> = ({
             strokeWidth="3.2"
           />
 
-          {/* Ears with soft inner fold */}
+          {/* Ears with soft inner fold + subtle holo rim catch */}
           <g>
             <ellipse cx="218" cy="216" rx="14" ry="23" fill="url(#pSkinMain)" stroke="#0d121d" strokeWidth="3" />
             <path d="M215 206 C221 209, 222 223, 216 226" fill="none" stroke="#c38760" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M206 205 C204 214, 205 224, 208 230" fill="none" stroke={auraColor} strokeWidth="2.2" strokeLinecap="round" opacity={rimBoost * 0.72} />
             <ellipse cx="382" cy="216" rx="14" ry="23" fill="url(#pSkinMain)" stroke="#0d121d" strokeWidth="3" />
             <path d="M385 206 C379 209, 378 223, 384 226" fill="none" stroke="#c38760" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M394 205 C396 214, 395 224, 392 230" fill="none" stroke={rimSecondary} strokeWidth="2.2" strokeLinecap="round" opacity={rimBoost * 0.65} />
           </g>
 
           {/* Sculpted face shape */}
@@ -372,7 +400,8 @@ export const Presenter: React.FC<PresenterProps> = ({
           {/* Textured hair lock layering */}
           <path d="M254 126 C284 148, 322 146, 350 132 C334 156, 298 164, 260 150 Z" fill="#101521" />
           <path d="M236 138 C254 154, 274 156, 290 148" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" strokeLinecap="round" />
-          {/* Glossy crown highlight */}
+          {/* Glossy holographic top-down crown rim highlight */}
+          <path d="M240 112 C276 92, 326 93, 356 115" fill="none" stroke={auraColor} strokeWidth="3.8" strokeLinecap="round" opacity={rimBoost * 0.85} />
           <path d="M244 114 C276 96, 322 97, 352 117" fill="none" stroke="url(#pHairShine)" strokeWidth="6.5" strokeLinecap="round" />
 
           {/* Expressive sculpted eyebrows */}

@@ -114,7 +114,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
       >
         {words.map((word, idx) => {
           const wordPop = spring({
-            frame: Math.max(0, localFrame - idx * 2),
+            frame: Math.max(0, localFrame - idx),
             fps,
             config: SPRING_SNAPPY,
           });
@@ -127,8 +127,8 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
                 key={idx}
                 style={{
                   display: "inline-block",
-                  opacity: interpolate(wordPop, [0, 0.5, 1], [0, 1, 1]),
-                  transform: `translateY(${interpolate(wordPop, [0, 1], [14, 0])}px)`,
+                  opacity: interpolate(wordPop, [0, 0.45, 1], [0.72, 1, 1]),
+                  transform: `translateY(${interpolate(wordPop, [0, 1], [8, 0])}px)`,
                 }}
               >
                 {word}
@@ -136,7 +136,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
             );
           }
 
-          const boxScale = interpolate(boxSnap, [0, 1], [0.78, 1.03]);
+          const boxScale = interpolate(boxSnap, [0, 1], [0.84, 1.03]);
 
           return (
             <span
@@ -146,7 +146,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
                 display: "inline-block",
                 padding: "4px 18px 8px 18px",
                 color: "#ffffff",
-                transform: `scale(${boxScale}) translateY(${interpolate(wordPop, [0, 1], [12, 0])}px)`,
+                transform: `scale(${boxScale}) translateY(${interpolate(wordPop, [0, 1], [8, 0])}px)`,
               }}
             >
               <span
@@ -157,7 +157,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
                   backgroundColor: soft,
                   border: `3px solid ${primary}`,
                   boxShadow: `0 0 30px ${glow}, inset 0 0 18px ${soft}`,
-                  opacity: interpolate(boxSnap, [0, 0.2, 1], [0, 1, 1]),
+                  opacity: interpolate(boxSnap, [0, 0.2, 1], [0.68, 1, 1]),
                 }}
               >
                 <CornerHandle borderColor={primary} style={{ top: -7, left: -7 }} />
