@@ -10,7 +10,7 @@
     60,
     90
   ],
-  "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
+  "titleFormula": "{theme_hook} \u2014 Everything That Changed ({year})",
   "chapterRhythm": {
     "introHookSec": 28,
     "reengageEverySec": 75,
@@ -30,11 +30,11 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#08070a",
-    "accentPrimary": "#a9cafe",
-    "accentSecondary": "#b16d50",
+    "dominantBg": "#121523",
+    "accentPrimary": "#153056",
+    "accentSecondary": "#e7eaed",
     "highContrast": true,
-    "contrastStd": 67.0,
+    "contrastStd": 67.3,
     "textWordCountMax": 4,
     "emotion": "curiosity_urgency",
     "focalPoint": "host_plus_hero_stat",
@@ -46,7 +46,7 @@
     "cardEntranceStyle": "spring_punch",
     "chapterCardStyle": "cinematic_band",
     "sfxDensity": "medium",
-    "zoomIntensity": "subtle",
+    "zoomIntensity": "medium",
     "preferredBackgroundPool": [
       "indigo_nebula",
       "crimson_alert",
@@ -54,7 +54,11 @@
       "emerald_markets",
       "slate_architect",
       "amber_hardware"
-    ]
+    ],
+    "transitionStyle": "whip_slide",
+    "hookIntensity": "high",
+    "visualChangeSec": 4.5,
+    "endingStyle": "next_video_bridge_plus_question"
   },
   "constraints": {
     "lockedComponents": [
@@ -79,17 +83,18 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-26T11:17:17Z",
+    "date": "2026-12-26T11:33:20Z",
     "discoverySource": "youtube_api_v3_oauth",
-    "query": "how ai works visual explainer",
-    "title": "AI Simplified: 6 Concepts You Need to Know About Modern AI",
-    "channel": "IBM Technology",
-    "url": "https://www.youtube.com/watch?v=mUw27wG7uFA",
-    "durationSec": 529,
-    "score": 1603625.0,
-    "views": 1365918,
-    "likes": 11806,
-    "comments": 686,
+    "query": "new ai tools workflow",
+    "title": "Starting a Solo AI Business Using The New X Subscription",
+    "channel": "Paul J Lipsky",
+    "url": "https://www.youtube.com/watch?v=F3MEjYzc1OY",
+    "techAnchor": "ai",
+    "durationSec": 999,
+    "score": 16938071.4,
+    "views": 15115258,
+    "likes": 1410,
+    "comments": 97,
     "hookCutsPerMin": 12.0,
     "endingCutsPerMin": 9.0,
     "geminiUsed": false,
@@ -97,11 +102,11 @@
     "craftTakeaway": ""
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T11:17:11Z",
+    "updatedAt": "2026-12-26T11:33:13Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T11:17:17Z"
+  "updatedAt": "2026-12-26T11:33:20Z"
 }

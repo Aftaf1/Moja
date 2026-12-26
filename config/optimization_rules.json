@@ -66,16 +66,17 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-26T11:17:17Z",
+    "date": "2026-12-26T11:33:20Z",
     "discoverySource": "youtube_api_v3_oauth",
-    "query": "explained in 60 seconds #shorts",
-    "title": "FNaF Afton Family Lore Explained In 20 Seconds Or Less | FNaF Movie MEME",
-    "channel": "ENDERTRAP CO.",
-    "url": "https://www.youtube.com/watch?v=xCMCaRprRi8",
-    "score": 8720308.8,
-    "views": 7231005,
-    "likes": 107459,
-    "comments": 1769,
+    "query": "how ai works #shorts",
+    "title": "\ud83e\uddec How Recombinant DNA Technology Works | AI Animated Biology \ud83d\udd2c\u2728",
+    "channel": "Liliac-ai-creation",
+    "url": "https://www.youtube.com/watch?v=FdsxqG7YM6M",
+    "techAnchor": "ai",
+    "score": 35090.7,
+    "views": 29226,
+    "likes": 415,
+    "comments": 3,
     "avgShotLengthSec": 2.1,
     "cutsPerMin": 26.0,
     "geminiUsed": false,
@@ -83,11 +84,11 @@
     "craftTakeaway": ""
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T11:17:11Z",
+    "updatedAt": "2026-12-26T11:33:13Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T11:17:17Z"
+  "updatedAt": "2026-12-26T11:33:20Z"
 }
