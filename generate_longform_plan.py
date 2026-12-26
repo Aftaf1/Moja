@@ -320,10 +320,15 @@ def build_longform_storyboard(
         cur += est_dur
 
     bp = rules.get("thumbnailBlueprint") or {}
+    vs = rules.get("visualStyle") or {}
+    cr = rules.get("chapterRhythm") or {}
+    ihp = rules.get("introHookPattern") or {}
+    ecp = rules.get("endingCtaPattern") or {}
     lead_stat = stories[0]["facts"]["prices"][0] if stories[0]["facts"]["prices"] else (
         stories[0]["facts"]["pcts"][0] if stories[0]["facts"]["pcts"] else f"{len(stories)} SHIFTS"
     )
-    thumb_words = gsp.crisp_label(theme_hook, 2, int(bp.get("textWordCountMax") or 4))
+    max_words = max(2, min(5, int(bp.get("textWordCountMax") or 4)))
+    thumb_words = gsp.crisp_label(theme_hook, 2, max_words)
     thumb_spec = {
         "headline": thumb_words.upper(),
         "badgeText": (bp.get("badgeText") or "WEEKLY AI BRIEF").upper(),
@@ -331,7 +336,22 @@ def build_longform_storyboard(
         "dominantBg": bp.get("dominantBg") or "#0f172a",
         "accentPrimary": bp.get("accentPrimary") or "#38bdf8",
         "accentSecondary": bp.get("accentSecondary") or "#facc15",
+        "highContrast": bool(bp.get("highContrast", True)),
+        "layout": bp.get("layout") or "split_left_text_right_host",
+        "focalPoint": bp.get("focalPoint") or "host_plus_hero_stat",
+        "emotion": bp.get("emotion") or "curiosity_urgency",
+        "textWordCountMax": max_words,
     }
+
+    intro_sec = int(cr.get("introHookSec") or ihp.get("durationSec") or 28)
+    hook_intensity = vs.get("hookIntensity") or ("ultra" if intro_sec <= 24 else "high")
+    visual_change_sec = float(cr.get("visualChangeSec") or 6.0)
+    card_entrance = vs.get("cardEntranceStyle") or "spring_punch"
+    transition_style = vs.get("transitionStyle") or "whip_slide"
+    zoom_intensity = vs.get("zoomIntensity") or "subtle"
+    caption_anim = vs.get("captionAnimation") or "selection_snap"
+    sfx_density = vs.get("sfxDensity") or "medium"
+    ending_style = ecp.get("style") or vs.get("endingStyle") or "next_video_bridge_plus_question"
 
     all_tools = []
     for s in stories:
@@ -348,6 +368,7 @@ def build_longform_storyboard(
 
     metadata = {
         "title": title,
+        "titleFormula": formula,
         "description": "\n".join(desc_lines),
         "hashtags": ["#AI", "#AINews", "#TechNews", "#WeeklyRoundup"],
         "tags": ["AI News", "Weekly AI Roundup", "Tech News", "OpenAI", "Claude", "DeepSeek"],
@@ -359,13 +380,31 @@ def build_longform_storyboard(
         "format": "longform",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "title": title,
+        "titleFormula": formula,
         "themeTitle": theme_title,
         "weekLabel": week_label,
         "voice": gsp.LOCKED_VOICE_ID,
         "voiceLocked": True,
         "voiceRate": gsp.LOCKED_VOICE_RATE,
         "voicePitch": gsp.LOCKED_VOICE_PITCH,
-        "captionAnimation": (rules.get("visualStyle") or {}).get("captionAnimation", "selection_snap"),
+        "captionAnimation": caption_anim,
+        "cardEntranceStyle": card_entrance,
+        "transitionStyle": transition_style,
+        "zoomIntensity": zoom_intensity,
+        "sfxDensity": sfx_density,
+        "hookIntensity": hook_intensity,
+        "endingStyle": ending_style,
+        "visualChangeSec": visual_change_sec,
+        "visualStyle": {
+            "captionAnimation": caption_anim,
+            "cardEntranceStyle": card_entrance,
+            "transitionStyle": transition_style,
+            "zoomIntensity": zoom_intensity,
+            "sfxDensity": sfx_density,
+            "hookIntensity": hook_intensity,
+            "endingStyle": ending_style,
+            "visualChangeSec": visual_change_sec,
+        },
         "hookScore": hook_audit,
         "tools": all_tools,
         "durationSeconds": round(cur, 2),

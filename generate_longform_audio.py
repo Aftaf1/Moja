@@ -128,11 +128,13 @@ def main():
         bed_wav = os.path.join(tmpdir, "ambient_bed.wav")
         make_ambient_bed_wav(bed_wav, max(10.0, cursor + 1.0))
 
-        # Mix voiceover + subtle ducked bed + chapter whoosh cue
+        # Mix voiceover + subtle ducked bed adjusted by dynamic sfxDensity
+        sfx_density = (plan.get("sfxDensity") or (plan.get("visualStyle") or {}).get("sfxDensity") or "medium").lower()
+        bed_vol = 0.07 if sfx_density == "high" else (0.04 if sfx_density == "low" else 0.055)
         if whoosh_wav and os.path.exists(whoosh_wav):
             inputs = ["-i", voice_wav, "-i", bed_wav]
             filters = [
-                "[1:a]volume=0.055[bed]",
+                f"[1:a]volume={bed_vol}[bed]",
                 "[0:a]asplit=2[vmain][vsc]",
                 "[bed][vsc]sidechaincompress=threshold=0.04:ratio=6:attack=25:release=260[bed_duck]",
                 "[vmain][bed_duck]amix=inputs=2:normalize=0:duration=first[mix]",

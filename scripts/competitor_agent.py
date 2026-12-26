@@ -37,35 +37,70 @@ import urllib.request
 LOCKED_COMPONENTS = ["Presenter2D", "OriginalTTSVoice"]
 
 SHORTS_QUERIES = [
-    "ai faceless explained #shorts",
-    "tech news explained #shorts",
-    "ai tools #shorts",
-    "explained in 60 seconds #shorts",
-    "how it works animation #shorts",
-    "future tech #shorts",
-    "ai news #shorts",
+    "ai tools explained #shorts",
+    "new ai tool #shorts",
+    "tech explained #shorts",
+    "how ai works #shorts",
+    "openai claude tool #shorts",
+    "software explained #shorts",
+    "ai workflow #shorts",
 ]
 
 LONGFORM_QUERIES = [
-    "ai news explained",
-    "tech explained animation",
+    "ai tools explained",
     "how ai works visual explainer",
-    "new ai tools explained",
-    "faceless tech channel explained",
-    "science and tech explained",
+    "new ai tools workflow",
+    "tech news explained",
+    "best ai tools tutorial",
+    "openai vs claude explained",
 ]
 
 FACELESS_HINTS = (
     "ai", "explained", "explainer", "animation", "animated", "visual", "how it works",
-    "60 seconds", "future tech", "science", "faceless", "roundup", "recap", "weekly",
-    "daily", "breakdown", "deep dive", "tools", "tech news", "brief", "update",
-    "openai", "claude", "deepseek", "coding", "agent", "llm", "tech", "news",
+    "workflow", "tutorial", "roundup", "recap", "weekly", "daily", "breakdown",
+    "deep dive", "tools", "tech news", "brief", "update", "openai", "claude",
+    "deepseek", "gemini", "coding", "software", "automation", "llm", "tech", "api",
 )
-EXCLUDE_HINTS = (
-    "podcast", "full interview", "livestream", "live stream", "joe rogan",
-    "music video", "reaction", "audiobook", "white noise", "lofi", "gameplay",
+
+NEGATIVE_TERMS = (
+    "fnaf", "minecraft", "roblox", "fortnite", "valorant", "gta", "anime", "lore",
+    "meme", "memes", "prank", "pranks", "reaction", "reactions", "funny",
+    "trailer", "trailers", "movie", "movies", "song", "songs", "music",
+    "podcast", "podcasts", "vlog", "vlogs", "gaming", "gameplay",
     "for kids", "nursery", "english grammar", "toddler", "bedtime story",
+    "full interview", "livestream", "live stream", "joe rogan", "audiobook",
+    "white noise", "lofi",
 )
+
+TECH_AI_ANCHORS = (
+    "ai", "gpt", "openai", "claude", "gemini", "llm", "llms",
+    "tool", "tools", "app", "apps", "software", "tech",
+    "code", "coding", "api", "apis", "automation", "automate",
+    "model", "models", "chip", "chips", "nvidia", "apple", "google", "microsoft",
+)
+
+_NEGATIVE_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(t) for t in sorted(NEGATIVE_TERMS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+_TECH_ANCHOR_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(t) for t in sorted(TECH_AI_ANCHORS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def _match_negative(title: str, description: str = "") -> str:
+    m = _NEGATIVE_RE.search(f"{title or ''} {description or ''}")
+    return m.group(0).lower() if m else ""
+
+
+def _has_tech_anchor(title: str, tags: list = None) -> str:
+    tag_blob = " ".join(str(t) for t in (tags or []) if t)
+    m = _TECH_ANCHOR_RE.search(f"{title or ''} {tag_blob}")
+    return m.group(0).lower() if m else ""
+
+
+_LAST_GEMINI_ERROR = ""
 
 ALLOWED_CARD_ENTRANCES = {"spring_punch", "slide_whip", "scale_snap", "blur_glide"}
 ALLOWED_TRANSITIONS = {"whip_slide", "scale_through", "blur_swap", "flash_cut"}
@@ -170,9 +205,16 @@ def discover_via_youtube_api(
         "query": query,
         "rawCount": 0,
         "acceptedCount": 0,
-        "rejectedCounts": {"duration": 0, "excluded": 0, "low_views": 0},
+        "rejectedCounts": {"negative_filter": 0, "missing_tech_anchor": 0, "duration": 0, "low_views": 0},
+        "rejectedSamples": [],
         "error": "",
     }
+    def _note_reject(reason: str, title: str, detail: str = ""):
+        diag["rejectedCounts"][reason] = diag["rejectedCounts"].get(reason, 0) + 1
+        if len(diag["rejectedSamples"]) < 5:
+            tag = f"{reason}:{detail}" if detail else reason
+            diag["rejectedSamples"].append(f"{title[:55]} ({tag})")
+
     try:
         youtube, auth_mode = _build_youtube_client()
         if youtube is None:
@@ -213,25 +255,33 @@ def discover_via_youtube_api(
             cd = v.get("contentDetails") or {}
             st = v.get("statistics") or {}
             title = sn.get("title") or ""
-            title_l = title.lower()
+            desc = sn.get("description") or ""
+            tags = sn.get("tags") or []
             channel = sn.get("channelTitle") or "Unknown"
-            if any(ex in title_l for ex in EXCLUDE_HINTS):
-                diag["rejectedCounts"]["excluded"] += 1
+
+            neg = _match_negative(title, desc)
+            if neg:
+                _note_reject("negative_filter", title, neg)
+                continue
+
+            anchor = _has_tech_anchor(title, tags)
+            if not anchor:
+                _note_reject("missing_tech_anchor", title)
                 continue
 
             dur = parse_iso_duration(cd.get("duration") or "")
             if not (min_dur <= dur <= max_dur):
-                diag["rejectedCounts"]["duration"] += 1
+                _note_reject("duration", title, f"{dur}s")
                 continue
 
             views = int(st.get("viewCount") or 0)
             if views < 100:
-                diag["rejectedCounts"]["low_views"] += 1
+                _note_reject("low_views", title, f"{views}")
                 continue
             likes = int(st.get("likeCount") or 0)
             comments = int(st.get("commentCount") or 0)
             raw_score = engagement_score(views, likes, comments)
-            blob = f"{title} {channel} {(sn.get('description') or '')[:200]}".lower()
+            blob = f"{title} {channel} {desc[:200]}".lower()
             faceless_bonus = 1.12 if any(h in blob for h in FACELESS_HINTS) else 1.0
             thumbs = sn.get("thumbnails") or {}
             thumb_url = (
@@ -255,8 +305,10 @@ def discover_via_youtube_api(
                     "commentCount": comments,
                     "rawScore": round(raw_score, 1),
                     "score": round(raw_score * faceless_bonus, 1),
+                    "techAnchor": anchor,
+                    "tags": tags[:15],
                     "thumbnail": thumb_url,
-                    "description": (sn.get("description") or "")[:500],
+                    "description": desc[:500],
                     "publishedAt": sn.get("publishedAt") or "",
                     "discoverySource": auth_mode,
                 }
@@ -277,9 +329,16 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
         "query": query,
         "rawCount": 0,
         "acceptedCount": 0,
-        "rejectedCounts": {"duration": 0, "excluded": 0, "low_views": 0, "detail_failed": 0},
+        "rejectedCounts": {"negative_filter": 0, "missing_tech_anchor": 0, "duration": 0, "low_views": 0, "detail_failed": 0},
+        "rejectedSamples": [],
         "error": "",
     }
+    def _note_reject(reason: str, title: str, detail: str = ""):
+        diag["rejectedCounts"][reason] = diag["rejectedCounts"].get(reason, 0) + 1
+        if len(diag["rejectedSamples"]) < 5:
+            tag = f"{reason}:{detail}" if detail else reason
+            diag["rejectedSamples"].append(f"{(title or 'untitled')[:55]} ({tag})")
+
     try:
         import yt_dlp
 
@@ -304,16 +363,17 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
         diag["rawCount"] = len(raw_entries)
         filtered = []
         for e in raw_entries:
+            title = e.get("title") or ""
             dur = e.get("duration") or 0
             if short_filter and dur == 0:
-                diag["rejectedCounts"]["duration"] += 1
+                _note_reject("duration", title, "0s")
                 continue
             if dur and not (min_dur <= dur <= max_dur):
-                diag["rejectedCounts"]["duration"] += 1
+                _note_reject("duration", title, f"{dur}s")
                 continue
-            title = (e.get("title") or "").lower()
-            if any(ex in title for ex in EXCLUDE_HINTS):
-                diag["rejectedCounts"]["excluded"] += 1
+            neg = _match_negative(title, e.get("description") or "")
+            if neg:
+                _note_reject("negative_filter", title, neg)
                 continue
             filtered.append(e)
 
@@ -326,36 +386,49 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
             "ignoreerrors": True,
         }
         with yt_dlp.YoutubeDL(detail_opts) as ydl:
-            for e in filtered[:8]:
+            for e in filtered[:10]:
                 vid = e.get("id")
                 url = e.get("url") or (f"https://www.youtube.com/watch?v={vid}" if vid else "")
                 if not url:
-                    diag["rejectedCounts"]["detail_failed"] += 1
+                    _note_reject("detail_failed", e.get("title") or "")
                     continue
                 try:
                     full = ydl.extract_info(url, download=False)
                 except Exception:
                     full = None
                 if not full:
-                    diag["rejectedCounts"]["detail_failed"] += 1
+                    _note_reject("detail_failed", e.get("title") or "")
                     continue
+                title = full.get("title") or ""
+                desc = full.get("description") or ""
+                tags = full.get("tags") or []
+
+                neg = _match_negative(title, desc)
+                if neg:
+                    _note_reject("negative_filter", title, neg)
+                    continue
+                anchor = _has_tech_anchor(title, tags)
+                if not anchor:
+                    _note_reject("missing_tech_anchor", title)
+                    continue
+
                 dur = int(full.get("duration") or 0)
                 if not (min_dur <= dur <= max_dur):
-                    diag["rejectedCounts"]["duration"] += 1
+                    _note_reject("duration", title, f"{dur}s")
                     continue
                 views = int(full.get("view_count") or 0)
                 if views < 100:
-                    diag["rejectedCounts"]["low_views"] += 1
+                    _note_reject("low_views", title, f"{views}")
                     continue
                 likes = int(full.get("like_count") or 0)
                 comments = int(full.get("comment_count") or 0)
                 raw_score = engagement_score(views, likes, comments)
-                blob = f"{full.get('title', '')} {full.get('uploader', '')}".lower()
+                blob = f"{title} {full.get('uploader', '')}".lower()
                 faceless_bonus = 1.12 if any(h in blob for h in FACELESS_HINTS) else 1.0
                 detailed.append(
                     {
                         "id": full.get("id"),
-                        "title": full.get("title", ""),
+                        "title": title,
                         "channel": full.get("uploader") or full.get("channel") or "Unknown",
                         "channelId": full.get("channel_id") or "",
                         "url": full.get("webpage_url") or url,
@@ -365,8 +438,10 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
                         "commentCount": comments,
                         "rawScore": round(raw_score, 1),
                         "score": round(raw_score * faceless_bonus, 1),
+                        "techAnchor": anchor,
+                        "tags": tags[:15],
                         "thumbnail": full.get("thumbnail") or "",
-                        "description": (full.get("description") or "")[:500],
+                        "description": desc[:500],
                         "publishedAt": full.get("upload_date") or "",
                         "discoverySource": "ytdlp_fallback",
                     }
@@ -505,8 +580,13 @@ def _get_gemini_client():
 
 def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") -> dict:
     """Analyze a small /tmp video clip or thumbnail via gemini-2.5-flash when API key exists."""
+    global _LAST_GEMINI_ERROR
+    _LAST_GEMINI_ERROR = ""
     client = _get_gemini_client()
-    if not client or not file_path or not os.path.exists(file_path):
+    if not client:
+        return {}
+    if not file_path or not os.path.exists(file_path):
+        _LAST_GEMINI_ERROR = f"missing_file:{file_path}"
         return {}
     uploaded = None
     try:
@@ -539,7 +619,8 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
         )
         return json.loads(resp.text or "{}")
     except Exception as exc:
-        print(f"WARN: gemini-2.5-flash analysis skipped ({exc})")
+        _LAST_GEMINI_ERROR = str(exc)[:240]
+        print(f"WARN: gemini-2.5-flash analysis skipped ({_LAST_GEMINI_ERROR})")
         return {}
     finally:
         if uploaded is not None:
@@ -578,8 +659,11 @@ def _ytdlp_js_args() -> list:
 
 
 def _stderr_tail(text: str, limit: int = 240) -> str:
-    cleaned = " ".join((text or "").strip().split())
-    return cleaned[-limit:] if len(cleaned) > limit else cleaned
+    raw_lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    err_lines = [ln for ln in raw_lines if ln.startswith("ERROR:") or "HTTP Error" in ln or "Sign in to confirm" in ln]
+    chosen = err_lines[-1] if err_lines else " ".join(raw_lines)
+    chosen = " ".join(chosen.split())
+    return chosen[:limit] if len(chosen) > limit else chosen
 
 
 def download_short_video(url: str, out_path: str) -> tuple:
@@ -633,8 +717,10 @@ def download_video_section(url: str, start_sec: int, end_sec: int, out_path: str
 
 def _analyze_metadata_with_gemini(prompt: str, thumb_path: str = "") -> dict:
     """Fallback Gemini analysis using thumbnail + rich metadata when video download is blocked."""
+    global _LAST_GEMINI_ERROR
     if thumb_path and os.path.exists(thumb_path):
         return analyze_media_with_gemini(prompt, thumb_path, mime_type="image/jpeg")
+    _LAST_GEMINI_ERROR = ""
     client = _get_gemini_client()
     if not client:
         return {}
@@ -648,7 +734,8 @@ def _analyze_metadata_with_gemini(prompt: str, thumb_path: str = "") -> dict:
         )
         return json.loads(resp.text or "{}")
     except Exception as exc:
-        print(f"WARN: gemini-2.5-flash metadata fallback skipped ({exc})")
+        _LAST_GEMINI_ERROR = str(exc)[:240]
+        print(f"WARN: gemini-2.5-flash metadata fallback skipped ({_LAST_GEMINI_ERROR})")
         return {}
 
 
@@ -691,7 +778,7 @@ def run_shorts_track(queries: list) -> dict:
         gemini_mode = "skipped_no_key"
         if downloaded:
             gemini_info = analyze_media_with_gemini(
-                "Analyze this winning faceless/AI explainer Short specifically to help make tech news explanations look attractive. "
+                "Analyze this winning tech/AI tool explainer Short specifically to help make tech news explanations look attractive. "
                 "Focus on: (1) visual metaphors & diagram/card choreography, (2) cut speed, zoom/pan rhythm & motion energy, "
                 "(3) typography, highlight colors & caption emphasis, (4) opening curiosity hook & smooth story transitions. "
                 f"Never suggest replacing our locked 2D host or TTS voice. Return JSON: {SHORTS_CRAFT_SCHEMA}",
@@ -703,7 +790,7 @@ def run_shorts_track(queries: list) -> dict:
             thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
             download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
             meta_prompt = (
-                "Video stream download was blocked, so analyze this winning faceless/AI explainer Short from its thumbnail and metadata "
+                "Video stream download was blocked, so analyze this winning tech/AI tool explainer Short from its thumbnail and metadata "
                 "to make tech news explanations look attractive (visual metaphors, card choreography, cut/motion rhythm, typography, "
                 "highlight colors, opening curiosity hook, smooth story transitions). "
                 f"Title: {winner['title']!r} | Channel: {winner['channel']!r} | Duration: {winner['durationSec']}s | "
@@ -716,6 +803,7 @@ def run_shorts_track(queries: list) -> dict:
                 if gemini_info
                 else ("skipped_no_key" if not _get_gemini_client() else "error_empty")
             )
+        gemini_error = _LAST_GEMINI_ERROR
 
         measured_hold = float(cuts_info.get("avgShotLengthSec") or 2.1)
         recommended_hold = round(max(1.3, min(2.6, measured_hold)), 2)
@@ -731,6 +819,7 @@ def run_shorts_track(queries: list) -> dict:
             "cutMetrics": cuts_info,
             "geminiUsed": bool(gemini_info),
             "geminiMode": gemini_mode,
+            "geminiError": gemini_error,
             "geminiInsights": gemini_info,
             "recommendedRules": {
                 "maxMicroFrameHoldSec": recommended_hold,
@@ -874,6 +963,7 @@ def run_longform_track(queries: list) -> dict:
             "endingCutMetrics": end_cuts,
             "geminiUsed": bool(thumb_gemini or hook_gemini or end_gemini),
             "geminiMode": gemini_mode,
+            "geminiError": _LAST_GEMINI_ERROR,
             "hookInsights": hook_gemini,
             "endingInsights": end_gemini,
             "recommendedLongform": {
@@ -895,10 +985,11 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
     if dry_run:
         return
 
+    shorts_rec = shorts_res.get("recommendedRules") or {}
     if shorts_res.get("status") == "ok" and os.path.exists(shorts_path):
         with open(shorts_path, "r", encoding="utf-8") as f:
             sr = json.load(f)
-        for k, v in (shorts_res.get("recommendedRules") or {}).items():
+        for k, v in shorts_rec.items():
             sr[k] = v
         sr.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
         w = shorts_res["winner"]
@@ -910,6 +1001,7 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
             "title": w["title"],
             "channel": w["channel"],
             "url": w["url"],
+            "techAnchor": w.get("techAnchor", ""),
             "score": w["score"],
             "views": w["viewCount"],
             "likes": w["likeCount"],
@@ -936,6 +1028,12 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
         lr["chapterRhythm"]["visualChangeSec"] = rec.get("visualChangeSec", 6.0)
         lr.setdefault("introHookPattern", {})["durationSec"] = rec.get("introHookSec", 28)
         lr.setdefault("endingCtaPattern", {})["style"] = rec.get("endingStyle", "next_video_bridge_plus_question")
+        vs = lr.setdefault("visualStyle", {})
+        for k in ("cardEntranceStyle", "transitionStyle", "zoomIntensity", "captionAnimation", "sfxDensity", "hookIntensity"):
+            if k in shorts_rec:
+                vs[k] = shorts_rec[k]
+        vs["visualChangeSec"] = rec.get("visualChangeSec", 6.0)
+        vs["endingStyle"] = rec.get("endingStyle", "next_video_bridge_plus_question")
         lr.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
         w = long_res["winner"]
         hi = long_res.get("hookInsights") or {}
@@ -946,6 +1044,7 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
             "title": w["title"],
             "channel": w["channel"],
             "url": w["url"],
+            "techAnchor": w.get("techAnchor", ""),
             "durationSec": w["durationSec"],
             "score": w["score"],
             "views": w["viewCount"],
@@ -971,6 +1070,9 @@ def _format_attempt_lines(discovery: dict) -> list:
             f"  - `{att.get('source')}` query=`{att.get('query')}`: "
             f"raw=`{att.get('rawCount', 0)}`, accepted=`{att.get('acceptedCount', 0)}`, rejected=`{rej}`{err}"
         )
+        samples = att.get("rejectedSamples") or []
+        if samples:
+            out.append(f"    - Sample drops: `{' | '.join(samples)}`")
     return out
 
 
@@ -1000,43 +1102,52 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
     for note in (retention.get("recommendations") or {}).get("notes") or ["No live retention notes yet."]:
         lines.append(f"- {note}")
 
-    lines.extend(["", "## Agent 2 — Daily Competitor Hunter (Shorts `<60s`)"])
+    lines.extend(["", "## Agent 2 — Daily Competitor Hunter (Shorts `<60s`, Tech/AI Only)"])
     s_disc = shorts_res.get("discovery") or {}
     if shorts_res.get("status") == "ok":
         w = shorts_res["winner"]
         cm = shorts_res["cutMetrics"]
         gi = shorts_res.get("geminiInsights") or {}
+        g_err = f" | error: `{shorts_res['geminiError']}`" if shorts_res.get("geminiError") else ""
         lines.extend(
             [
-                f"- Discovery: `{s_disc.get('source', 'unknown')}` | query: `{shorts_res['query']}` | `{shorts_res['candidatesChecked']}` candidates ranked",
+                f"- Discovery: `{s_disc.get('source', 'unknown')}` | query: `{shorts_res['query']}` | `{shorts_res['candidatesChecked']}` candidates ranked | anchor: `{w.get('techAnchor', 'n/a')}`",
                 f"- Winner: **[{w['title']}]({w['url']})** — {w['channel']} (`{w['durationSec']}s`)",
                 f"- Stats: `{w['viewCount']:,}` views | `{w['likeCount']:,}` likes | `{w['commentCount']:,}` comments | engagement score `{w['score']:,.1f}`",
                 f"- Download: `{shorts_res['downloaded']}`" + (f" (fallback reason: `{shorts_res['downloadError']}`)" if shorts_res.get("downloadError") else ""),
                 f"- Cuts: `{cm['cutsPerMin']}` cuts/min (`avgShotLengthSec={cm['avgShotLengthSec']}s`, method=`{cm['method']}`)",
-                f"- Gemini `gemini-2.5-flash`: used=`{shorts_res['geminiUsed']}` (mode=`{shorts_res.get('geminiMode')}`)",
-                f"- Updated `config/optimization_rules.json`: `{json.dumps(shorts_res['recommendedRules'])}`",
+                f"- Gemini `gemini-2.5-flash`: used=`{shorts_res['geminiUsed']}` (mode=`{shorts_res.get('geminiMode')}`){g_err}",
+                f"- Rules pushed to `config/optimization_rules.json`: `{json.dumps(shorts_res['recommendedRules'])}`",
             ]
         )
         if gi:
             craft = {k: gi[k] for k in ("visualMetaphors", "diagramChoreography", "cutMotionRhythm", "typographyAndColors", "hookStyle", "transitionStyleNote", "keyTakeaway") if gi.get(k)}
             if craft:
                 lines.append(f"- Craft Notes: `{json.dumps(craft)}`")
-        lines.append("- Discovery Attempts:")
+        lines.append("- Discovery Attempts & Rejection Reasons:")
         lines.extend(_format_attempt_lines(s_disc))
     else:
         lines.append(f"- Status: `{shorts_res.get('status')}` (primary query: `{shorts_res.get('query')}`)")
         lines.append("- Discovery Attempts & Rejection Reasons:")
         lines.extend(_format_attempt_lines(s_disc) or ["  - No attempt details recorded."])
 
-    lines.extend(["", "## Agent 2 — Daily Competitor Hunter (Long-Form `8–20 min`)"])
+    lines.extend(["", "## Agent 2 — Daily Competitor Hunter (Long-Form `8–20 min`, Tech/AI Only)"])
     l_disc = long_res.get("discovery") or {}
     if long_res.get("status") == "ok":
         w = long_res["winner"]
         rec = long_res["recommendedLongform"]
         hi = long_res.get("hookInsights") or {}
+        s_rec = shorts_res.get("recommendedRules") or {}
+        g_err = f" | error: `{long_res['geminiError']}`" if long_res.get("geminiError") else ""
+        lf_pushed = {
+            "introHookSec": rec.get("introHookSec"),
+            "visualChangeSec": rec.get("visualChangeSec"),
+            "endingStyle": rec.get("endingStyle"),
+            **{k: s_rec[k] for k in ("cardEntranceStyle", "transitionStyle", "zoomIntensity", "captionAnimation", "sfxDensity", "hookIntensity") if k in s_rec},
+        }
         lines.extend(
             [
-                f"- Discovery: `{l_disc.get('source', 'unknown')}` | query: `{long_res['query']}` | `{long_res['candidatesChecked']}` candidates ranked",
+                f"- Discovery: `{l_disc.get('source', 'unknown')}` | query: `{long_res['query']}` | `{long_res['candidatesChecked']}` candidates ranked | anchor: `{w.get('techAnchor', 'n/a')}`",
                 f"- Winner: **[{w['title']}]({w['url']})** — {w['channel']} (`{w['durationSec']}s`)",
                 f"- Stats: `{w['viewCount']:,}` views | `{w['likeCount']:,}` likes | `{w['commentCount']:,}` comments | engagement score `{w['score']:,.1f}`",
                 f"- Sections downloaded: hook 0–60s=`{long_res['hookSectionDownloaded']}` ({long_res['hookCutMetrics']['cutsPerMin']} cuts/min, method=`{long_res['hookCutMetrics']['method']}`), ending 45s=`{long_res['endingSectionDownloaded']}` ({long_res['endingCutMetrics']['cutsPerMin']} cuts/min, method=`{long_res['endingCutMetrics']['method']}`)",
@@ -1048,16 +1159,17 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
             )
         lines.extend(
             [
-                f"- Thumbnail blueprint: `{json.dumps(rec['thumbnailBlueprint'])}`",
-                f"- Title formula: `{rec['titleFormula']}`",
-                f"- Gemini `gemini-2.5-flash`: used=`{long_res['geminiUsed']}` (mode=`{long_res.get('geminiMode')}`)",
+                f"- Thumbnail blueprint pushed: `{json.dumps(rec['thumbnailBlueprint'])}`",
+                f"- Title formula pushed: `{rec['titleFormula']}`",
+                f"- Style/rhythm rules pushed to `config/longform_rules.json`: `{json.dumps(lf_pushed)}`",
+                f"- Gemini `gemini-2.5-flash`: used=`{long_res['geminiUsed']}` (mode=`{long_res.get('geminiMode')}`){g_err}",
             ]
         )
         if hi:
             craft = {k: hi[k] for k in ("visualMetaphors", "cutMotionRhythm", "typographyAndColors", "transitionCraft", "takeaway") if hi.get(k)}
             if craft:
                 lines.append(f"- Craft Notes: `{json.dumps(craft)}`")
-        lines.append("- Discovery Attempts:")
+        lines.append("- Discovery Attempts & Rejection Reasons:")
         lines.extend(_format_attempt_lines(l_disc))
     else:
         lines.append(f"- Status: `{long_res.get('status')}` (primary query: `{long_res.get('query')}`)")

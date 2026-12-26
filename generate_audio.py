@@ -616,6 +616,12 @@ def main():
         all_captions = []
         sfx_events = []
 
+        # Dynamic SFX density & opening hook gain from config/optimization_rules.json
+        sfx_density = opt_rules.get("sfxDensity") or "medium"
+        hook_intensity = opt_rules.get("hookIntensity") or "high"
+        sfx_gain_offset = 1.5 if sfx_density == "high" else (-2.0 if sfx_density == "low" else 0.0)
+        hook_vol_db = -13.5 if hook_intensity == "ultra" else (-18.0 if hook_intensity == "normal" else -15.5)
+
         # Frame-1 audio hook right at 0.02s
         first_beat_sfx = plan["beats"][0].get("sfx", "") if plan.get("beats") else ""
         hook_sfx = pick_hook_sfx(hook_style, theme, first_beat_sfx)
@@ -624,8 +630,8 @@ def main():
                 "type": hook_sfx,
                 "file": f"sfx/{hook_sfx}.wav",
                 "timeSec": 0.02,
-                "volumeDb": -16.0,
-                "reason": f"hook_{hook_style}",
+                "volumeDb": hook_vol_db,
+                "reason": f"hook_{hook_style}_{hook_intensity}",
             }
         )
 
@@ -648,7 +654,7 @@ def main():
                         "type": whoosh,
                         "file": f"sfx/{whoosh}.wav",
                         "timeSec": round(max(0.0, cs - 0.08), 3),
-                        "volumeDb": -17.8,
+                        "volumeDb": round(-17.8 + sfx_gain_offset, 1),
                         "reason": f"transition_{trans}",
                     }
                 )
@@ -660,7 +666,7 @@ def main():
                         "type": "mouse_click",
                         "file": "sfx/mouse_click.wav",
                         "timeSec": round(cs + min(1.3, dur * 0.5), 3),
-                        "volumeDb": -16.5,
+                        "volumeDb": round(-16.5 + sfx_gain_offset, 1),
                         "reason": "browser_cta_click",
                     }
                 )
@@ -670,7 +676,7 @@ def main():
                         "type": "key_type",
                         "file": "sfx/key_type.wav",
                         "timeSec": round(cs + 0.1, 3),
-                        "volumeDb": -17.5,
+                        "volumeDb": round(-17.5 + sfx_gain_offset, 1),
                         "reason": "terminal_typing",
                     }
                 )
@@ -680,7 +686,7 @@ def main():
                         "type": "bass_hit",
                         "file": "sfx/bass_hit.wav",
                         "timeSec": round(cs + 0.16, 3),
-                        "volumeDb": -16.5,
+                        "volumeDb": round(-16.5 + sfx_gain_offset, 1),
                         "reason": "stat_comparison_reveal",
                     }
                 )
@@ -690,48 +696,58 @@ def main():
                         "type": "alert_ping",
                         "file": "sfx/alert_ping.wav",
                         "timeSec": round(cs + 0.14, 3),
-                        "volumeDb": -17.5,
+                        "volumeDb": round(-17.5 + sfx_gain_offset, 1),
                         "reason": "tension_alert_ping",
                     }
                 )
-            elif b_i > 0:
+            elif b_i > 0 and sfx_density != "low":
                 sfx_events.append(
                     {
                         "type": "pop_crisp",
                         "file": "sfx/pop_crisp.wav",
                         "timeSec": round(cs + 0.12, 3),
-                        "volumeDb": -17.5,
+                        "volumeDb": round(-17.5 + sfx_gain_offset, 1),
                         "reason": f"{mod}_pop",
                     }
                 )
 
-            # Pair every sub-frame cut inside the beat with a crisp, subtle SFX
-            for sf_i, sf in enumerate(beat.get("subFrames") or []):
-                if sf_i == 0:
-                    continue
-                if b_i == total_beats - 1 and sf.get("mode") == "loop_bridge":
-                    # Payoff chime fires at the loop bridge / end
-                    continue
-                sf_sfx = sf.get("sfx") or "tick_soft"
-                vol = -16.5 if sf_sfx == "bass_hit" else (-17.5 if sf_sfx == "pop_crisp" else -18.5)
-                sfx_events.append(
-                    {
-                        "type": sf_sfx,
-                        "file": f"sfx/{sf_sfx}.wav",
-                        "timeSec": round(float(sf["startSec"]), 3),
-                        "volumeDb": vol,
-                        "reason": f"subframe_{b_i+1}_{sf_i}_{sf.get('mode','cut')}",
-                    }
-                )
+            # Pair every sub-frame cut inside the beat with a crisp, subtle SFX (skip when sfxDensity=low)
+            if sfx_density != "low":
+                for sf_i, sf in enumerate(beat.get("subFrames") or []):
+                    if sf_i == 0:
+                        continue
+                    if b_i == total_beats - 1 and sf.get("mode") == "loop_bridge":
+                        continue
+                    sf_sfx = sf.get("sfx") or "tick_soft"
+                    base_vol = -16.5 if sf_sfx == "bass_hit" else (-17.5 if sf_sfx == "pop_crisp" else -18.5)
+                    sfx_events.append(
+                        {
+                            "type": sf_sfx,
+                            "file": f"sfx/{sf_sfx}.wav",
+                            "timeSec": round(float(sf["startSec"]), 3),
+                            "volumeDb": round(base_vol + sfx_gain_offset, 1),
+                            "reason": f"subframe_{b_i+1}_{sf_i}_{sf.get('mode','cut')}",
+                        }
+                    )
 
-            if snap_times and b_i < total_beats - 1 and snap_times[0] > cs + 0.35:
+            if snap_times and sfx_density != "low" and b_i < total_beats - 1 and snap_times[0] > cs + 0.35:
                 sfx_events.append(
                     {
                         "type": "tick_soft",
                         "file": "sfx/tick_soft.wav",
                         "timeSec": snap_times[0],
-                        "volumeDb": -19.0,
+                        "volumeDb": round(-19.0 + sfx_gain_offset, 1),
                         "reason": "caption_highlight_snap",
+                    }
+                )
+            if snap_times and sfx_density == "high" and len(snap_times) > 1 and b_i < total_beats - 1:
+                sfx_events.append(
+                    {
+                        "type": "tick_soft",
+                        "file": "sfx/tick_soft.wav",
+                        "timeSec": snap_times[1],
+                        "volumeDb": round(-19.2 + sfx_gain_offset, 1),
+                        "reason": "caption_highlight_snap_2",
                     }
                 )
 
@@ -741,12 +757,12 @@ def main():
                         "type": "chime_payoff",
                         "file": "sfx/chime_payoff.wav",
                         "timeSec": round(max(cs + 0.25, tight_dur - 0.18), 3),
-                        "volumeDb": -15.8,
+                        "volumeDb": round(-15.8 + sfx_gain_offset, 1),
                         "reason": "final_takeaway_chime",
                     }
                 )
 
-        sfx_events = dedupe_sfx_spacing(sfx_events, min_gap=0.11)
+        sfx_events = dedupe_sfx_spacing(sfx_events, min_gap=0.11 if sfx_density != "low" else 0.18)
 
         # Clean 0.48s visual hold + loop bridge after last spoken word
         final_hold_sec = 0.48

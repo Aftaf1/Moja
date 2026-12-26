@@ -3,8 +3,20 @@ import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, 
 import { BackdropStage } from "./components/BackdropStage";
 import { Presenter } from "./components/Presenter";
 import { SelectionCaption } from "./components/SelectionCaption";
-import { AccentPalette, BackdropConcept, CaptionAnimationStyle, CaptionBeat, PresenterPose, WordTiming } from "./types";
-import { pulsingAlpha, SPRING_BOUNCY, SPRING_SNAPPY } from "./utils/animation";
+import {
+  AccentPalette,
+  BackdropConcept,
+  CaptionAnimationStyle,
+  CaptionBeat,
+  CardEntranceStyle,
+  HookIntensity,
+  PresenterPose,
+  SfxDensity,
+  TransitionStyle,
+  WordTiming,
+  ZoomIntensity,
+} from "./types";
+import { getSpringForEntrance, pulsingAlpha, SPRING_BOUNCY } from "./utils/animation";
 
 export interface LongformChapter {
   index: number;
@@ -33,6 +45,13 @@ export interface LongformProps {
   durationSeconds?: number;
   audioFile?: string;
   captionAnimation?: CaptionAnimationStyle;
+  cardEntranceStyle?: CardEntranceStyle;
+  transitionStyle?: TransitionStyle;
+  zoomIntensity?: ZoomIntensity;
+  sfxDensity?: SfxDensity;
+  hookIntensity?: HookIntensity;
+  endingStyle?: string;
+  visualChangeSec?: number;
   chapters?: LongformChapter[];
   captions?: CaptionBeat[];
   wordTimings?: WordTiming[];
@@ -45,6 +64,13 @@ export const DEFAULT_LONGFORM_PROPS: LongformProps = {
   durationSeconds: 30,
   audioFile: "",
   captionAnimation: "selection_snap",
+  cardEntranceStyle: "spring_punch",
+  transitionStyle: "whip_slide",
+  zoomIntensity: "subtle",
+  sfxDensity: "medium",
+  hookIntensity: "high",
+  endingStyle: "next_video_bridge_plus_question",
+  visualChangeSec: 6.0,
   chapters: [
     {
       index: 0,
@@ -111,7 +137,7 @@ export const DEFAULT_LONGFORM_PROPS: LongformProps = {
 /**
  * 1920x1080 (16:9) Weekly Deep-Dive Roundup Composition.
  * Hard-locked: 2D MojaWire Presenter (right foreground) + Original TTS Voice.
- * Free to adapt: animated worlds per chapter, card pacing, captionAnimation, transitions.
+ * Free to adapt: animated worlds per chapter, card pacing, captionAnimation, entrance/transition/zoom style.
  */
 export const MainLongform: React.FC<LongformProps> = (incoming) => {
   const props = incoming?.chapters?.length ? incoming : DEFAULT_LONGFORM_PROPS;
@@ -121,15 +147,45 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
   const time = frame / Math.max(1, fps);
   const overall = Math.max(0, Math.min(1, frame / Math.max(1, durationInFrames - 1)));
 
+  const cardEntranceStyle = props.cardEntranceStyle || "spring_punch";
+  const transitionStyle = props.transitionStyle || "whip_slide";
+  const zoomIntensity = props.zoomIntensity || "subtle";
+  const visualChangeSec = Math.max(3.0, Math.min(12.0, props.visualChangeSec || 6.0));
+  const hookIntensity = props.hookIntensity || "high";
+  const entranceSpringCfg = getSpringForEntrance(cardEntranceStyle);
+  const zoomAmp = zoomIntensity === "high" ? 0.048 : zoomIntensity === "medium" ? 0.028 : 0.014;
+
   let activeIdx = 0;
   for (let i = 0; i < chapters.length; i += 1) {
     if (time >= chapters[i].startSec) activeIdx = i;
   }
   const ch = chapters[activeIdx];
-  const localFrame = Math.max(0, (time - ch.startSec) * fps);
-  const enter = spring({ frame: localFrame, fps, config: SPRING_SNAPPY });
-  const statPop = spring({ frame: Math.max(0, localFrame - 4), fps, config: SPRING_BOUNCY });
+  const chDur = Math.max(1, ch.endSec - ch.startSec);
+  const localSec = Math.max(0, time - ch.startSec);
+  const localFrame = localSec * fps;
+  const enter = spring({ frame: localFrame, fps, config: entranceSpringCfg });
+  const statPop = spring({
+    frame: Math.max(0, localFrame - (activeIdx === 0 && hookIntensity === "ultra" ? 1 : 4)),
+    fps,
+    config: SPRING_BOUNCY,
+  });
   const live = pulsingAlpha(frame, fps, 2.8);
+  const driftZoom = 1 + zoomAmp * Math.min(1, localSec / chDur);
+  const activeBulletIdx = Math.floor(localSec / visualChangeSec) % Math.max(1, Math.min(3, (ch.points || []).length || 1));
+
+  // Transition choreography driven by config/longform_rules.json
+  const stageTransform =
+    transitionStyle === "whip_slide"
+      ? `translateX(${interpolate(enter, [0, 1], [68, 0])}px) scale(${driftZoom.toFixed(4)})`
+      : transitionStyle === "scale_through"
+      ? `scale(${(interpolate(enter, [0, 1], [0.92, 1]) * driftZoom).toFixed(4)})`
+      : `translateY(${interpolate(enter, [0, 1], [28, 0])}px) scale(${driftZoom.toFixed(4)})`;
+  const stageFilter =
+    transitionStyle === "blur_swap"
+      ? `blur(${interpolate(enter, [0, 0.7, 1], [10, 1, 0]).toFixed(1)}px)`
+      : transitionStyle === "flash_cut" && localFrame < 6
+      ? `brightness(${interpolate(localFrame, [0, 6], [1.4, 1]).toFixed(2)})`
+      : "none";
 
   const pal = ch.palette;
   const isBumper = localFrame < fps * 1.4 && activeIdx > 0;
@@ -197,7 +253,9 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
           flexDirection: "column",
           justifyContent: "center",
           opacity: interpolate(enter, [0, 0.35, 1], [0.25, 1, 1]),
-          transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px)`,
+          transform: stageTransform,
+          filter: stageFilter,
+          transformOrigin: "0% 50%",
           zIndex: 15,
         }}
       >
@@ -247,10 +305,11 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
           {ch.title}
         </div>
 
-        {/* Progressive plain-English bullet cards */}
+        {/* Progressive plain-English bullet cards paced by visualChangeSec */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 26 }}>
           {(ch.points || []).slice(0, 3).map((pt, idx) => {
-            const pPop = spring({ frame: Math.max(0, localFrame - (idx * 8 + 4)), fps, config: SPRING_SNAPPY });
+            const pPop = spring({ frame: Math.max(0, localFrame - (idx * 8 + 4)), fps, config: entranceSpringCfg });
+            const isActivePt = idx === activeBulletIdx;
             return (
               <div
                 key={idx}
@@ -260,11 +319,12 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
                   gap: 20,
                   padding: "20px 28px",
                   borderRadius: 20,
-                  backgroundColor: "rgba(0, 0, 0, 0.52)",
+                  backgroundColor: isActivePt ? "rgba(15, 23, 42, 0.78)" : "rgba(0, 0, 0, 0.48)",
                   borderLeft: `6px solid ${idx % 2 === 0 ? pal.primary : pal.secondary}`,
+                  boxShadow: isActivePt ? `0 0 28px ${pal.soft}` : "none",
                   backdropFilter: "blur(18px)",
                   opacity: pPop,
-                  transform: `translateX(${interpolate(pPop, [0, 1], [-20, 0])}px)`,
+                  transform: `translateX(${interpolate(pPop, [0, 1], [-20, 0])}px) scale(${isActivePt ? 1.015 : 1})`,
                 }}
               >
                 <span style={{ color: idx % 2 === 0 ? pal.primary : pal.secondary, fontSize: 22, fontWeight: 900 }}>
