@@ -235,9 +235,8 @@ def ensure_sfx_library(out_dir: str) -> dict:
     return paths
 
 
-def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools"):
-    """Synthesize a clean, subtle electronic/tech ambient music bed tailored to theme."""
-    # Chord progressions in Hz (warm minor/sus pads)
+def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools", mood: str = "ambient_pulse"):
+    """Synthesize a clean, subtle electronic/tech ambient music bed tailored to theme & bgmMood."""
     progressions = {
         "ai_research": [(146.83, 220.0, 261.63, 329.63), (130.81, 196.0, 246.94, 293.66)],
         "dev_tools": [(110.0, 164.81, 196.0, 246.94), (130.81, 196.0, 246.94, 329.63)],
@@ -247,10 +246,18 @@ def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools"):
         "open_source": [(116.54, 174.61, 220.0, 261.63), (130.81, 196.0, 246.94, 293.66)],
         "product_launch": [(164.81, 246.94, 293.66, 369.99), (146.83, 220.0, 261.63, 329.63)],
     }
-    chords = progressions.get(theme, progressions["dev_tools"])
+    mood_cfg = {
+        "ambient_pulse": {"bpm": 96.0, "pulse": 0.20, "shimmer": 0.03, "chords": None},
+        "urgent_news": {"bpm": 118.0, "pulse": 0.28, "shimmer": 0.045, "chords": progressions["safety_policy"]},
+        "cyber_drive": {"bpm": 126.0, "pulse": 0.30, "shimmer": 0.055, "chords": progressions["dev_tools"]},
+        "minimal_focus": {"bpm": 82.0, "pulse": 0.09, "shimmer": 0.015, "chords": progressions["ai_research"]},
+        "optimistic_tech": {"bpm": 106.0, "pulse": 0.18, "shimmer": 0.04, "chords": progressions["product_launch"]},
+    }.get(mood, {"bpm": 96.0, "pulse": 0.20, "shimmer": 0.03, "chords": None})
+
+    chords = mood_cfg["chords"] or progressions.get(theme, progressions["dev_tools"])
     n = int(SAMPLE_RATE * duration)
     chord_sec = 4.0
-    beat_sec = 60.0 / 96.0  # 96 BPM gentle subtle pulse
+    beat_sec = 60.0 / mood_cfg["bpm"]
 
     left = []
     right = []
@@ -260,7 +267,6 @@ def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools"):
         fade_out = min(1.0, max(0.0, (duration - t) / 1.2))
         env_master = fade_in * fade_out
 
-        # Smooth crossfade between two chords
         cyc = (t / chord_sec) % len(chords)
         c_idx = int(cyc)
         next_idx = (c_idx + 1) % len(chords)
@@ -270,19 +276,16 @@ def make_ambient_bed_wav(path: str, duration: float, theme: str = "dev_tools"):
         pad_r = 0.0
         for k, (f_a, f_b) in enumerate(zip(chords[c_idx], chords[next_idx])):
             f = f_a + (f_b - f_a) * blend
-            # Slight stereo detune shimmer
             lfo = 1.0 + 0.002 * math.sin(2.0 * math.pi * (0.18 + 0.05 * k) * t)
             w = 0.26 if k == 0 else (0.18 if k == 1 else 0.12)
             pad_l += math.sin(2.0 * math.pi * f * lfo * t) * w
             pad_r += math.sin(2.0 * math.pi * f * (2.0 - lfo) * t + 0.6) * w
 
-        # Soft sub-pulse every beat for modern tech forward motion
         bp = (t % beat_sec) / beat_sec
-        pulse = math.exp(-bp * 6.5) * 0.20 * math.sin(2.0 * math.pi * (chords[c_idx][0] * 0.5) * t)
+        pulse = math.exp(-bp * 6.5) * mood_cfg["pulse"] * math.sin(2.0 * math.pi * (chords[c_idx][0] * 0.5) * t)
 
-        # Gentle airy shimmer tick on off-beat eighths
         ep = ((t + beat_sec * 0.5) % beat_sec) / beat_sec
-        shimmer = math.exp(-ep * 28.0) * 0.03 * math.sin(2.0 * math.pi * chords[c_idx][3] * 2.0 * t)
+        shimmer = math.exp(-ep * 28.0) * mood_cfg["shimmer"] * math.sin(2.0 * math.pi * chords[c_idx][3] * 2.0 * t)
 
         left.append((pad_l * 0.62 + pulse + shimmer * 0.7) * env_master)
         right.append((pad_r * 0.62 + pulse + shimmer * 1.1) * env_master)

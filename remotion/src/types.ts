@@ -65,15 +65,85 @@ export type EndingStyle =
   | "seamless_loop"
   | "hybrid_loop_split";
 
+export type LayoutTemplate =
+  | "stacked_comparison"
+  | "orbiting_icons_hero"
+  | "bento_stat_grid"
+  | "timeline_cards"
+  | "terminal_code_focus";
+
+export type HostPosition = "left" | "right" | "corner" | "pip" | "center_bottom";
+
+export type BackgroundPreset =
+  | "ambient_glow_mesh"
+  | "moving_dot_grid"
+  | "cyber_energy_rings"
+  | "gradient_aurora"
+  | "subtle_particles";
+
+export type CutRhythm = "steady" | "punchy" | "rapid" | "accelerating";
+
+export type PanDirection = "left" | "right" | "up" | "down" | "alternating" | "center";
+
+export type FontStyle = "inter_bold" | "space_grotesk" | "mono_tech" | "editorial_tight";
+
+export type BadgeStyle = "pill" | "sharp_tag" | "outline_glow" | "neon_bar";
+
+export type BgmMood =
+  | "ambient_pulse"
+  | "urgent_news"
+  | "cyber_drive"
+  | "minimal_focus"
+  | "optimistic_tech";
+
+export type SfxPack =
+  | "crisp_minimal"
+  | "cyber_glitch"
+  | "cinematic_impact"
+  | "editorial_soft";
+
 export interface OptimizationRules {
+  // Layout & Composition
+  layoutTemplate?: LayoutTemplate;
+  splitRatio?: number;
+  hostPosition?: HostPosition;
+  // Backgrounds & Visuals
+  backgroundPreset?: BackgroundPreset;
+  dominantBg?: string;
+  accentPrimary?: string;
+  accentSecondary?: string;
+  glowIntensity?: number;
+  vignetteOpacity?: number;
+  // Pacing & Camera
   maxMicroFrameHoldSec?: number;
+  visualChangeSec?: number;
+  cutRhythm?: CutRhythm;
+  zoomIntensity?: ZoomIntensity;
+  panDirection?: PanDirection;
+  cameraShakeOnImpact?: boolean;
+  // Motion & Transitions
   cardEntranceStyle?: CardEntranceStyle;
   transitionStyle?: TransitionStyle;
-  zoomIntensity?: ZoomIntensity;
+  svgStrokeDraw?: boolean;
+  particleBurstOnTransition?: boolean;
+  // Typography & Captions
+  fontStyle?: FontStyle;
   captionAnimation?: CaptionAnimationStyle;
+  highlightColor?: string;
+  badgeStyle?: BadgeStyle;
+  textWordCountMax?: number;
+  keywordPopScale?: number;
+  // Audio & SFX Mix (non-voice)
+  bgmMood?: BgmMood;
+  bgmVolumeDb?: number;
   sfxDensity?: SfxDensity;
+  sfxPack?: SfxPack;
+  duckingDepthDb?: number;
+  // Story Structure & Packaging
   hookIntensity?: HookIntensity;
-  endingStyle?: EndingStyle;
+  introHookSec?: number;
+  chapterBeatSec?: number;
+  endingStyle?: EndingStyle | string;
   preferredBackgroundPool?: string[];
 }
 

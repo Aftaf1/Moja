@@ -1,13 +1,38 @@
 {
-  "version": 2,
-  "description": "Adaptive daily Shorts visual, pacing, and motion rules updated by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
+  "version": 3,
+  "description": "Full agent-controlled Shorts editing spec updated daily by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
+  "layoutTemplate": "stacked_comparison",
+  "splitRatio": 0.56,
+  "hostPosition": "center_bottom",
+  "backgroundPreset": "ambient_glow_mesh",
+  "dominantBg": "#0f172a",
+  "accentPrimary": "#38bdf8",
+  "accentSecondary": "#facc15",
+  "glowIntensity": 1.0,
+  "vignetteOpacity": 0.52,
   "maxMicroFrameHoldSec": 2.1,
+  "cutRhythm": "punchy",
+  "zoomIntensity": "medium",
+  "panDirection": "alternating",
+  "cameraShakeOnImpact": false,
   "cardEntranceStyle": "slide_whip",
   "transitionStyle": "whip_slide",
-  "zoomIntensity": "medium",
+  "svgStrokeDraw": true,
+  "particleBurstOnTransition": false,
+  "fontStyle": "inter_bold",
   "captionAnimation": "pop_bounce",
+  "highlightColor": "#38bdf8",
+  "badgeStyle": "pill",
+  "textWordCountMax": 4,
+  "keywordPopScale": 1.08,
+  "bgmMood": "ambient_pulse",
+  "bgmVolumeDb": -22.5,
   "sfxDensity": "high",
+  "sfxPack": "crisp_minimal",
+  "duckingDepthDb": -12.0,
   "hookIntensity": "ultra",
+  "introHookSec": 2.2,
+  "chapterBeatSec": 4.5,
   "endingStyle": "comment_bait_split",
   "preferredBackgroundPool": [
     "indigo_nebula",
@@ -21,6 +46,66 @@
     "lockedComponents": [
       "Presenter2D",
       "OriginalTTSVoice"
+    ],
+    "layoutTemplateOptions": [
+      "stacked_comparison",
+      "orbiting_icons_hero",
+      "bento_stat_grid",
+      "timeline_cards",
+      "terminal_code_focus"
+    ],
+    "hostPositionOptions": [
+      "left",
+      "right",
+      "corner",
+      "pip",
+      "center_bottom"
+    ],
+    "backgroundPresetOptions": [
+      "ambient_glow_mesh",
+      "moving_dot_grid",
+      "cyber_energy_rings",
+      "gradient_aurora",
+      "subtle_particles"
+    ],
+    "cutRhythmOptions": [
+      "steady",
+      "punchy",
+      "rapid",
+      "accelerating"
+    ],
+    "panDirectionOptions": [
+      "left",
+      "right",
+      "up",
+      "down",
+      "alternating",
+      "center"
+    ],
+    "fontStyleOptions": [
+      "inter_bold",
+      "space_grotesk",
+      "mono_tech",
+      "editorial_tight"
+    ],
+    "badgeStyleOptions": [
+      "pill",
+      "sharp_tag",
+      "outline_glow",
+      "neon_bar"
+    ],
+    "bgmMoodOptions": [
+      "ambient_pulse",
+      "urgent_news",
+      "cyber_drive",
+      "minimal_focus",
+      "optimistic_tech"
+    ],
+    "sfxPackOptions": [
+      "crisp_minimal",
+      "cyber_glitch",
+      "cinematic_impact",
+      "editorial_soft"
     ],
     "maxMicroFrameHoldSecRange": [
       1.2,
@@ -69,7 +154,7 @@
     "date": "2026-12-26T11:57:53Z",
     "discoverySource": "youtube_api_v3_oauth",
     "query": "openai claude tool #shorts",
-    "title": "Claude Code vs Antigravity vs Codex: AI Video Editing Test \ud83e\udd2f #Shorts",
+    "title": "Claude Code vs Antigravity vs Codex: AI Video Editing Test 🤯 #Shorts",
     "channel": "Venoms Tech AI",
     "url": "https://www.youtube.com/watch?v=8h1mzJsJB6Q",
     "techAnchor": "claude",

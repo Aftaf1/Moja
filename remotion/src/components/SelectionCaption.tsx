@@ -1,12 +1,17 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, CaptionAnimationStyle, CaptionBeat, PALETTE } from "../types";
+import { AccentPalette, CaptionAnimationStyle, CaptionBeat, FontStyle, PALETTE } from "../types";
 import { SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
+import { getFontFamily, getFontLetterSpacing, isValidHex } from "../utils/editingSpec";
 
 interface SelectionCaptionProps {
   captions: CaptionBeat[];
   palette?: AccentPalette;
   animationStyle?: CaptionAnimationStyle;
+  fontStyle?: FontStyle;
+  highlightColor?: string;
+  keywordPopScale?: number;
+  textWordCountMax?: number;
   top?: number;
   left?: number;
   right?: number;
@@ -35,13 +40,18 @@ const CornerHandle: React.FC<{ style: React.CSSProperties; borderColor: string }
 const cleanWord = (w: string) => w.toLowerCase().replace(/[^a-z0-9$%./+-]/g, "");
 
 /**
- * Adaptive high-contrast captions (free to vary animationStyle via optimization_rules.json)
+ * Adaptive high-contrast captions (free to vary animationStyle, fontStyle, highlightColor,
+ * keywordPopScale, and textWordCountMax via optimization_rules.json / longform_rules.json)
  * usable in both 9:16 Shorts and 16:9 Long-Form layouts.
  */
 export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
   captions,
   palette,
   animationStyle = "selection_snap",
+  fontStyle = "inter_bold",
+  highlightColor,
+  keywordPopScale = 1.05,
+  textWordCountMax = 5,
   top = 942,
   left = 48,
   right = 48,
@@ -55,9 +65,11 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
   const beat = captions.find((c) => time >= c.start && time <= c.end);
   if (!beat) return null;
 
-  const primary = palette?.primary || PALETTE.blue;
-  const soft = palette?.soft || PALETTE.blueSoft;
-  const glow = palette?.glow || "rgba(59,130,246,0.55)";
+  const primary = isValidHex(highlightColor) ? highlightColor!.trim() : palette?.primary || PALETTE.blue;
+  const soft = isValidHex(highlightColor) ? `${highlightColor!.trim()}38` : palette?.soft || PALETTE.blueSoft;
+  const glow = isValidHex(highlightColor) ? `${highlightColor!.trim()}88` : palette?.glow || "rgba(59,130,246,0.55)";
+  const popMax = Math.max(1.0, Math.min(1.22, keywordPopScale || 1.05));
+  const maxWords = Math.max(2, Math.min(7, textWordCountMax || 5));
 
   const localFrame = frame - beat.start * fps;
   const endFrame = (beat.end - beat.start) * fps;
@@ -82,7 +94,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
 
   const pulseGlow = 0.72 + 0.28 * Math.sin(time * 6.0);
   const targetNorm = cleanWord(beat.highlight);
-  const words = beat.text.split(" ").filter(Boolean);
+  const words = beat.text.split(" ").filter(Boolean).slice(0, maxWords);
 
   const startY = animationStyle === "slide_rise" ? 42 : 24;
   const startScale = animationStyle === "pop_bounce" ? 0.84 : 0.92;
@@ -118,11 +130,11 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
           rowGap: Math.round(fontSize * 0.2),
           maxWidth,
           textAlign: "center",
-          fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+          fontFamily: getFontFamily(fontStyle),
           fontSize,
-          fontWeight: 900,
+          fontWeight: fontStyle === "mono_tech" ? 800 : 900,
           lineHeight: 1.18,
-          letterSpacing: -1.0,
+          letterSpacing: getFontLetterSpacing(fontStyle, -1.0),
           color: "#f8fafc",
           textShadow: "0 10px 34px rgba(2, 6, 18, 0.95)",
         }}
@@ -152,8 +164,8 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
 
           const boxScale =
             animationStyle === "pop_bounce"
-              ? interpolate(boxSnap, [0, 1], [0.76, 1.07])
-              : interpolate(boxSnap, [0, 1], [0.86, 1.03]);
+              ? interpolate(boxSnap, [0, 1], [0.76, Math.max(1.04, popMax)])
+              : interpolate(boxSnap, [0, 1], [0.86, popMax]);
           const glowOpacity = animationStyle === "pulse_glow" ? pulseGlow : 1;
 
           return (

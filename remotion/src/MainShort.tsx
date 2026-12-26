@@ -23,6 +23,7 @@ import { TerminalDiffBeat } from "./components/TerminalDiffBeat";
 import { TimelineScrubberBeat } from "./components/TimelineScrubberBeat";
 import { WorkflowDiagramBeat } from "./components/WorkflowDiagramBeat";
 import { DEFAULT_STORYBOARD } from "./data/defaultStoryboard";
+import { getBadgeStyle, getFontFamily, getImpactShake, getPanOffset } from "./utils/editingSpec";
 import {
   AccentPalette,
   BeatSubFrame,
@@ -294,8 +295,33 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const endingStyle = optRules.endingStyle ?? "comment_bait_split";
   const captionAnimation = optRules.captionAnimation ?? "selection_snap";
   const zoomIntensity = optRules.zoomIntensity ?? "medium";
+  const fontStyle = optRules.fontStyle ?? "inter_bold";
+  const badgeStyle = optRules.badgeStyle ?? "pill";
+  const panDirection = optRules.panDirection ?? "alternating";
+  const cameraShakeOnImpact = Boolean(optRules.cameraShakeOnImpact);
+  const svgStrokeDraw = optRules.svgStrokeDraw !== false;
+  const particleBurstOnTransition = Boolean(optRules.particleBurstOnTransition);
+  const hostPosition = optRules.hostPosition ?? "center_bottom";
+  const splitRatio = Math.max(0.45, Math.min(0.68, optRules.splitRatio ?? 0.56));
+  const glowIntensity = Math.max(0.3, Math.min(1.6, optRules.glowIntensity ?? 1.0));
+  const vignetteOpacity = Math.max(0.2, Math.min(0.85, optRules.vignetteOpacity ?? 0.52));
+  const highlightColor = optRules.highlightColor;
+  const keywordPopScale = optRules.keywordPopScale ?? 1.06;
+  const textWordCountMax = optRules.textWordCountMax ?? 4;
+
   const zoomBoost = zoomIntensity === "high" ? 1.45 : zoomIntensity === "subtle" ? 0.65 : 1.0;
   const entranceSpringCfg = getSpringForEntrance(cardEntranceStyle);
+  const captionTop = Math.round(942 + (splitRatio - 0.56) * 240);
+  const hostWrapStyle: React.CSSProperties =
+    hostPosition === "left"
+      ? { position: "absolute", inset: 0, transform: "translateX(-110px)", pointerEvents: "none" }
+      : hostPosition === "right"
+      ? { position: "absolute", inset: 0, transform: "translateX(110px)", pointerEvents: "none" }
+      : hostPosition === "corner"
+      ? { position: "absolute", inset: 0, transform: "translate(170px, 60px) scale(0.86)", transformOrigin: "50% 100%", pointerEvents: "none" }
+      : hostPosition === "pip"
+      ? { position: "absolute", inset: 0, transform: "translate(230px, 90px) scale(0.70)", transformOrigin: "50% 100%", pointerEvents: "none" }
+      : { position: "absolute", inset: 0, pointerEvents: "none" };
 
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -368,8 +394,12 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const exitFX = getExitTransform(transStyle, prevExitSpring);
 
   const beatDur = Math.max(0.5, activeBeat.endSec - activeBeat.startSec);
-  const beatProgress = (time - activeBeat.startSec) / beatDur;
+  const beatProgress = Math.max(0, Math.min(1, (time - activeBeat.startSec) / beatDur));
   const cameraTransform = getCameraTransform(activeBeat.camera, beatProgress, time);
+  const pan = getPanOffset(panDirection, beatProgress, activeIdx, zoomIntensity === "high" ? 28 : 16);
+  const shake = getImpactShake(cameraShakeOnImpact, isFirstBeat ? frame : beatEnterFrame, 9, hookIntensity === "ultra" ? 9 : 6);
+  const strokeDrawPct = svgStrokeDraw ? Math.min(1, beatEnterFrame / 18) : 1;
+  const burstProgress = particleBurstOnTransition && !isFirstBeat && beatEnterFrame < 14 ? beatEnterFrame / 14 : -1;
 
   const idleFloatY = Math.sin(time * 2.15) * 6.0;
 
@@ -399,9 +429,19 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const domain = sb.lead?.sourceDomain ?? "";
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#050811", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: optRules.dominantBg || "#050811", overflow: "hidden", fontFamily: getFontFamily(fontStyle) }}>
       {/* Full-bleed blurred futuristic AI newsroom studio backdrop */}
-      <BackdropStage concept={sb.concept} palette={sb.palette} loopBridge={loopBridge} />
+      <BackdropStage
+        concept={sb.concept}
+        palette={sb.palette}
+        loopBridge={loopBridge}
+        backgroundPreset={optRules.backgroundPreset}
+        dominantBg={optRules.dominantBg}
+        accentPrimary={optRules.accentPrimary}
+        accentSecondary={optRules.accentSecondary}
+        glowIntensity={glowIntensity}
+        vignetteOpacity={vignetteOpacity}
+      />
 
       {/* Master voiceover + sub-frame SFX + auto-ducked ambient music bed */}
       {sb.audioFile ? <Audio src={staticFile(sb.audioFile)} /> : null}
@@ -441,7 +481,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
           alignItems: "center",
           pointerEvents: "none",
           zIndex: 25,
-          fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
+          fontFamily: getFontFamily(fontStyle),
         }}
       >
         <div
@@ -450,10 +490,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
             alignItems: "center",
             gap: 10,
             padding: "8px 18px",
-            borderRadius: 999,
-            backgroundColor: "rgba(8, 12, 24, 0.62)",
-            border: `1px solid ${sb.palette.border}`,
-            backdropFilter: "blur(16px)",
+            ...getBadgeStyle(badgeStyle, sb.palette.primary, sb.palette.secondary),
           }}
         >
           <span
@@ -491,6 +528,53 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         </span>
       </div>
 
+      {/* Optional SVG stroke-draw energy rail above the visual stage */}
+      {svgStrokeDraw && (
+        <svg
+          width="980"
+          height="6"
+          viewBox="0 0 980 6"
+          style={{ position: "absolute", top: 96, left: 50, zIndex: 22, pointerEvents: "none" }}
+        >
+          <line
+            x1="0"
+            y1="3"
+            x2={Math.round(980 * strokeDrawPct)}
+            y2="3"
+            stroke={sb.palette.primary}
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            opacity="0.65"
+          />
+        </svg>
+      )}
+
+      {/* Optional particle burst on beat transition */}
+      {burstProgress >= 0 && (
+        <AbsoluteFill style={{ pointerEvents: "none", zIndex: 18 }}>
+          {Array.from({ length: 12 }).map((_, pi) => {
+            const ang = (pi / 12) * Math.PI * 2;
+            const r = burstProgress * 280;
+            return (
+              <div
+                key={pi}
+                style={{
+                  position: "absolute",
+                  left: 540 + Math.cos(ang) * r,
+                  top: 520 + Math.sin(ang) * r * 0.72,
+                  width: 9,
+                  height: 9,
+                  borderRadius: 99,
+                  backgroundColor: pi % 2 === 0 ? sb.palette.primary : sb.palette.secondary,
+                  opacity: Math.max(0, 1 - burstProgress),
+                  boxShadow: `0 0 12px ${sb.palette.primary}`,
+                }}
+              />
+            );
+          })}
+        </AbsoluteFill>
+      )}
+
       {/* Outgoing beat transition */}
       {showPrevBeat && prevBeat && (
         <AbsoluteFill
@@ -520,7 +604,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
       {beatInView && (
         <AbsoluteFill
           style={{
-            transform: `translateY(${idleFloatY}px) ${enterFX.transform} ${cameraTransform} scale(${(
+            transform: `translate3d(${(pan.x + shake.x).toFixed(1)}px, ${(idleFloatY + pan.y + shake.y).toFixed(1)}px, 0) ${enterFX.transform} ${cameraTransform} scale(${(
               (1 + emphasisPulse * 0.02 * zoomBoost + loopBridge * 0.032) * sfPunchScale
             ).toFixed(4)})`,
             transformOrigin: "50% 34%",
@@ -543,17 +627,28 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         </AbsoluteFill>
       )}
 
-      {/* Middle-zone word-by-word selection-box captions (animationStyle adapts daily) */}
-      <SelectionCaption captions={sb.captions} palette={sb.palette} animationStyle={captionAnimation} />
-
-      {/* Overlaid 2D MojaWire host in foreground synced to sub-frame gesture cuts */}
-      <Presenter
-        pose={activeSubFrame?.poseCue || activeBeat.pose}
-        poseStartSec={activeBeat.startSec}
-        cueStartSec={activeSubFrame?.startSec ?? activeBeat.startSec}
+      {/* Middle-zone word-by-word selection-box captions (fully agent-styled) */}
+      <SelectionCaption
+        captions={sb.captions}
         palette={sb.palette}
-        wordTimings={sb.wordTimings}
+        animationStyle={captionAnimation}
+        fontStyle={fontStyle}
+        highlightColor={highlightColor}
+        keywordPopScale={keywordPopScale}
+        textWordCountMax={textWordCountMax}
+        top={captionTop}
       />
+
+      {/* Locked 2D MojaWire host artwork (only wrapper position adapts via hostPosition) */}
+      <div style={hostWrapStyle}>
+        <Presenter
+          pose={activeSubFrame?.poseCue || activeBeat.pose}
+          poseStartSec={activeBeat.startSec}
+          cueStartSec={activeSubFrame?.startSec ?? activeBeat.startSec}
+          palette={sb.palette}
+          wordTimings={sb.wordTimings}
+        />
+      </div>
     </AbsoluteFill>
   );
 };

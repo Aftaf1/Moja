@@ -376,6 +376,8 @@ def mix_audio_with_ffmpeg(
     total_duration: float,
     voiceover_out: str,
     mixed_out: str,
+    bgm_volume_db: float = -22.5,
+    ducking_depth_db: float = -12.0,
 ):
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -406,11 +408,16 @@ def mix_audio_with_ffmpeg(
     )
 
     # 2. Mix voiceover + auto-ducked ambient tech bed + crisp word-synced SFX
+    bed_db = max(-30.0, min(-15.0, float(bgm_volume_db)))
+    duck_abs = max(4.0, min(20.0, abs(float(ducking_depth_db))))
+    sc_ratio = round(max(3.0, min(12.0, duck_abs * 0.55)), 1)
+    sc_thresh = round(max(0.012, min(0.05, 0.048 - duck_abs * 0.0018)), 3)
+
     mix_inputs = ["-i", voiceover_out, "-i", ambient_wav_path]
     mix_filters = [
         "[0:a]asplit=2[vo_main][vo_sc]",
-        "[1:a]volume=-22.5dB[bed_raw]",
-        "[bed_raw][vo_sc]sidechaincompress=threshold=0.025:ratio=6:attack=35:release=290:makeup=1[bed_duck]",
+        f"[1:a]volume={bed_db:.1f}dB[bed_raw]",
+        f"[bed_raw][vo_sc]sidechaincompress=threshold={sc_thresh}:ratio={sc_ratio}:attack=35:release=290:makeup=1[bed_duck]",
     ]
     mix_labels = ["[vo_main]", "[bed_duck]"]
 
@@ -616,15 +623,24 @@ def main():
         all_captions = []
         sfx_events = []
 
-        # Dynamic SFX density & opening hook gain from config/optimization_rules.json
+        # Dynamic SFX density, pack & opening hook gain from config/optimization_rules.json
         sfx_density = opt_rules.get("sfxDensity") or "medium"
+        sfx_pack = opt_rules.get("sfxPack") or "crisp_minimal"
         hook_intensity = opt_rules.get("hookIntensity") or "high"
-        sfx_gain_offset = 1.5 if sfx_density == "high" else (-2.0 if sfx_density == "low" else 0.0)
+        pack_gain = 1.2 if sfx_pack == "cinematic_impact" else (0.8 if sfx_pack == "cyber_glitch" else (-1.8 if sfx_pack == "editorial_soft" else 0.0))
+        sfx_gain_offset = (1.5 if sfx_density == "high" else (-2.0 if sfx_density == "low" else 0.0)) + pack_gain
         hook_vol_db = -13.5 if hook_intensity == "ultra" else (-18.0 if hook_intensity == "normal" else -15.5)
+        bgm_mood = opt_rules.get("bgmMood") or "ambient_pulse"
+        bgm_volume_db = float(opt_rules.get("bgmVolumeDb") if opt_rules.get("bgmVolumeDb") is not None else -22.5)
+        ducking_depth_db = float(opt_rules.get("duckingDepthDb") if opt_rules.get("duckingDepthDb") is not None else -12.0)
 
         # Frame-1 audio hook right at 0.02s
         first_beat_sfx = plan["beats"][0].get("sfx", "") if plan.get("beats") else ""
         hook_sfx = pick_hook_sfx(hook_style, theme, first_beat_sfx)
+        if sfx_pack == "cinematic_impact":
+            hook_sfx = "bass_hit"
+        elif sfx_pack == "cyber_glitch":
+            hook_sfx = "alert_ping"
         sfx_events.append(
             {
                 "type": hook_sfx,
@@ -781,14 +797,17 @@ def main():
         plan["sfxEvents"] = sfx_events
         plan["ambientBed"] = {
             "theme": theme,
-            "baseDb": -22.5,
+            "mood": bgm_mood,
+            "baseDb": bgm_volume_db,
+            "duckingDepthDb": ducking_depth_db,
+            "sfxPack": sfx_pack,
             "sidechainDucked": True,
         }
         plan["audioFile"] = os.path.basename(args.output)
         plan["ttsEnabled"] = True
 
         ambient_wav = os.path.join(tmpdir, "ambient_bed.wav")
-        make_ambient_bed_wav(ambient_wav, total_duration + 0.5, theme=theme)
+        make_ambient_bed_wav(ambient_wav, total_duration + 0.5, theme=theme, mood=bgm_mood)
 
         mix_audio_with_ffmpeg(
             tight_wav,
@@ -798,6 +817,8 @@ def main():
             total_duration,
             os.path.abspath(args.voiceover),
             os.path.abspath(args.output),
+            bgm_volume_db=bgm_volume_db,
+            ducking_depth_db=ducking_depth_db,
         )
 
         with open(args.storyboard, "w", encoding="utf-8") as f:

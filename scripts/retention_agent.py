@@ -347,21 +347,41 @@ def build_recommendations(report: dict) -> dict:
         notes.append(f"Shorts ({len(shorts)} analyzed): avg opening 0-2s loss={avg_open_loss:.1f}%, avg % viewed={avg_apv:.1f}%.")
         if avg_open_loss >= 28:
             short_recs["hookIntensity"] = "ultra"
-            short_recs["maxMicroFrameHoldSec"] = 1.7
-            notes.append("Action: Tightened Shorts pacing (1.7s max hold, ultra hookIntensity) to curb 0-2s swipe-away.")
-        elif avg_apv < 65:
-            short_recs["maxMicroFrameHoldSec"] = 1.9
+            short_recs["introHookSec"] = 1.8
+            short_recs["maxMicroFrameHoldSec"] = 1.65
+            short_recs["cutRhythm"] = "rapid"
+            short_recs["zoomIntensity"] = "high"
+            short_recs["cameraShakeOnImpact"] = True
+            notes.append("Action: Tightened Shorts opening (1.8s hook, 1.65s hold, rapid cutRhythm, ultra hookIntensity, high zoom) to curb 0-2s swipe-away.")
+        elif avg_open_loss <= 14 and avg_apv >= 75:
+            short_recs["cutRhythm"] = "punchy"
+            short_recs["maxMicroFrameHoldSec"] = 2.1
+            notes.append("Action: Keeping punchy Shorts cadence (2.1s hold) while opening retention stays strong.")
+        if avg_apv < 65:
+            short_recs["maxMicroFrameHoldSec"] = min(float(short_recs.get("maxMicroFrameHoldSec", 1.9)), 1.9)
             short_recs["endingStyle"] = "seamless_loop"
-            notes.append("Action: Enabled seamless_loop ending + 1.9s micro-frame hold to lift Shorts completion.")
+            short_recs["chapterBeatSec"] = 3.8
+            notes.append("Action: Enabled seamless_loop ending + 3.8s beat cadence to lift Shorts completion.")
     else:
         notes.append("Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.")
 
     if longs:
         avg_open_loss_l = sum(v["retention"]["openingLossPct"] for v in longs if v["retention"]["openingLossPct"] is not None) / len(longs)
-        notes.append(f"Long-Form ({len(longs)} analyzed): avg 0-30s opening loss={avg_open_loss_l:.1f}%.")
+        avg_apv_l = sum(v.get("averageViewPercentage") or 0 for v in longs) / len(longs)
+        notes.append(f"Long-Form ({len(longs)} analyzed): avg 0-30s opening loss={avg_open_loss_l:.1f}%, avg % viewed={avg_apv_l:.1f}%.")
         if avg_open_loss_l >= 32:
-            long_recs["introHookSec"] = 22
-            notes.append("Action: Shortened Long-Form intro hook target to 22s to plug early drop-off.")
+            long_recs["introHookSec"] = 20
+            long_recs["hookIntensity"] = "ultra"
+            long_recs["visualChangeSec"] = 3.8
+            notes.append("Action: Shortened Long-Form intro hook target to 20s and visualChangeSec to 3.8s to plug early drop-off.")
+        elif avg_open_loss_l >= 22:
+            long_recs["introHookSec"] = 24
+            notes.append("Action: Trimmed Long-Form intro hook target to 24s.")
+        if avg_apv_l < 42:
+            long_recs["chapterBeatSec"] = 58
+            long_recs["cutRhythm"] = "punchy"
+            long_recs["visualChangeSec"] = min(float(long_recs.get("visualChangeSec", 4.2)), 4.2)
+            notes.append("Action: Shortened Long-Form chapterBeatSec to 58s and switched cutRhythm=punchy to eliminate mid-video sag.")
     else:
         notes.append("Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm.")
 
@@ -392,9 +412,19 @@ def apply_rule_patches(
     if os.path.exists(longform_rules_path):
         with open(longform_rules_path, "r", encoding="utf-8") as f:
             lrules = json.load(f)
-        if "introHookSec" in (recs.get("longformRulePatch") or {}):
-            lrules.setdefault("chapterRhythm", {})["introHookSec"] = recs["longformRulePatch"]["introHookSec"]
-            lrules.setdefault("introHookPattern", {})["durationSec"] = recs["longformRulePatch"]["introHookSec"]
+        lpatch = recs.get("longformRulePatch") or {}
+        if "introHookSec" in lpatch:
+            lrules.setdefault("chapterRhythm", {})["introHookSec"] = lpatch["introHookSec"]
+            lrules.setdefault("introHookPattern", {})["durationSec"] = lpatch["introHookSec"]
+        if "chapterBeatSec" in lpatch:
+            lrules.setdefault("chapterRhythm", {})["chapterBeatSec"] = lpatch["chapterBeatSec"]
+            lrules.setdefault("chapterRhythm", {})["reengageEverySec"] = lpatch["chapterBeatSec"]
+        if "visualChangeSec" in lpatch:
+            lrules.setdefault("chapterRhythm", {})["visualChangeSec"] = lpatch["visualChangeSec"]
+            lrules.setdefault("visualStyle", {})["visualChangeSec"] = lpatch["visualChangeSec"]
+        for k in ("hookIntensity", "cutRhythm"):
+            if k in lpatch:
+                lrules.setdefault("visualStyle", {})[k] = lpatch[k]
         lrules.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
         lrules["lastRetentionAudit"] = {"updatedAt": now_iso, "notes": recs["notes"][-2:]}
         lrules["updatedAt"] = now_iso

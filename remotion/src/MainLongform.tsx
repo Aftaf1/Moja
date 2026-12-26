@@ -6,17 +6,26 @@ import { SelectionCaption } from "./components/SelectionCaption";
 import {
   AccentPalette,
   BackdropConcept,
+  BackgroundPreset,
+  BadgeStyle,
   CaptionAnimationStyle,
   CaptionBeat,
   CardEntranceStyle,
+  CutRhythm,
+  FontStyle,
   HookIntensity,
+  HostPosition,
+  LayoutTemplate,
+  PanDirection,
   PresenterPose,
   SfxDensity,
+  SfxPack,
   TransitionStyle,
   WordTiming,
   ZoomIntensity,
 } from "./types";
 import { getSpringForEntrance, pulsingAlpha, SPRING_BOUNCY } from "./utils/animation";
+import { getBadgeStyle, getFontFamily, getImpactShake, getPanOffset } from "./utils/editingSpec";
 
 export interface LongformChapter {
   index: number;
@@ -44,11 +53,32 @@ export interface LongformProps {
   weekLabel?: string;
   durationSeconds?: number;
   audioFile?: string;
+  // Full agent-controlled editing spec
+  layoutTemplate?: LayoutTemplate;
+  splitRatio?: number;
+  hostPosition?: HostPosition;
+  backgroundPreset?: BackgroundPreset;
+  dominantBg?: string;
+  accentPrimary?: string;
+  accentSecondary?: string;
+  glowIntensity?: number;
+  vignetteOpacity?: number;
+  cutRhythm?: CutRhythm;
+  panDirection?: PanDirection;
+  cameraShakeOnImpact?: boolean;
+  svgStrokeDraw?: boolean;
+  particleBurstOnTransition?: boolean;
+  fontStyle?: FontStyle;
   captionAnimation?: CaptionAnimationStyle;
+  highlightColor?: string;
+  badgeStyle?: BadgeStyle;
+  textWordCountMax?: number;
+  keywordPopScale?: number;
   cardEntranceStyle?: CardEntranceStyle;
   transitionStyle?: TransitionStyle;
   zoomIntensity?: ZoomIntensity;
   sfxDensity?: SfxDensity;
+  sfxPack?: SfxPack;
   hookIntensity?: HookIntensity;
   endingStyle?: string;
   visualChangeSec?: number;
@@ -63,6 +93,21 @@ export const DEFAULT_LONGFORM_PROPS: LongformProps = {
   weekLabel: "WEEKLY ROUNDUP",
   durationSeconds: 30,
   audioFile: "",
+  layoutTemplate: "bento_stat_grid",
+  splitRatio: 0.62,
+  hostPosition: "right",
+  backgroundPreset: "cyber_energy_rings",
+  glowIntensity: 1.0,
+  vignetteOpacity: 0.54,
+  cutRhythm: "steady",
+  panDirection: "alternating",
+  cameraShakeOnImpact: false,
+  svgStrokeDraw: true,
+  particleBurstOnTransition: false,
+  fontStyle: "inter_bold",
+  badgeStyle: "pill",
+  textWordCountMax: 4,
+  keywordPopScale: 1.06,
   captionAnimation: "selection_snap",
   cardEntranceStyle: "spring_punch",
   transitionStyle: "whip_slide",
@@ -136,8 +181,9 @@ export const DEFAULT_LONGFORM_PROPS: LongformProps = {
 
 /**
  * 1920x1080 (16:9) Weekly Deep-Dive Roundup Composition.
- * Hard-locked: 2D MojaWire Presenter (right foreground) + Original TTS Voice.
- * Free to adapt: animated worlds per chapter, card pacing, captionAnimation, entrance/transition/zoom style.
+ * Hard-locked: 2D MojaWire Presenter + Original TTS Voice.
+ * Fully agent-controlled: layoutTemplate, hostPosition, splitRatio, backgroundPreset, colors,
+ * typography, transitions, camera motion, SFX/BGM mix, and chapter rhythm.
  */
 export const MainLongform: React.FC<LongformProps> = (incoming) => {
   const props = incoming?.chapters?.length ? incoming : DEFAULT_LONGFORM_PROPS;
@@ -152,6 +198,18 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
   const zoomIntensity = props.zoomIntensity || "subtle";
   const visualChangeSec = Math.max(3.0, Math.min(12.0, props.visualChangeSec || 6.0));
   const hookIntensity = props.hookIntensity || "high";
+  const fontStyle = props.fontStyle || "inter_bold";
+  const badgeStyle = props.badgeStyle || "pill";
+  const hostPosition = props.hostPosition || "right";
+  const splitRatio = Math.max(0.50, Math.min(0.72, props.splitRatio || 0.62));
+  const panDirection = props.panDirection || "alternating";
+  const cameraShakeOnImpact = Boolean(props.cameraShakeOnImpact);
+  const svgStrokeDraw = props.svgStrokeDraw !== false;
+  const particleBurstOnTransition = Boolean(props.particleBurstOnTransition);
+  const hostOnLeft = hostPosition === "left";
+  const stageWidth = Math.round(1920 * splitRatio) - 40;
+  const stageLeft = hostOnLeft ? 1920 - stageWidth - 68 : 68;
+
   const entranceSpringCfg = getSpringForEntrance(cardEntranceStyle);
   const zoomAmp = zoomIntensity === "high" ? 0.048 : zoomIntensity === "medium" ? 0.028 : 0.014;
 
@@ -171,15 +229,19 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
   });
   const live = pulsingAlpha(frame, fps, 2.8);
   const driftZoom = 1 + zoomAmp * Math.min(1, localSec / chDur);
+  const pan = getPanOffset(panDirection, localSec / chDur, activeIdx, zoomIntensity === "high" ? 26 : 14);
+  const shake = getImpactShake(cameraShakeOnImpact, localFrame, 10, hookIntensity === "ultra" ? 8 : 5);
   const activeBulletIdx = Math.floor(localSec / visualChangeSec) % Math.max(1, Math.min(3, (ch.points || []).length || 1));
+  const strokeDrawPct = svgStrokeDraw ? Math.min(1, localFrame / 22) : 1;
+  const burstProgress = particleBurstOnTransition && activeIdx > 0 && localFrame < 16 ? localFrame / 16 : -1;
 
   // Transition choreography driven by config/longform_rules.json
   const stageTransform =
     transitionStyle === "whip_slide"
-      ? `translateX(${interpolate(enter, [0, 1], [68, 0])}px) scale(${driftZoom.toFixed(4)})`
+      ? `translate3d(${(interpolate(enter, [0, 1], [hostOnLeft ? -68 : 68, 0]) + pan.x + shake.x).toFixed(1)}px, ${(pan.y + shake.y).toFixed(1)}px, 0) scale(${driftZoom.toFixed(4)})`
       : transitionStyle === "scale_through"
-      ? `scale(${(interpolate(enter, [0, 1], [0.92, 1]) * driftZoom).toFixed(4)})`
-      : `translateY(${interpolate(enter, [0, 1], [28, 0])}px) scale(${driftZoom.toFixed(4)})`;
+      ? `translate3d(${(pan.x + shake.x).toFixed(1)}px, ${(pan.y + shake.y).toFixed(1)}px, 0) scale(${(interpolate(enter, [0, 1], [0.92, 1]) * driftZoom).toFixed(4)})`
+      : `translate3d(${(pan.x + shake.x).toFixed(1)}px, ${(interpolate(enter, [0, 1], [28, 0]) + pan.y + shake.y).toFixed(1)}px, 0) scale(${driftZoom.toFixed(4)})`;
   const stageFilter =
     transitionStyle === "blur_swap"
       ? `blur(${interpolate(enter, [0, 0.7, 1], [10, 1, 0]).toFixed(1)}px)`
@@ -197,9 +259,18 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
     : 0;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#050811", overflow: "hidden", fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif" }}>
-      {/* Rotating distinct full-bleed background world per chapter */}
-      <BackdropStage concept={ch.concept} palette={pal} />
+    <AbsoluteFill style={{ backgroundColor: props.dominantBg || "#050811", overflow: "hidden", fontFamily: getFontFamily(fontStyle) }}>
+      {/* Rotating distinct full-bleed background world + agent preset overlay */}
+      <BackdropStage
+        concept={ch.concept}
+        palette={pal}
+        backgroundPreset={props.backgroundPreset}
+        dominantBg={props.dominantBg}
+        accentPrimary={props.accentPrimary}
+        accentSecondary={props.accentSecondary}
+        glowIntensity={props.glowIntensity}
+        vignetteOpacity={props.vignetteOpacity}
+      />
 
       {/* Master locked-voice long-form audio */}
       {props.audioFile ? <Audio src={staticFile(props.audioFile)} /> : null}
@@ -229,7 +300,7 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
           zIndex: 30,
         }}
       >
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 12, padding: "10px 22px", borderRadius: 999, backgroundColor: "rgba(0,0,0,0.48)", border: `1.5px solid ${pal.primary}` }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 12, padding: "10px 22px", ...getBadgeStyle(badgeStyle, pal.primary, pal.secondary) }}>
           <span style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: pal.primary, opacity: live, boxShadow: `0 0 12px ${pal.primary}` }} />
           <span style={{ color: "#ffffff", fontSize: 18, fontWeight: 900, letterSpacing: 2.0 }}>
             {props.weekLabel || "MOJAWIRE WEEKLY"} • {ch.label}
@@ -241,13 +312,44 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
         </span>
       </div>
 
-      {/* Main widescreen left/center editorial stage (leaves clean room for host on right) */}
+      {svgStrokeDraw && (
+        <svg width={stageWidth} height="6" viewBox={`0 0 ${stageWidth} 6`} style={{ position: "absolute", top: 106, left: stageLeft, zIndex: 20, pointerEvents: "none" }}>
+          <line x1="0" y1="3" x2={Math.round(stageWidth * strokeDrawPct)} y2="3" stroke={pal.primary} strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
+        </svg>
+      )}
+
+      {burstProgress >= 0 && (
+        <AbsoluteFill style={{ pointerEvents: "none", zIndex: 18 }}>
+          {Array.from({ length: 14 }).map((_, pi) => {
+            const ang = (pi / 14) * Math.PI * 2;
+            const r = burstProgress * 360;
+            return (
+              <div
+                key={pi}
+                style={{
+                  position: "absolute",
+                  left: stageLeft + stageWidth * 0.45 + Math.cos(ang) * r,
+                  top: 460 + Math.sin(ang) * r * 0.65,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 99,
+                  backgroundColor: pi % 2 === 0 ? pal.primary : pal.secondary,
+                  opacity: Math.max(0, 1 - burstProgress),
+                  boxShadow: `0 0 14px ${pal.primary}`,
+                }}
+              />
+            );
+          })}
+        </AbsoluteFill>
+      )}
+
+      {/* Main widescreen editorial stage sized & positioned by splitRatio + hostPosition */}
       <div
         style={{
           position: "absolute",
           top: 120,
-          left: 68,
-          width: 1180,
+          left: stageLeft,
+          width: stageWidth,
           bottom: 210,
           display: "flex",
           flexDirection: "column",
@@ -255,7 +357,7 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
           opacity: interpolate(enter, [0, 0.35, 1], [0.25, 1, 1]),
           transform: stageTransform,
           filter: stageFilter,
-          transformOrigin: "0% 50%",
+          transformOrigin: hostOnLeft ? "100% 50%" : "0% 50%",
           zIndex: 15,
         }}
       >
@@ -390,29 +492,40 @@ export const MainLongform: React.FC<LongformProps> = (incoming) => {
         </AbsoluteFill>
       )}
 
-      {/* Adaptive lower-third captions (free to change animationStyle daily) */}
+      {/* Adaptive lower-third captions styled by full editing spec */}
       <SelectionCaption
         captions={props.captions || []}
         palette={pal}
         animationStyle={props.captionAnimation || "selection_snap"}
+        fontStyle={fontStyle}
+        highlightColor={props.highlightColor}
+        keywordPopScale={props.keywordPopScale}
+        textWordCountMax={props.textWordCountMax}
         top={892}
-        left={60}
-        right={640}
+        left={hostOnLeft ? 640 : 60}
+        right={hostOnLeft ? 60 : 640}
         fontSize={40}
         maxWidth={1120}
       />
 
-      {/* Locked 2D MojaWire host overlaid cleanly on right foreground */}
+      {/* Locked 2D MojaWire host artwork (only wrapper position/scale adapts via hostPosition) */}
       <div
         style={{
           position: "absolute",
-          right: -120,
-          bottom: -24,
+          [hostOnLeft ? "left" : "right"]: hostPosition === "pip" ? -40 : hostPosition === "corner" ? -80 : -120,
+          bottom: hostPosition === "pip" ? -10 : -24,
           width: 780,
           height: 760,
           pointerEvents: "none",
           zIndex: 25,
-          transform: "scale(0.96)",
+          transform:
+            hostPosition === "pip"
+              ? `${hostOnLeft ? "scaleX(-1) " : ""}scale(0.68)`
+              : hostPosition === "corner"
+              ? `${hostOnLeft ? "scaleX(-1) " : ""}scale(0.84)`
+              : hostOnLeft
+              ? "scaleX(-1) scale(0.96)"
+              : "scale(0.96)",
           transformOrigin: "50% 100%",
         }}
       >

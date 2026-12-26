@@ -256,33 +256,86 @@ JARGON_SWAPS = [
 def load_optimization_rules(path: str = "config/optimization_rules.json") -> dict:
     rules = {
         **DEFAULT_OPT_RULES,
+        "layoutTemplate": "stacked_comparison",
+        "splitRatio": 0.56,
+        "hostPosition": "center_bottom",
+        "backgroundPreset": "ambient_glow_mesh",
+        "dominantBg": "#0f172a",
+        "accentPrimary": "#38bdf8",
+        "accentSecondary": "#facc15",
+        "glowIntensity": 1.0,
+        "vignetteOpacity": 0.52,
+        "cutRhythm": "punchy",
         "transitionStyle": "whip_slide",
         "zoomIntensity": "medium",
+        "panDirection": "alternating",
+        "cameraShakeOnImpact": False,
+        "svgStrokeDraw": True,
+        "particleBurstOnTransition": False,
+        "fontStyle": "inter_bold",
         "captionAnimation": "selection_snap",
+        "highlightColor": "#38bdf8",
+        "badgeStyle": "pill",
+        "textWordCountMax": 4,
+        "keywordPopScale": 1.06,
+        "bgmMood": "ambient_pulse",
+        "bgmVolumeDb": -22.5,
         "sfxDensity": "medium",
+        "sfxPack": "crisp_minimal",
+        "duckingDepthDb": -12.0,
+        "introHookSec": 2.2,
+        "chapterBeatSec": 4.5,
         "preferredBackgroundPool": list(BG_IDS),
     }
+    hex_ok = lambda c: isinstance(c, str) and bool(re.match(r"^#[0-9a-fA-F]{6}$", c.strip()))
     if path and os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 raw = json.load(f)
             if isinstance(raw, dict):
-                if "maxMicroFrameHoldSec" in raw:
-                    rules["maxMicroFrameHoldSec"] = max(1.2, min(3.0, float(raw["maxMicroFrameHoldSec"])))
-                if raw.get("cardEntranceStyle") in ("spring_punch", "slide_whip", "scale_snap", "blur_glide"):
-                    rules["cardEntranceStyle"] = raw["cardEntranceStyle"]
-                if raw.get("transitionStyle") in ("whip_slide", "scale_through", "blur_swap", "flash_cut"):
-                    rules["transitionStyle"] = raw["transitionStyle"]
-                if raw.get("zoomIntensity") in ("subtle", "medium", "high"):
-                    rules["zoomIntensity"] = raw["zoomIntensity"]
-                if raw.get("captionAnimation") in ("selection_snap", "pop_bounce", "slide_rise", "pulse_glow"):
-                    rules["captionAnimation"] = raw["captionAnimation"]
-                if raw.get("sfxDensity") in ("low", "medium", "high"):
-                    rules["sfxDensity"] = raw["sfxDensity"]
-                if raw.get("hookIntensity") in ("normal", "high", "ultra"):
-                    rules["hookIntensity"] = raw["hookIntensity"]
-                if raw.get("endingStyle") in ("comment_bait_split", "seamless_loop", "hybrid_loop_split"):
-                    rules["endingStyle"] = raw["endingStyle"]
+                enums = {
+                    "layoutTemplate": ("stacked_comparison", "orbiting_icons_hero", "bento_stat_grid", "timeline_cards", "terminal_code_focus"),
+                    "hostPosition": ("left", "right", "corner", "pip", "center_bottom"),
+                    "backgroundPreset": ("ambient_glow_mesh", "moving_dot_grid", "cyber_energy_rings", "gradient_aurora", "subtle_particles"),
+                    "cutRhythm": ("steady", "punchy", "rapid", "accelerating"),
+                    "panDirection": ("left", "right", "up", "down", "alternating", "center"),
+                    "cardEntranceStyle": ("spring_punch", "slide_whip", "scale_snap", "blur_glide"),
+                    "transitionStyle": ("whip_slide", "scale_through", "blur_swap", "flash_cut"),
+                    "zoomIntensity": ("subtle", "medium", "high"),
+                    "fontStyle": ("inter_bold", "space_grotesk", "mono_tech", "editorial_tight"),
+                    "captionAnimation": ("selection_snap", "pop_bounce", "slide_rise", "pulse_glow"),
+                    "badgeStyle": ("pill", "sharp_tag", "outline_glow", "neon_bar"),
+                    "bgmMood": ("ambient_pulse", "urgent_news", "cyber_drive", "minimal_focus", "optimistic_tech"),
+                    "sfxDensity": ("low", "medium", "high"),
+                    "sfxPack": ("crisp_minimal", "cyber_glitch", "cinematic_impact", "editorial_soft"),
+                    "hookIntensity": ("normal", "high", "ultra"),
+                    "endingStyle": ("comment_bait_split", "seamless_loop", "hybrid_loop_split"),
+                }
+                for k, allowed in enums.items():
+                    if raw.get(k) in allowed:
+                        rules[k] = raw[k]
+                ranges = {
+                    "maxMicroFrameHoldSec": (1.2, 3.0),
+                    "splitRatio": (0.45, 0.68),
+                    "glowIntensity": (0.3, 1.6),
+                    "vignetteOpacity": (0.2, 0.85),
+                    "keywordPopScale": (1.0, 1.22),
+                    "bgmVolumeDb": (-30.0, -15.0),
+                    "duckingDepthDb": (-20.0, -4.0),
+                    "introHookSec": (1.5, 4.0),
+                    "chapterBeatSec": (2.5, 8.0),
+                }
+                for k, (lo, hi) in ranges.items():
+                    if k in raw and raw[k] is not None:
+                        rules[k] = round(max(lo, min(hi, float(raw[k]))), 3)
+                if "textWordCountMax" in raw and raw["textWordCountMax"] is not None:
+                    rules["textWordCountMax"] = max(2, min(6, int(raw["textWordCountMax"])))
+                for bk in ("cameraShakeOnImpact", "svgStrokeDraw", "particleBurstOnTransition"):
+                    if bk in raw:
+                        rules[bk] = bool(raw[bk])
+                for ck in ("dominantBg", "accentPrimary", "accentSecondary", "highlightColor"):
+                    if hex_ok(raw.get(ck)):
+                        rules[ck] = raw[ck].strip()
                 pool = [b for b in (raw.get("preferredBackgroundPool") or []) if b in BG_IDS]
                 if pool:
                     rules["preferredBackgroundPool"] = pool
@@ -1066,8 +1119,26 @@ def build_storyboard(
     hook_style = rng.choice(hook_pool or HOOK_ARCHETYPES)
     story = build_eli10_story(facts, theme, hook_style)
 
-    # Pick 3 distinct Beat 2-4 layouts (never repeating the same card silhouette back-to-back)
-    middle = list(theme_cfg["modules"][:3])
+    # Bias Beat 2-4 module selection using agent-controlled layoutTemplate (still 3 distinct silhouettes)
+    preferred_by_layout = {
+        "stacked_comparison": "comparison_cards",
+        "orbiting_icons_hero": "workflow_diagram",
+        "bento_stat_grid": "pillar_chart",
+        "timeline_cards": "timeline_scrubber",
+        "terminal_code_focus": "terminal_diff",
+    }
+    pool = list(theme_cfg["modules"])
+    preferred_mod = preferred_by_layout.get(opt_rules.get("layoutTemplate", ""))
+    if preferred_mod:
+        if preferred_mod in pool:
+            pool.remove(preferred_mod)
+        pool.insert(0, preferred_mod)
+    middle = []
+    for mod in pool:
+        if mod not in middle:
+            middle.append(mod)
+        if len(middle) == 3:
+            break
     scene_sequence = ["kinetic_headline"] + middle + ["closing_split"]
 
     segments = [

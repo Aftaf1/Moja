@@ -225,7 +225,12 @@ def build_longform_storyboard(
     week_label = datetime.now(timezone.utc).strftime("WEEK OF %b %d, %Y").upper()
 
     formula = rules.get("titleFormula") or "{theme_hook}: {count} AI Shifts Explained ({year})"
-    title = formula.format(theme_hook=theme_hook, count=len(stories), year=year)[:98]
+    if "{theme_hook}" not in formula:
+        formula = "{theme_hook}: {count} AI Shifts Explained ({year})"
+    try:
+        title = formula.format(theme_hook=theme_hook, count=len(stories), year=year)[:98]
+    except Exception:
+        title = f"{theme_hook}: {len(stories)} AI Shifts Explained ({year})"[:98]
 
     top_names = ", ".join(s["facts"]["subject"] for s in stories[:3])
     intro_hook = (
@@ -322,6 +327,7 @@ def build_longform_storyboard(
     bp = rules.get("thumbnailBlueprint") or {}
     vs = rules.get("visualStyle") or {}
     cr = rules.get("chapterRhythm") or {}
+    am = rules.get("audioMix") or {}
     ihp = rules.get("introHookPattern") or {}
     ecp = rules.get("endingCtaPattern") or {}
     lead_stat = stories[0]["facts"]["prices"][0] if stories[0]["facts"]["prices"] else (
@@ -344,13 +350,37 @@ def build_longform_storyboard(
     }
 
     intro_sec = int(cr.get("introHookSec") or ihp.get("durationSec") or 28)
+    chapter_beat_sec = int(cr.get("chapterBeatSec") or cr.get("reengageEverySec") or 75)
     hook_intensity = vs.get("hookIntensity") or ("ultra" if intro_sec <= 24 else "high")
-    visual_change_sec = float(cr.get("visualChangeSec") or 6.0)
+    visual_change_sec = float(cr.get("visualChangeSec") or vs.get("visualChangeSec") or 6.0)
+    layout_template = vs.get("layoutTemplate") or rules.get("layoutTemplate") or "bento_stat_grid"
+    split_ratio = float(vs.get("splitRatio") or rules.get("splitRatio") or 0.62)
+    host_position = vs.get("hostPosition") or rules.get("hostPosition") or "right"
+    bg_preset = vs.get("backgroundPreset") or "ambient_glow_mesh"
+    dominant_bg = vs.get("dominantBg") or bp.get("dominantBg") or "#0f172a"
+    accent_primary = vs.get("accentPrimary") or bp.get("accentPrimary") or "#38bdf8"
+    accent_secondary = vs.get("accentSecondary") or bp.get("accentSecondary") or "#facc15"
+    glow_intensity = float(vs.get("glowIntensity") if vs.get("glowIntensity") is not None else 1.0)
+    vignette_opacity = float(vs.get("vignetteOpacity") if vs.get("vignetteOpacity") is not None else 0.54)
+    cut_rhythm = vs.get("cutRhythm") or "steady"
+    pan_direction = vs.get("panDirection") or "alternating"
+    camera_shake = bool(vs.get("cameraShakeOnImpact", False))
+    svg_stroke_draw = bool(vs.get("svgStrokeDraw", True))
+    particle_burst = bool(vs.get("particleBurstOnTransition", False))
+    font_style = vs.get("fontStyle") or "inter_bold"
+    highlight_color = vs.get("highlightColor") or accent_primary
+    badge_style = vs.get("badgeStyle") or "pill"
+    caption_max_words = max(2, min(6, int(vs.get("textWordCountMax") or 4)))
+    keyword_pop_scale = float(vs.get("keywordPopScale") or 1.06)
     card_entrance = vs.get("cardEntranceStyle") or "spring_punch"
     transition_style = vs.get("transitionStyle") or "whip_slide"
     zoom_intensity = vs.get("zoomIntensity") or "subtle"
     caption_anim = vs.get("captionAnimation") or "selection_snap"
-    sfx_density = vs.get("sfxDensity") or "medium"
+    sfx_density = am.get("sfxDensity") or vs.get("sfxDensity") or "medium"
+    sfx_pack = am.get("sfxPack") or "editorial_soft"
+    bgm_mood = am.get("bgmMood") or "ambient_pulse"
+    bgm_volume_db = float(am.get("bgmVolumeDb") if am.get("bgmVolumeDb") is not None else -24.5)
+    ducking_depth_db = float(am.get("duckingDepthDb") if am.get("duckingDepthDb") is not None else -14.0)
     ending_style = ecp.get("style") or vs.get("endingStyle") or "next_video_bridge_plus_question"
 
     all_tools = []
@@ -376,6 +406,43 @@ def build_longform_storyboard(
         "pinnedCommentPrompt": f"Which of these {len(stories)} shifts impacts you most? Comment the chapter number below!",
     }
 
+    editing_spec = {
+        "layoutTemplate": layout_template,
+        "splitRatio": split_ratio,
+        "hostPosition": host_position,
+        "backgroundPreset": bg_preset,
+        "dominantBg": dominant_bg,
+        "accentPrimary": accent_primary,
+        "accentSecondary": accent_secondary,
+        "glowIntensity": glow_intensity,
+        "vignetteOpacity": vignette_opacity,
+        "maxMicroFrameHoldSec": visual_change_sec,
+        "visualChangeSec": visual_change_sec,
+        "cutRhythm": cut_rhythm,
+        "zoomIntensity": zoom_intensity,
+        "panDirection": pan_direction,
+        "cameraShakeOnImpact": camera_shake,
+        "cardEntranceStyle": card_entrance,
+        "transitionStyle": transition_style,
+        "svgStrokeDraw": svg_stroke_draw,
+        "particleBurstOnTransition": particle_burst,
+        "fontStyle": font_style,
+        "captionAnimation": caption_anim,
+        "highlightColor": highlight_color,
+        "badgeStyle": badge_style,
+        "textWordCountMax": caption_max_words,
+        "keywordPopScale": keyword_pop_scale,
+        "bgmMood": bgm_mood,
+        "bgmVolumeDb": bgm_volume_db,
+        "sfxDensity": sfx_density,
+        "sfxPack": sfx_pack,
+        "duckingDepthDb": ducking_depth_db,
+        "hookIntensity": hook_intensity,
+        "introHookSec": intro_sec,
+        "chapterBeatSec": chapter_beat_sec,
+        "endingStyle": ending_style,
+    }
+
     return {
         "format": "longform",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -387,23 +454,14 @@ def build_longform_storyboard(
         "voiceLocked": True,
         "voiceRate": gsp.LOCKED_VOICE_RATE,
         "voicePitch": gsp.LOCKED_VOICE_PITCH,
-        "captionAnimation": caption_anim,
-        "cardEntranceStyle": card_entrance,
-        "transitionStyle": transition_style,
-        "zoomIntensity": zoom_intensity,
-        "sfxDensity": sfx_density,
-        "hookIntensity": hook_intensity,
-        "endingStyle": ending_style,
-        "visualChangeSec": visual_change_sec,
-        "visualStyle": {
-            "captionAnimation": caption_anim,
-            "cardEntranceStyle": card_entrance,
-            "transitionStyle": transition_style,
-            "zoomIntensity": zoom_intensity,
+        **editing_spec,
+        "visualStyle": editing_spec,
+        "audioMix": {
+            "bgmMood": bgm_mood,
+            "bgmVolumeDb": bgm_volume_db,
             "sfxDensity": sfx_density,
-            "hookIntensity": hook_intensity,
-            "endingStyle": ending_style,
-            "visualChangeSec": visual_change_sec,
+            "sfxPack": sfx_pack,
+            "duckingDepthDb": ducking_depth_db,
         },
         "hookScore": hook_audit,
         "tools": all_tools,

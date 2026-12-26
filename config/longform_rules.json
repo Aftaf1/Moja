@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Adaptive weekly 8-10 min long-form rules updated daily by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
+  "version": 2,
+  "description": "Full agent-controlled weekly 8-10 min long-form editing spec updated daily by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
   "targetDurationSec": 540,
   "storyCountRange": [
     6,
@@ -10,9 +10,13 @@
     60,
     90
   ],
-  "titleFormula": "Action-Oriented Hook + Curiosity Gap + Platform/Tool Name ('Starting a Solo AI Business Using The New X Subscription')",
+  "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
+  "layoutTemplate": "bento_stat_grid",
+  "splitRatio": 0.62,
+  "hostPosition": "right",
   "chapterRhythm": {
     "introHookSec": 18,
+    "chapterBeatSec": 75,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
@@ -31,22 +35,46 @@
   },
   "thumbnailBlueprint": {
     "dominantBg": "#121523",
-    "accentPrimary": "#153056",
+    "accentPrimary": "#38bdf8",
     "accentSecondary": "#e7eaed",
     "highContrast": true,
     "contrastStd": 67.3,
     "textWordCountMax": 3,
     "emotion": "excited",
-    "focalPoint": "The X app icon surrounded by a glowing energy ring",
-    "layout": "Human host on the left pointing toward centered app icons on the right",
+    "focalPoint": "Hero AI tool badge surrounded by glowing energy ring",
+    "layout": "split_right_text_left_host",
     "badgeText": "NEW"
   },
   "visualStyle": {
-    "captionAnimation": "pop_bounce",
+    "layoutTemplate": "bento_stat_grid",
+    "splitRatio": 0.62,
+    "hostPosition": "right",
+    "backgroundPreset": "cyber_energy_rings",
+    "dominantBg": "#121523",
+    "accentPrimary": "#38bdf8",
+    "accentSecondary": "#e7eaed",
+    "glowIntensity": 1.0,
+    "vignetteOpacity": 0.54,
+    "maxMicroFrameHoldSec": 4.5,
+    "visualChangeSec": 4.5,
+    "cutRhythm": "steady",
+    "zoomIntensity": "medium",
+    "panDirection": "alternating",
+    "cameraShakeOnImpact": false,
     "cardEntranceStyle": "slide_whip",
+    "transitionStyle": "whip_slide",
+    "svgStrokeDraw": true,
+    "particleBurstOnTransition": false,
+    "fontStyle": "inter_bold",
+    "captionAnimation": "pop_bounce",
+    "highlightColor": "#38bdf8",
+    "badgeStyle": "pill",
+    "textWordCountMax": 4,
+    "keywordPopScale": 1.06,
     "chapterCardStyle": "cinematic_band",
     "sfxDensity": "high",
-    "zoomIntensity": "medium",
+    "hookIntensity": "ultra",
+    "endingStyle": "next_video_bridge_plus_question",
     "preferredBackgroundPool": [
       "indigo_nebula",
       "crimson_alert",
@@ -54,11 +82,14 @@
       "emerald_markets",
       "slate_architect",
       "amber_hardware"
-    ],
-    "transitionStyle": "whip_slide",
-    "hookIntensity": "ultra",
-    "visualChangeSec": 4.5,
-    "endingStyle": "next_video_bridge_plus_question"
+    ]
+  },
+  "audioMix": {
+    "bgmMood": "ambient_pulse",
+    "bgmVolumeDb": -24.5,
+    "sfxDensity": "high",
+    "sfxPack": "editorial_soft",
+    "duckingDepthDb": -14.0
   },
   "constraints": {
     "lockedComponents": [
@@ -68,6 +99,26 @@
     "targetDurationSecRange": [
       480,
       600
+    ],
+    "layoutTemplateOptions": [
+      "stacked_comparison",
+      "orbiting_icons_hero",
+      "bento_stat_grid",
+      "timeline_cards",
+      "terminal_code_focus"
+    ],
+    "hostPositionOptions": [
+      "left",
+      "right",
+      "corner",
+      "pip"
+    ],
+    "backgroundPresetOptions": [
+      "ambient_glow_mesh",
+      "moving_dot_grid",
+      "cyber_energy_rings",
+      "gradient_aurora",
+      "subtle_particles"
     ],
     "captionAnimationOptions": [
       "selection_snap",

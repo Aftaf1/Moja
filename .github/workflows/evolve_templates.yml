@@ -1,0 +1,66 @@
+name: Weekly Template Evolver (Safe PR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "Template kind to draft (auto, layout, background)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - layout
+          - background
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  evolve-template:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Python deps
+        run: |
+          pip install --upgrade pip
+          pip install google-genai
+
+      - name: Install Remotion deps
+        working-directory: remotion
+        run: npm install --no-audit --no-fund
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Draft, verify & open PR for new animation template
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/template_evolver.py \
+            --audit reports/latest_audit.md \
+            --out-dir remotion/src/components/evolved \
+            --kind "${{ github.event.inputs.kind || 'auto' }}" \
+            --open-pr

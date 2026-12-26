@@ -1,12 +1,19 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, BackdropConcept } from "../types";
+import { AccentPalette, BackdropConcept, BackgroundPreset } from "../types";
+import { isValidHex } from "../utils/editingSpec";
 import { NeuralGraph3D } from "./three/NeuralGraph3D";
 
 interface BackdropStageProps {
   concept: BackdropConcept;
   palette: AccentPalette;
   loopBridge?: number;
+  backgroundPreset?: BackgroundPreset;
+  dominantBg?: string;
+  accentPrimary?: string;
+  accentSecondary?: string;
+  glowIntensity?: number;
+  vignetteOpacity?: number;
 }
 
 export type CanonicalBgId =
@@ -201,6 +208,12 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
   concept,
   palette,
   loopBridge = 0,
+  backgroundPreset,
+  dominantBg,
+  accentPrimary,
+  accentSecondary,
+  glowIntensity = 1.0,
+  vignetteOpacity,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -208,20 +221,25 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
   const bgId = resolveBgId(concept);
   const world = BG_WORLDS[bgId];
   const loopGlow = Math.max(0, Math.min(1, loopBridge));
+  const glowGain = Math.max(0.3, Math.min(1.6, glowIntensity));
+  const orbA = isValidHex(accentPrimary) ? accentPrimary!.trim() : world.orbA;
+  const orbB = isValidHex(accentSecondary) ? accentSecondary!.trim() : world.orbB;
+  const bgTop = isValidHex(dominantBg) ? dominantBg!.trim() : world.top;
+  const vigOp = typeof vignetteOpacity === "number" ? Math.max(0.2, Math.min(0.85, vignetteOpacity)) : null;
 
   const sway = Math.sin(t * 0.85);
   const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: world.top, overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: bgTop, overflow: "hidden" }}>
       {/* Base multi-stop color world (distinct hue per background ID!) */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 115% 75% at ${50 + sway * 8}% 22%, ${world.mid} 0%, ${world.top} 52%, ${world.bot} 100%)`,
+          background: `radial-gradient(ellipse 115% 75% at ${50 + sway * 8}% 22%, ${world.mid} 0%, ${bgTop} 52%, ${world.bot} 100%)`,
         }}
       />
 
-      {/* Secondary atmospheric horizon glow */}
+      {/* Secondary atmospheric horizon glow scaled by glowIntensity */}
       <div
         aria-hidden="true"
         style={{
@@ -231,9 +249,10 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
           width: "76%",
           height: 820,
           borderRadius: "50%",
-          background: `radial-gradient(ellipse at center, ${world.orbA}${
+          background: `radial-gradient(ellipse at center, ${orbA}${
             loopGlow > 0.1 ? "58" : "3d"
-          } 0%, ${world.orbB}22 46%, transparent 74%)`,
+          } 0%, ${orbB}22 46%, transparent 74%)`,
+          opacity: Math.min(1, 0.72 * glowGain),
           filter: "blur(72px)",
           pointerEvents: "none",
         }}
@@ -680,10 +699,86 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
         </div>
       )}
 
-      {/* Soft cinematic vignette so cards, selection captions & host pop cleanly */}
+      {/* Agent-controlled backgroundPreset texture overlay (applies across all rotating worlds) */}
+      {backgroundPreset === "moving_dot_grid" && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: -40,
+            backgroundImage: `radial-gradient(${orbA}55 2px, transparent 2.5px)`,
+            backgroundSize: "48px 48px",
+            transform: `translate3d(${((t * 14) % 48).toFixed(1)}px, ${((t * 10) % 48).toFixed(1)}px, 0)`,
+            opacity: Math.min(0.55, 0.28 * glowGain),
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {backgroundPreset === "cyber_energy_rings" && (
+        <svg
+          viewBox="0 0 1080 1080"
+          aria-hidden="true"
+          style={{ position: "absolute", left: "50%", top: "38%", width: 1080, height: 1080, transform: `translate(-50%, -50%) rotate(${(t * 9).toFixed(1)}deg)`, opacity: Math.min(0.5, 0.26 * glowGain), pointerEvents: "none" }}
+        >
+          {[220, 340, 460].map((r, ri) => (
+            <circle key={ri} cx="540" cy="540" r={r} fill="none" stroke={ri % 2 === 0 ? orbA : orbB} strokeWidth={ri === 1 ? 2.5 : 1.5} strokeDasharray={ri === 1 ? "22 18" : "10 26"} />
+          ))}
+        </svg>
+      )}
+      {backgroundPreset === "gradient_aurora" && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: -120,
+            background: `linear-gradient(${(125 + Math.sin(t * 0.45) * 28).toFixed(1)}deg, ${orbA}36 0%, transparent 45%, ${orbB}34 100%)`,
+            filter: "blur(64px)",
+            opacity: Math.min(0.75, 0.48 * glowGain),
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {backgroundPreset === "subtle_particles" && (
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          {Array.from({ length: 22 }).map((_, pi) => (
+            <div
+              key={pi}
+              style={{
+                position: "absolute",
+                left: `${(pi * 43 + 9) % 94}%`,
+                top: `${(100 - ((pi * 17 + t * (4 + (pi % 4) * 2)) % 100)).toFixed(1)}%`,
+                width: pi % 3 === 0 ? 7 : 4,
+                height: pi % 3 === 0 ? 7 : 4,
+                borderRadius: 99,
+                backgroundColor: pi % 2 === 0 ? orbA : orbB,
+                opacity: Math.min(0.7, (0.22 + 0.25 * Math.sin(t * 2 + pi)) * glowGain),
+                boxShadow: `0 0 10px ${orbA}`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {backgroundPreset === "ambient_glow_mesh" && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(circle at ${22 + Math.cos(t * 0.5) * 8}% 68%, ${orbB}30 0%, transparent 48%), radial-gradient(circle at ${82 + Math.sin(t * 0.4) * 8}% 24%, ${orbA}2e 0%, transparent 44%)`,
+            opacity: Math.min(0.8, 0.5 * glowGain),
+            filter: "blur(40px)",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Soft cinematic vignette controlled by vignetteOpacity */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 92% 72% at 50% 38%, transparent 28%, ${world.vignette} 100%)`,
+          background:
+            vigOp !== null
+              ? `radial-gradient(ellipse 92% 72% at 50% 38%, transparent 28%, rgba(3, 6, 14, ${vigOp.toFixed(2)}) 100%)`
+              : `radial-gradient(ellipse 92% 72% at 50% 38%, transparent 28%, ${world.vignette} 100%)`,
           pointerEvents: "none",
         }}
       />

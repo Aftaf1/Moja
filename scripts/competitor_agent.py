@@ -800,22 +800,156 @@ def _analyze_metadata_with_gemini(prompt: str, thumb_path: str = "") -> dict:
         return {}
 
 
-SHORTS_CRAFT_SCHEMA = (
+ALLOWED_LAYOUT_TEMPLATES = {
+    "stacked_comparison", "orbiting_icons_hero", "bento_stat_grid", "timeline_cards", "terminal_code_focus",
+}
+ALLOWED_HOST_POSITIONS_SHORT = {"left", "right", "corner", "pip", "center_bottom"}
+ALLOWED_HOST_POSITIONS_LONG = {"left", "right", "corner", "pip"}
+ALLOWED_BG_PRESETS = {
+    "ambient_glow_mesh", "moving_dot_grid", "cyber_energy_rings", "gradient_aurora", "subtle_particles",
+}
+ALLOWED_CUT_RHYTHMS = {"steady", "punchy", "rapid", "accelerating"}
+ALLOWED_PAN_DIRS = {"left", "right", "up", "down", "alternating", "center"}
+ALLOWED_FONT_STYLES = {"inter_bold", "space_grotesk", "mono_tech", "editorial_tight"}
+ALLOWED_BADGE_STYLES = {"pill", "sharp_tag", "outline_glow", "neon_bar"}
+ALLOWED_BGM_MOODS = {"ambient_pulse", "urgent_news", "cyber_drive", "minimal_focus", "optimistic_tech"}
+ALLOWED_SFX_PACKS = {"crisp_minimal", "cyber_glitch", "cinematic_impact", "editorial_soft"}
+
+
+def _clean_hex(value, fallback: str) -> str:
+    if isinstance(value, str) and re.match(r"^#[0-9a-fA-F]{6}$", value.strip()):
+        return value.strip().lower()
+    return fallback
+
+
+def _clamp_float(value, lo: float, hi: float, fallback: float) -> float:
+    try:
+        return round(max(lo, min(hi, float(value))), 3)
+    except Exception:
+        return fallback
+
+
+def _clean_bool(value, fallback: bool) -> bool:
+    if isinstance(value, bool):
+        return value
+    return fallback
+
+
+def _clean_title_formula(value, default: str) -> str:
+    if isinstance(value, str) and "{theme_hook}" in value and len(value) <= 90:
+        return value.strip()
+    return default
+
+
+def _normalize_thumb_layout(value, default: str = "split_left_text_right_host") -> str:
+    s = (value or "").strip().lower() if isinstance(value, str) else ""
+    if s in ("split_left_text_right_host", "split_right_text_left_host", "centered_hero_stat"):
+        return s
+    if re.search(r"\bhost\b[^.,;]{0,20}\bleft\b|\bleft\b[^.,;]{0,16}\bhost\b", s):
+        return "split_right_text_left_host"
+    if re.search(r"\bhost\b[^.,;]{0,20}\bright\b|\bright\b[^.,;]{0,16}\bhost\b", s):
+        return "split_left_text_right_host"
+    if "center" in s:
+        return "centered_hero_stat"
+    return default
+
+
+FULL_EDITING_SCHEMA = (
     '{"hookStyle": string, '
     '"visualMetaphors": string, '
     '"diagramChoreography": string, '
     '"cutMotionRhythm": string, '
     '"typographyAndColors": string, '
     '"transitionStyleNote": string, '
+    '"layoutTemplate": "stacked_comparison"|"orbiting_icons_hero"|"bento_stat_grid"|"timeline_cards"|"terminal_code_focus", '
+    '"splitRatio": float (0.45-0.68), '
+    '"hostPosition": "left"|"right"|"corner"|"pip"|"center_bottom", '
+    '"backgroundPreset": "ambient_glow_mesh"|"moving_dot_grid"|"cyber_energy_rings"|"gradient_aurora"|"subtle_particles", '
+    '"dominantBg": "#rrggbb", '
+    '"accentPrimary": "#rrggbb", '
+    '"accentSecondary": "#rrggbb", '
+    '"glowIntensity": float (0.3-1.6), '
+    '"vignetteOpacity": float (0.2-0.85), '
+    '"cutRhythm": "steady"|"punchy"|"rapid"|"accelerating", '
+    '"zoomIntensity": "subtle"|"medium"|"high", '
+    '"panDirection": "left"|"right"|"up"|"down"|"alternating"|"center", '
+    '"cameraShakeOnImpact": bool, '
     '"cardEntranceStyle": "spring_punch"|"slide_whip"|"scale_snap"|"blur_glide", '
     '"transitionStyle": "whip_slide"|"scale_through"|"blur_swap"|"flash_cut", '
-    '"zoomIntensity": "subtle"|"medium"|"high", '
+    '"svgStrokeDraw": bool, '
+    '"particleBurstOnTransition": bool, '
+    '"fontStyle": "inter_bold"|"space_grotesk"|"mono_tech"|"editorial_tight", '
     '"captionAnimation": "selection_snap"|"pop_bounce"|"slide_rise"|"pulse_glow", '
+    '"highlightColor": "#rrggbb", '
+    '"badgeStyle": "pill"|"sharp_tag"|"outline_glow"|"neon_bar", '
+    '"textWordCountMax": int (2-6), '
+    '"keywordPopScale": float (1.0-1.22), '
+    '"bgmMood": "ambient_pulse"|"urgent_news"|"cyber_drive"|"minimal_focus"|"optimistic_tech", '
+    '"bgmVolumeDb": float (-28 to -16), '
     '"sfxDensity": "low"|"medium"|"high", '
+    '"sfxPack": "crisp_minimal"|"cyber_glitch"|"cinematic_impact"|"editorial_soft", '
+    '"duckingDepthDb": float (-18 to -6), '
     '"hookIntensity": "normal"|"high"|"ultra", '
+    '"introHookSec": float (1.6-3.5 for Shorts, 16-36 for Long-Form), '
+    '"chapterBeatSec": float (3.5-6.5 for Shorts, 50-90 for Long-Form), '
     '"endingStyle": "comment_bait_split"|"seamless_loop"|"hybrid_loop_split", '
+    '"titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})", '
     '"keyTakeaway": string}'
 )
+
+
+def _sanitize_editing_spec(
+    gemini_info: dict,
+    thumb_local: dict,
+    measured_hold: float,
+    is_longform: bool = False,
+) -> dict:
+    gi = gemini_info or {}
+    tl = thumb_local or {}
+    dom_bg = _clean_hex(gi.get("dominantBg"), _clean_hex(tl.get("dominantBg"), "#0f172a"))
+    acc_p = _clean_hex(gi.get("accentPrimary"), _clean_hex(tl.get("accentPrimary"), "#38bdf8"))
+    acc_s = _clean_hex(gi.get("accentSecondary"), _clean_hex(tl.get("accentSecondary"), "#facc15"))
+    hl_c = _clean_hex(gi.get("highlightColor"), acc_p)
+    recommended_hold = round(max(3.0, min(9.0, measured_hold)), 1) if is_longform else round(max(1.3, min(2.6, measured_hold)), 2)
+
+    host_allowed = ALLOWED_HOST_POSITIONS_LONG if is_longform else ALLOWED_HOST_POSITIONS_SHORT
+    host_default = "right" if is_longform else "center_bottom"
+    return {
+        "layoutTemplate": _clean_enum(gi.get("layoutTemplate"), ALLOWED_LAYOUT_TEMPLATES, "bento_stat_grid" if is_longform else "stacked_comparison"),
+        "splitRatio": _clamp_float(gi.get("splitRatio"), 0.50 if is_longform else 0.45, 0.70 if is_longform else 0.66, 0.62 if is_longform else 0.56),
+        "hostPosition": _clean_enum(gi.get("hostPosition"), host_allowed, host_default),
+        "backgroundPreset": _clean_enum(gi.get("backgroundPreset"), ALLOWED_BG_PRESETS, "cyber_energy_rings" if is_longform else "ambient_glow_mesh"),
+        "dominantBg": dom_bg,
+        "accentPrimary": acc_p,
+        "accentSecondary": acc_s,
+        "glowIntensity": _clamp_float(gi.get("glowIntensity"), 0.3, 1.6, 1.0),
+        "vignetteOpacity": _clamp_float(gi.get("vignetteOpacity"), 0.2, 0.85, 0.54 if is_longform else 0.52),
+        "maxMicroFrameHoldSec": recommended_hold,
+        "visualChangeSec": recommended_hold,
+        "cutRhythm": _clean_enum(gi.get("cutRhythm"), ALLOWED_CUT_RHYTHMS, "steady" if is_longform else "punchy"),
+        "zoomIntensity": _clean_enum(gi.get("zoomIntensity"), ALLOWED_ZOOM, "medium" if measured_hold < 2.2 or is_longform else "subtle"),
+        "panDirection": _clean_enum(gi.get("panDirection"), ALLOWED_PAN_DIRS, "alternating"),
+        "cameraShakeOnImpact": _clean_bool(gi.get("cameraShakeOnImpact"), False),
+        "cardEntranceStyle": _clean_enum(gi.get("cardEntranceStyle"), ALLOWED_CARD_ENTRANCES, "spring_punch"),
+        "transitionStyle": _clean_enum(gi.get("transitionStyle"), ALLOWED_TRANSITIONS, "whip_slide"),
+        "svgStrokeDraw": _clean_bool(gi.get("svgStrokeDraw"), True),
+        "particleBurstOnTransition": _clean_bool(gi.get("particleBurstOnTransition"), False),
+        "fontStyle": _clean_enum(gi.get("fontStyle"), ALLOWED_FONT_STYLES, "inter_bold"),
+        "captionAnimation": _clean_enum(gi.get("captionAnimation"), ALLOWED_CAPTION_ANIMS, "selection_snap"),
+        "highlightColor": hl_c,
+        "badgeStyle": _clean_enum(gi.get("badgeStyle"), ALLOWED_BADGE_STYLES, "pill"),
+        "textWordCountMax": max(2, min(6, int(_clamp_float(gi.get("textWordCountMax"), 2, 6, 4)))),
+        "keywordPopScale": _clamp_float(gi.get("keywordPopScale"), 1.0, 1.22, 1.06 if is_longform else 1.08),
+        "bgmMood": _clean_enum(gi.get("bgmMood"), ALLOWED_BGM_MOODS, "ambient_pulse"),
+        "bgmVolumeDb": _clamp_float(gi.get("bgmVolumeDb"), -28.0, -16.0, -24.5 if is_longform else -22.5),
+        "sfxDensity": _clean_enum(gi.get("sfxDensity"), ALLOWED_SFX, "high" if measured_hold < 1.8 else "medium"),
+        "sfxPack": _clean_enum(gi.get("sfxPack"), ALLOWED_SFX_PACKS, "editorial_soft" if is_longform else "crisp_minimal"),
+        "duckingDepthDb": _clamp_float(gi.get("duckingDepthDb"), -18.0, -6.0, -14.0 if is_longform else -12.0),
+        "hookIntensity": _clean_enum(gi.get("hookIntensity"), ALLOWED_HOOK_INTENSITY, "high"),
+        "introHookSec": _clamp_float(gi.get("introHookSec"), 16, 38, 26) if is_longform else _clamp_float(gi.get("introHookSec"), 1.5, 3.8, 2.2),
+        "chapterBeatSec": _clamp_float(gi.get("chapterBeatSec"), 45, 95, 72) if is_longform else _clamp_float(gi.get("chapterBeatSec"), 2.5, 7.5, 4.5),
+        "endingStyle": _clean_enum(gi.get("endingStyle"), ALLOWED_ENDINGS, "comment_bait_split"),
+    }
 
 
 def run_shorts_track(queries: list) -> dict:
@@ -835,28 +969,32 @@ def run_shorts_track(queries: list) -> dict:
             else {"durationSec": winner["durationSec"], "avgShotLengthSec": 2.1, "cutsPerMin": 26.0, "method": "fallback"}
         )
 
+        thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
+        download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
+        thumb_local = analyze_thumbnail_local(thumb_path) if os.path.exists(thumb_path) else {}
+
         gemini_info = {}
         gemini_mode = "skipped_no_key"
         if downloaded:
             gemini_info = analyze_media_with_gemini(
-                "Analyze this winning tech/AI tool explainer Short specifically to help make tech news explanations look attractive. "
-                "Focus on: (1) visual metaphors & diagram/card choreography, (2) cut speed, zoom/pan rhythm & motion energy, "
-                "(3) typography, highlight colors & caption emphasis, (4) opening curiosity hook & smooth story transitions. "
-                f"Never suggest replacing our locked 2D host or TTS voice. Return JSON: {SHORTS_CRAFT_SCHEMA}",
+                "Analyze this winning tech/AI tool explainer Short and extract a COMPLETE editing spec so our Shorts match its craft. "
+                "Control layout, background preset, colors, glow/vignette, pacing, pan/zoom/shake, transitions, SVG stroke draw, "
+                "particle bursts, typography, captions, BGM mood/ducking, SFX pack/density, and hook/ending style. "
+                "Never suggest replacing our locked 2D host (Presenter2D) or original TTS voice (en-US-AndrewMultilingualNeural). "
+                f"Return JSON: {FULL_EDITING_SCHEMA}",
                 clip_path,
                 mime_type="video/mp4",
             )
             gemini_mode = "video_clip" if gemini_info else ("skipped_no_key" if not _get_gemini_client() else "error_empty")
         else:
-            thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
-            download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
             meta_prompt = (
                 "Video stream download was blocked, so analyze this winning tech/AI tool explainer Short from its thumbnail and metadata "
-                "to make tech news explanations look attractive (visual metaphors, card choreography, cut/motion rhythm, typography, "
-                "highlight colors, opening curiosity hook, smooth story transitions). "
+                "and output a COMPLETE editing spec (layout, background preset, colors, glow/vignette, pacing, pan/zoom/shake, "
+                "transitions, typography, captions, BGM mood/ducking, SFX pack/density, hook/ending style). "
+                "Never touch locked Presenter2D or en-US-AndrewMultilingualNeural. "
                 f"Title: {winner['title']!r} | Channel: {winner['channel']!r} | Duration: {winner['durationSec']}s | "
                 f"Views: {winner['viewCount']} | Likes: {winner['likeCount']} | Comments: {winner['commentCount']} | "
-                f"Description: {winner.get('description', '')!r}. Return JSON: {SHORTS_CRAFT_SCHEMA}"
+                f"Description: {winner.get('description', '')!r}. Return JSON: {FULL_EDITING_SCHEMA}"
             )
             gemini_info = _analyze_metadata_with_gemini(meta_prompt, thumb_path=thumb_path)
             gemini_mode = (
@@ -867,7 +1005,7 @@ def run_shorts_track(queries: list) -> dict:
         gemini_error = _LAST_GEMINI_ERROR
 
         measured_hold = float(cuts_info.get("avgShotLengthSec") or 2.1)
-        recommended_hold = round(max(1.3, min(2.6, measured_hold)), 2)
+        spec = _sanitize_editing_spec(gemini_info, thumb_local, measured_hold, is_longform=False)
 
         return {
             "status": "ok",
@@ -882,20 +1020,7 @@ def run_shorts_track(queries: list) -> dict:
             "geminiMode": gemini_mode,
             "geminiError": gemini_error,
             "geminiInsights": gemini_info,
-            "recommendedRules": {
-                "maxMicroFrameHoldSec": recommended_hold,
-                "cardEntranceStyle": _clean_enum(gemini_info.get("cardEntranceStyle"), ALLOWED_CARD_ENTRANCES, "spring_punch"),
-                "transitionStyle": _clean_enum(gemini_info.get("transitionStyle"), ALLOWED_TRANSITIONS, "whip_slide"),
-                "zoomIntensity": _clean_enum(
-                    gemini_info.get("zoomIntensity"), ALLOWED_ZOOM, "medium" if measured_hold < 2.2 else "subtle"
-                ),
-                "captionAnimation": _clean_enum(gemini_info.get("captionAnimation"), ALLOWED_CAPTION_ANIMS, "selection_snap"),
-                "sfxDensity": _clean_enum(
-                    gemini_info.get("sfxDensity"), ALLOWED_SFX, "high" if measured_hold < 1.8 else "medium"
-                ),
-                "hookIntensity": _clean_enum(gemini_info.get("hookIntensity"), ALLOWED_HOOK_INTENSITY, "high"),
-                "endingStyle": _clean_enum(gemini_info.get("endingStyle"), ALLOWED_ENDINGS, "comment_bait_split"),
-            },
+            "recommendedRules": spec,
         }
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -913,20 +1038,19 @@ def run_longform_track(queries: list) -> dict:
     dur = int(winner["durationSec"])
     tmp_dir = tempfile.mkdtemp(prefix="moja_comp_long_")
     try:
-        # 1. Thumbnail download + local color/contrast + craft-focused Gemini blueprint
         thumb_path = os.path.join(tmp_dir, "thumb.jpg")
         thumb_url = download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
         thumb_local = analyze_thumbnail_local(thumb_path) if os.path.exists(thumb_path) else {}
         thumb_gemini = analyze_media_with_gemini(
-            "Analyze this winning faceless/AI explainer YouTube thumbnail to make tech news look clickable and attractive. "
+            "Analyze this winning tech/AI explainer YouTube thumbnail to make tech news look clickable and attractive. "
             "Focus on contrast, focal point, short text formula, highlight colors, and emotion. Return JSON: "
-            '{"textWordCount": int, "emotion": string, "focalPoint": string, "layout": string, '
+            '{"textWordCount": int (2-4), "emotion": string, "focalPoint": string, '
+            '"layout": "split_left_text_right_host"|"split_right_text_left_host"|"centered_hero_stat", '
             '"colorContrast": string, "highlightPalette": string, "badgeSuggestion": string, "whyItClicks": string}',
             thumb_path,
             mime_type="image/jpeg",
         ) if os.path.exists(thumb_path) else {}
 
-        # 2. Download ONLY opening hook (0:00-0:60) and ending CTA (last 45s)
         hook_path = os.path.join(tmp_dir, "hook_0_60.mp4")
         end_path = os.path.join(tmp_dir, "ending_45s.mp4")
         hook_ok, hook_err = download_video_section(winner["url"], 0, min(60, dur), hook_path)
@@ -948,27 +1072,22 @@ def run_longform_track(queries: list) -> dict:
         gemini_mode = "skipped_no_key"
         if hook_ok:
             hook_gemini = analyze_media_with_gemini(
-                "Analyze this 0-60s opening hook of a winning faceless/AI explainer video. Focus specifically on making news explanations "
-                "look attractive: (1) visual metaphors & diagram/card choreography, (2) cut speed, zoom/pan rhythm & motion energy, "
-                "(3) typography, highlight colors & caption emphasis, (4) opening curiosity hook & smooth story transitions. Return JSON: "
-                '{"introHookSec": int, "openLoop": bool, "style": string, "titleFormula": string, '
-                '"visualMetaphors": string, "cutMotionRhythm": string, "typographyAndColors": string, '
-                '"transitionCraft": string, "takeaway": string}',
+                "Analyze this 0-60s opening hook of a winning tech/AI explainer video and extract a COMPLETE Long-Form editing spec. "
+                "For `titleFormula`, you MUST use placeholders `{theme_hook}`, `{count}`, and `{year}` (never prose!). "
+                "Never suggest replacing locked Presenter2D or en-US-AndrewMultilingualNeural. "
+                f"Return JSON: {FULL_EDITING_SCHEMA}",
                 hook_path,
                 mime_type="video/mp4",
             )
             gemini_mode = "video_sections" if hook_gemini else ("skipped_no_key" if not _get_gemini_client() else "error_empty")
         else:
             meta_hook_prompt = (
-                "Video section download was blocked, so analyze this winning faceless/AI explainer video using its thumbnail and metadata "
-                "to derive attractive news-explainer design (visual metaphors, card choreography, cut/motion rhythm, typography/colors, "
-                "opening curiosity hook, title formula, smooth chapter transitions). "
+                "Video section download was blocked, so analyze this winning tech/AI explainer video from its thumbnail and metadata "
+                "and output a COMPLETE Long-Form editing spec. For `titleFormula`, MUST include `{theme_hook}`, `{count}`, and `{year}` placeholders (no prose). "
+                "Never touch locked Presenter2D or en-US-AndrewMultilingualNeural. "
                 f"Title: {winner['title']!r} | Channel: {winner['channel']!r} | Duration: {dur}s | "
                 f"Views: {winner['viewCount']} | Likes: {winner['likeCount']} | Comments: {winner['commentCount']} | "
-                f"Description: {winner.get('description', '')!r}. Return JSON: "
-                '{"introHookSec": int, "openLoop": bool, "style": string, "titleFormula": string, '
-                '"visualMetaphors": string, "cutMotionRhythm": string, "typographyAndColors": string, '
-                '"transitionCraft": string, "takeaway": string}'
+                f"Description: {winner.get('description', '')!r}. Return JSON: {FULL_EDITING_SCHEMA}"
             )
             hook_gemini = _analyze_metadata_with_gemini(meta_hook_prompt, thumb_path=thumb_path if os.path.exists(thumb_path) else "")
             if hook_gemini or thumb_gemini:
@@ -978,7 +1097,7 @@ def run_longform_track(queries: list) -> dict:
 
         if end_ok:
             end_gemini = analyze_media_with_gemini(
-                "Analyze this final 45s ending of a winning faceless/AI explainer video. Focus on ending visual rhythm, "
+                "Analyze this final 45s ending of a winning tech/AI explainer video. Focus on ending visual rhythm, "
                 "smooth transition to the next video/CTA, typography, and viewer retention. Return JSON: "
                 '{"style": string, "ctaPattern": string, "visualTransition": string, "takeaway": string}',
                 end_path,
@@ -994,17 +1113,20 @@ def run_longform_track(queries: list) -> dict:
             if has_num
             else "{theme_hook} — Everything That Changed ({year})"
         )
+        safe_formula = _clean_title_formula(hook_gemini.get("titleFormula"), inferred_formula)
+        lf_spec = _sanitize_editing_spec(hook_gemini, thumb_local, float(hook_cuts.get("avgShotLengthSec") or 4.5), is_longform=True)
+        lf_ending = end_gemini.get("style") or "next_video_bridge_plus_question"
 
         blueprint = {
-            "dominantBg": thumb_local.get("dominantBg", "#0f172a"),
-            "accentPrimary": thumb_local.get("accentPrimary", "#38bdf8"),
-            "accentSecondary": thumb_local.get("accentSecondary", "#facc15"),
+            "dominantBg": lf_spec["dominantBg"],
+            "accentPrimary": lf_spec["accentPrimary"],
+            "accentSecondary": lf_spec["accentSecondary"],
             "highContrast": thumb_local.get("highContrast", True),
             "contrastStd": thumb_local.get("contrastStd"),
-            "textWordCountMax": max(2, min(5, int(thumb_gemini.get("textWordCount") or 4))),
+            "textWordCountMax": max(2, min(4, int(thumb_gemini.get("textWordCount") or lf_spec["textWordCountMax"]))),
             "emotion": thumb_gemini.get("emotion") or "curiosity_urgency",
             "focalPoint": thumb_gemini.get("focalPoint") or "host_plus_hero_stat",
-            "layout": thumb_gemini.get("layout") or "split_left_text_right_host",
+            "layout": _normalize_thumb_layout(thumb_gemini.get("layout")),
             "badgeText": (thumb_gemini.get("badgeSuggestion") or "WEEKLY AI BRIEF")[:20].upper(),
         }
 
@@ -1028,11 +1150,13 @@ def run_longform_track(queries: list) -> dict:
             "hookInsights": hook_gemini,
             "endingInsights": end_gemini,
             "recommendedLongform": {
-                "titleFormula": hook_gemini.get("titleFormula") or inferred_formula,
+                "titleFormula": safe_formula,
                 "thumbnailBlueprint": blueprint,
-                "introHookSec": max(18, min(38, int(hook_gemini.get("introHookSec") or 28))),
-                "visualChangeSec": round(max(3.0, min(9.0, float(hook_cuts.get("avgShotLengthSec") or 5.5))), 1),
-                "endingStyle": end_gemini.get("style") or "next_video_bridge_plus_question",
+                "introHookSec": int(lf_spec["introHookSec"]),
+                "chapterBeatSec": int(lf_spec["chapterBeatSec"]),
+                "visualChangeSec": float(lf_spec["visualChangeSec"]),
+                "endingStyle": lf_ending,
+                "editingSpec": lf_spec,
             },
         }
     finally:
@@ -1050,6 +1174,7 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
     if shorts_res.get("status") == "ok" and os.path.exists(shorts_path):
         with open(shorts_path, "r", encoding="utf-8") as f:
             sr = json.load(f)
+        sr["version"] = 3
         for k, v in shorts_rec.items():
             sr[k] = v
         sr.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
@@ -1081,20 +1206,37 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
         with open(long_path, "r", encoding="utf-8") as f:
             lr = json.load(f)
         rec = long_res.get("recommendedLongform") or {}
+        lf_spec = rec.get("editingSpec") or {}
+        lr["version"] = 2
         if rec.get("titleFormula"):
-            lr["titleFormula"] = rec["titleFormula"]
+            lr["titleFormula"] = _clean_title_formula(rec["titleFormula"], "{theme_hook}: {count} AI Shifts Explained ({year})")
         if rec.get("thumbnailBlueprint"):
             lr["thumbnailBlueprint"] = rec["thumbnailBlueprint"]
-        lr.setdefault("chapterRhythm", {})["introHookSec"] = rec.get("introHookSec", 28)
-        lr["chapterRhythm"]["visualChangeSec"] = rec.get("visualChangeSec", 6.0)
-        lr.setdefault("introHookPattern", {})["durationSec"] = rec.get("introHookSec", 28)
+        if lf_spec.get("layoutTemplate"):
+            lr["layoutTemplate"] = lf_spec["layoutTemplate"]
+        if lf_spec.get("splitRatio"):
+            lr["splitRatio"] = lf_spec["splitRatio"]
+        if lf_spec.get("hostPosition"):
+            lr["hostPosition"] = lf_spec["hostPosition"]
+        lr.setdefault("chapterRhythm", {})["introHookSec"] = rec.get("introHookSec", 26)
+        lr["chapterRhythm"]["chapterBeatSec"] = rec.get("chapterBeatSec", 72)
+        lr["chapterRhythm"]["reengageEverySec"] = rec.get("chapterBeatSec", 72)
+        lr["chapterRhythm"]["visualChangeSec"] = rec.get("visualChangeSec", 4.5)
+        lr.setdefault("introHookPattern", {})["durationSec"] = rec.get("introHookSec", 26)
         lr.setdefault("endingCtaPattern", {})["style"] = rec.get("endingStyle", "next_video_bridge_plus_question")
+
         vs = lr.setdefault("visualStyle", {})
-        for k in ("cardEntranceStyle", "transitionStyle", "zoomIntensity", "captionAnimation", "sfxDensity", "hookIntensity"):
-            if k in shorts_rec:
-                vs[k] = shorts_rec[k]
-        vs["visualChangeSec"] = rec.get("visualChangeSec", 6.0)
+        for k, v in lf_spec.items():
+            if k not in ("bgmMood", "bgmVolumeDb", "sfxPack", "duckingDepthDb"):
+                vs[k] = v
+        vs["visualChangeSec"] = rec.get("visualChangeSec", 4.5)
         vs["endingStyle"] = rec.get("endingStyle", "next_video_bridge_plus_question")
+
+        am = lr.setdefault("audioMix", {})
+        for k in ("bgmMood", "bgmVolumeDb", "sfxDensity", "sfxPack", "duckingDepthDb"):
+            if k in lf_spec:
+                am[k] = lf_spec[k]
+
         lr.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
         w = long_res["winner"]
         hi = long_res.get("hookInsights") or {}
@@ -1115,7 +1257,7 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
             "endingCutsPerMin": long_res["endingCutMetrics"].get("cutsPerMin"),
             "geminiUsed": long_res["geminiUsed"],
             "geminiMode": long_res.get("geminiMode"),
-            "craftTakeaway": hi.get("takeaway") or "",
+            "craftTakeaway": hi.get("takeaway") or hi.get("keyTakeaway") or "",
         }
         lr["updatedAt"] = now_iso
         with open(long_path, "w", encoding="utf-8") as f:
@@ -1147,7 +1289,7 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
     lines = [
         f"# MojaWire Daily Optimization Audit — {now_iso}",
         "",
-        "**Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else adapts daily.",
+        "**Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.",
         "",
         "## Agent 1 — Channel Retention Analyst",
         f"- Status: `{retention.get('status', 'not_run')}`",
@@ -1178,14 +1320,21 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
                 f"- Download: `{shorts_res['downloaded']}`" + (f" (fallback reason: `{shorts_res['downloadError']}`)" if shorts_res.get("downloadError") else ""),
                 f"- Cuts: `{cm['cutsPerMin']}` cuts/min (`avgShotLengthSec={cm['avgShotLengthSec']}s`, method=`{cm['method']}`)",
                 f"- Gemini `gemini-3.5-flash-lite`: used=`{shorts_res['geminiUsed']}` (mode=`{shorts_res.get('geminiMode')}`){g_err}",
-                f"- Rules pushed to `config/optimization_rules.json`: `{json.dumps(shorts_res['recommendedRules'])}`",
             ]
         )
         if gi:
             craft = {k: gi[k] for k in ("visualMetaphors", "diagramChoreography", "cutMotionRhythm", "typographyAndColors", "hookStyle", "transitionStyleNote", "keyTakeaway") if gi.get(k)}
             if craft:
                 lines.append(f"- Craft Notes: `{json.dumps(craft)}`")
-        lines.append("- Discovery Attempts & Rejection Reasons:")
+        lines.extend(
+            [
+                "- Full Editing Spec pushed to `config/optimization_rules.json`:",
+                "```json",
+                json.dumps(shorts_res.get("recommendedRules") or {}, indent=2),
+                "```",
+                "- Discovery Attempts & Rejection Reasons:",
+            ]
+        )
         lines.extend(_format_attempt_lines(s_disc))
     else:
         lines.append(f"- Status: `{shorts_res.get('status')}` (primary query: `{shorts_res.get('query')}`)")
@@ -1198,14 +1347,7 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
         w = long_res["winner"]
         rec = long_res["recommendedLongform"]
         hi = long_res.get("hookInsights") or {}
-        s_rec = shorts_res.get("recommendedRules") or {}
         g_err = f" | error: `{long_res['geminiError']}`" if long_res.get("geminiError") else ""
-        lf_pushed = {
-            "introHookSec": rec.get("introHookSec"),
-            "visualChangeSec": rec.get("visualChangeSec"),
-            "endingStyle": rec.get("endingStyle"),
-            **{k: s_rec[k] for k in ("cardEntranceStyle", "transitionStyle", "zoomIntensity", "captionAnimation", "sfxDensity", "hookIntensity") if k in s_rec},
-        }
         lines.extend(
             [
                 f"- Discovery: `{l_disc.get('source', 'unknown')}` | query: `{long_res['query']}` | `{long_res['candidatesChecked']}` candidates ranked | anchor: `{w.get('techAnchor', 'n/a')}`",
@@ -1222,15 +1364,22 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
             [
                 f"- Thumbnail blueprint pushed: `{json.dumps(rec['thumbnailBlueprint'])}`",
                 f"- Title formula pushed: `{rec['titleFormula']}`",
-                f"- Style/rhythm rules pushed to `config/longform_rules.json`: `{json.dumps(lf_pushed)}`",
                 f"- Gemini `gemini-3.5-flash-lite`: used=`{long_res['geminiUsed']}` (mode=`{long_res.get('geminiMode')}`){g_err}",
             ]
         )
         if hi:
-            craft = {k: hi[k] for k in ("visualMetaphors", "cutMotionRhythm", "typographyAndColors", "transitionCraft", "takeaway") if hi.get(k)}
+            craft = {k: hi[k] for k in ("visualMetaphors", "diagramChoreography", "cutMotionRhythm", "typographyAndColors", "transitionStyleNote", "keyTakeaway", "takeaway") if hi.get(k)}
             if craft:
                 lines.append(f"- Craft Notes: `{json.dumps(craft)}`")
-        lines.append("- Discovery Attempts & Rejection Reasons:")
+        lines.extend(
+            [
+                "- Full Editing Spec pushed to `config/longform_rules.json`:",
+                "```json",
+                json.dumps(rec.get("editingSpec") or {}, indent=2),
+                "```",
+                "- Discovery Attempts & Rejection Reasons:",
+            ]
+        )
         lines.extend(_format_attempt_lines(l_disc))
     else:
         lines.append(f"- Status: `{long_res.get('status')}` (primary query: `{long_res.get('query')}`)")

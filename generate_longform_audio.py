@@ -124,19 +124,27 @@ def main():
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
 
-        # Gentle ambient music bed sidechain-ducked beneath locked voiceover
-        bed_wav = os.path.join(tmpdir, "ambient_bed.wav")
-        make_ambient_bed_wav(bed_wav, max(10.0, cursor + 1.0))
+        # Gentle ambient music bed tailored by bgmMood + bgmVolumeDb + duckingDepthDb (voice stays locked!)
+        am = plan.get("audioMix") or {}
+        bgm_mood = am.get("bgmMood") or plan.get("bgmMood") or "ambient_pulse"
+        bgm_db = max(-30.0, min(-15.0, float(am.get("bgmVolumeDb") if am.get("bgmVolumeDb") is not None else (plan.get("bgmVolumeDb") or -24.5))))
+        duck_abs = max(4.0, min(20.0, abs(float(am.get("duckingDepthDb") if am.get("duckingDepthDb") is not None else (plan.get("duckingDepthDb") or -14.0)))))
+        sc_ratio = round(max(3.0, min(12.0, duck_abs * 0.55)), 1)
+        sc_thresh = round(max(0.012, min(0.05, 0.048 - duck_abs * 0.0018)), 3)
 
-        # Mix voiceover + subtle ducked bed adjusted by dynamic sfxDensity
-        sfx_density = (plan.get("sfxDensity") or (plan.get("visualStyle") or {}).get("sfxDensity") or "medium").lower()
-        bed_vol = 0.07 if sfx_density == "high" else (0.04 if sfx_density == "low" else 0.055)
+        bed_wav = os.path.join(tmpdir, "ambient_bed.wav")
+        make_ambient_bed_wav(bed_wav, max(10.0, cursor + 1.0), mood=bgm_mood)
+
+        # Mix voiceover + dynamic ducked bed
+        sfx_density = (am.get("sfxDensity") or plan.get("sfxDensity") or (plan.get("visualStyle") or {}).get("sfxDensity") or "medium").lower()
+        density_bump = 1.5 if sfx_density == "high" else (-2.0 if sfx_density == "low" else 0.0)
+        eff_db = round(max(-30.0, min(-15.0, bgm_db + density_bump)), 1)
         if whoosh_wav and os.path.exists(whoosh_wav):
             inputs = ["-i", voice_wav, "-i", bed_wav]
             filters = [
-                f"[1:a]volume={bed_vol}[bed]",
+                f"[1:a]volume={eff_db:.1f}dB[bed]",
                 "[0:a]asplit=2[vmain][vsc]",
-                "[bed][vsc]sidechaincompress=threshold=0.04:ratio=6:attack=25:release=260[bed_duck]",
+                f"[bed][vsc]sidechaincompress=threshold={sc_thresh}:ratio={sc_ratio}:attack=25:release=260[bed_duck]",
                 "[vmain][bed_duck]amix=inputs=2:normalize=0:duration=first[mix]",
             ]
             subprocess.run(
