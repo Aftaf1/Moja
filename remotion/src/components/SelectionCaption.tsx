@@ -1,11 +1,17 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { AccentPalette, CaptionBeat, PALETTE } from "../types";
+import { AccentPalette, CaptionAnimationStyle, CaptionBeat, PALETTE } from "../types";
 import { SPRING_BOUNCY, SPRING_SNAPPY } from "../utils/animation";
 
 interface SelectionCaptionProps {
   captions: CaptionBeat[];
   palette?: AccentPalette;
+  animationStyle?: CaptionAnimationStyle;
+  top?: number;
+  left?: number;
+  right?: number;
+  fontSize?: number;
+  maxWidth?: number;
 }
 
 const CornerHandle: React.FC<{ style: React.CSSProperties; borderColor: string }> = ({
@@ -29,13 +35,18 @@ const CornerHandle: React.FC<{ style: React.CSSProperties; borderColor: string }
 const cleanWord = (w: string) => w.toLowerCase().replace(/[^a-z0-9$%./+-]/g, "");
 
 /**
- * Kinetic selection-box captions positioned in the MIDDLE zone (between the
- * top 55% visual stage and the bottom 30% presenter) so the eye reads:
- * visual -> caption -> host.
+ * Adaptive high-contrast captions (free to vary animationStyle via optimization_rules.json)
+ * usable in both 9:16 Shorts and 16:9 Long-Form layouts.
  */
 export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
   captions,
   palette,
+  animationStyle = "selection_snap",
+  top = 942,
+  left = 48,
+  right = 48,
+  fontSize = 60,
+  maxWidth = 960,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -54,7 +65,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
   const enter = spring({
     frame: localFrame,
     fps,
-    config: SPRING_SNAPPY,
+    config: animationStyle === "pop_bounce" ? SPRING_BOUNCY : SPRING_SNAPPY,
   });
 
   const exitSpring = spring({
@@ -69,27 +80,31 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
     config: SPRING_BOUNCY,
   });
 
+  const pulseGlow = 0.72 + 0.28 * Math.sin(time * 6.0);
   const targetNorm = cleanWord(beat.highlight);
   const words = beat.text.split(" ").filter(Boolean);
+
+  const startY = animationStyle === "slide_rise" ? 42 : 24;
+  const startScale = animationStyle === "pop_bounce" ? 0.84 : 0.92;
 
   return (
     <div
       style={{
         position: "absolute",
-        top: 942,
-        left: 48,
-        right: 48,
-        minHeight: 165,
+        top,
+        left,
+        right,
+        minHeight: 120,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         pointerEvents: "none",
         zIndex: 20,
         opacity: interpolate(enter, [0, 0.4, 1], [0, 1, 1]) * (1 - exitSpring * 0.9),
-        transform: `translateY(${interpolate(enter, [0, 1], [26, 0]) - exitSpring * 18}px) scale(${interpolate(
+        transform: `translateY(${interpolate(enter, [0, 1], [startY, 0]) - exitSpring * 18}px) scale(${interpolate(
           enter,
           [0, 1],
-          [0.92, 1]
+          [startScale, 1]
         )})`,
       }}
     >
@@ -99,12 +114,12 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "center",
-          columnGap: 18,
-          rowGap: 14,
-          maxWidth: 960,
+          columnGap: Math.round(fontSize * 0.28),
+          rowGap: Math.round(fontSize * 0.2),
+          maxWidth,
           textAlign: "center",
           fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif",
-          fontSize: 60,
+          fontSize,
           fontWeight: 900,
           lineHeight: 1.18,
           letterSpacing: -1.0,
@@ -116,10 +131,9 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
           const wordPop = spring({
             frame: Math.max(0, localFrame - idx),
             fps,
-            config: SPRING_SNAPPY,
+            config: animationStyle === "pop_bounce" ? SPRING_BOUNCY : SPRING_SNAPPY,
           });
-          const isMatch =
-            targetNorm.length > 0 && cleanWord(word) === targetNorm;
+          const isMatch = targetNorm.length > 0 && cleanWord(word) === targetNorm;
 
           if (!isMatch) {
             return (
@@ -136,7 +150,11 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
             );
           }
 
-          const boxScale = interpolate(boxSnap, [0, 1], [0.84, 1.03]);
+          const boxScale =
+            animationStyle === "pop_bounce"
+              ? interpolate(boxSnap, [0, 1], [0.76, 1.07])
+              : interpolate(boxSnap, [0, 1], [0.86, 1.03]);
+          const glowOpacity = animationStyle === "pulse_glow" ? pulseGlow : 1;
 
           return (
             <span
@@ -156,7 +174,7 @@ export const SelectionCaption: React.FC<SelectionCaptionProps> = ({
                   borderRadius: 12,
                   backgroundColor: soft,
                   border: `3px solid ${primary}`,
-                  boxShadow: `0 0 30px ${glow}, inset 0 0 18px ${soft}`,
+                  boxShadow: `0 0 ${Math.round(30 * glowOpacity)}px ${glow}, inset 0 0 18px ${soft}`,
                   opacity: interpolate(boxSnap, [0, 0.2, 1], [0.68, 1, 1]),
                 }}
               >

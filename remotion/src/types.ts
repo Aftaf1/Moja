@@ -40,7 +40,17 @@ export type BackdropConcept =
 
 export type CameraMove = "zoom_in" | "iso_pan" | "tilt_parallax" | "pull_back";
 
-export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap";
+export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap" | "flash_cut";
+
+export type CaptionAnimationStyle =
+  | "selection_snap"
+  | "pop_bounce"
+  | "slide_rise"
+  | "pulse_glow";
+
+export type ZoomIntensity = "subtle" | "medium" | "high";
+
+export type SfxDensity = "low" | "medium" | "high";
 
 export type CardEntranceStyle =
   | "spring_punch"
@@ -58,8 +68,13 @@ export type EndingStyle =
 export interface OptimizationRules {
   maxMicroFrameHoldSec?: number;
   cardEntranceStyle?: CardEntranceStyle;
+  transitionStyle?: TransitionStyle;
+  zoomIntensity?: ZoomIntensity;
+  captionAnimation?: CaptionAnimationStyle;
+  sfxDensity?: SfxDensity;
   hookIntensity?: HookIntensity;
   endingStyle?: EndingStyle;
+  preferredBackgroundPool?: string[];
 }
 
 export type HookArchetype =

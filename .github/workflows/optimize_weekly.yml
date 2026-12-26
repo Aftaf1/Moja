@@ -1,0 +1,75 @@
+name: Daily Self-Optimization Agent
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python Agent Deps
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Agent 1 — YouTube Analytics v2 Retention Analyst
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python scripts/retention_agent.py --out state/retention_report.json
+
+      - name: Run Agent 2 — Daily Dual-Format Competitor Hunter
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python scripts/competitor_agent.py \
+            --shorts-rules config/optimization_rules.json \
+            --longform-rules config/longform_rules.json \
+            --retention-report state/retention_report.json \
+            --audit-out reports/latest_audit.md
+
+      - name: Commit updated rules & diagnostic audit back to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/optimization_rules.json config/longform_rules.json reports/latest_audit.md state/retention_report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(optimize): update daily Shorts & Long-Form rules + audit [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          else
+            echo "No rule changes to commit."
+          fi
+
+      - name: Upload audit report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mojawire-daily-audit
+          path: |
+            reports/latest_audit.md
+            config/optimization_rules.json
+            config/longform_rules.json
+            state/retention_report.json
+          retention-days: 14

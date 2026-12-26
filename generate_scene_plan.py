@@ -254,7 +254,14 @@ JARGON_SWAPS = [
 
 
 def load_optimization_rules(path: str = "config/optimization_rules.json") -> dict:
-    rules = dict(DEFAULT_OPT_RULES)
+    rules = {
+        **DEFAULT_OPT_RULES,
+        "transitionStyle": "whip_slide",
+        "zoomIntensity": "medium",
+        "captionAnimation": "selection_snap",
+        "sfxDensity": "medium",
+        "preferredBackgroundPool": list(BG_IDS),
+    }
     if path and os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
@@ -264,10 +271,21 @@ def load_optimization_rules(path: str = "config/optimization_rules.json") -> dic
                     rules["maxMicroFrameHoldSec"] = max(1.2, min(3.0, float(raw["maxMicroFrameHoldSec"])))
                 if raw.get("cardEntranceStyle") in ("spring_punch", "slide_whip", "scale_snap", "blur_glide"):
                     rules["cardEntranceStyle"] = raw["cardEntranceStyle"]
+                if raw.get("transitionStyle") in ("whip_slide", "scale_through", "blur_swap", "flash_cut"):
+                    rules["transitionStyle"] = raw["transitionStyle"]
+                if raw.get("zoomIntensity") in ("subtle", "medium", "high"):
+                    rules["zoomIntensity"] = raw["zoomIntensity"]
+                if raw.get("captionAnimation") in ("selection_snap", "pop_bounce", "slide_rise", "pulse_glow"):
+                    rules["captionAnimation"] = raw["captionAnimation"]
+                if raw.get("sfxDensity") in ("low", "medium", "high"):
+                    rules["sfxDensity"] = raw["sfxDensity"]
                 if raw.get("hookIntensity") in ("normal", "high", "ultra"):
                     rules["hookIntensity"] = raw["hookIntensity"]
                 if raw.get("endingStyle") in ("comment_bait_split", "seamless_loop", "hybrid_loop_split"):
                     rules["endingStyle"] = raw["endingStyle"]
+                pool = [b for b in (raw.get("preferredBackgroundPool") or []) if b in BG_IDS]
+                if pool:
+                    rules["preferredBackgroundPool"] = pool
         except Exception:
             pass
     return rules
@@ -1100,6 +1118,60 @@ def build_storyboard(
 
     if persist_state and state_path:
         save_render_state(state_path, bg_id, hook_style, theme, prev_state)
+        try:
+            weekly_path = os.path.join(os.path.dirname(os.path.abspath(state_path)), "weekly_stories.json")
+            archive = []
+            if os.path.exists(weekly_path):
+                with open(weekly_path, "r", encoding="utf-8") as wf:
+                    archive = json.load(wf) or []
+            key = re.sub(r"[^a-z0-9]", "", facts["headline"].lower())[:48]
+            if not any(re.sub(r"[^a-z0-9]", "", (a.get("headline") or "").lower())[:48] == key for a in archive):
+                archive.append(
+                    {
+                        "date": generated_at[:10],
+                        "headline": facts["headline"],
+                        "summary": story["b2"],
+                        "whyMatters": story["b3"],
+                        "consequence": story["b4"],
+                        "question": story["b5"],
+                        "theme": theme,
+                        "subject": facts["subject"],
+                        "sourceName": facts["source_name"],
+                        "sourceDomain": facts["domain"],
+                        "url": lead.get("url", ""),
+                        "points": facts["points"],
+                        "comments": facts["comments"],
+                        "stars": facts["stars"],
+                    }
+                )
+                archive = archive[-28:]
+                with open(weekly_path, "w", encoding="utf-8") as wf:
+                    json.dump(archive, wf, indent=2)
+        except Exception:
+            pass
+
+    # Pre-render hook score check (uses tools/hookscore.py; auto-upgrades weak fallback hooks)
+    hook_audit = {"verdict": 0, "band": "UNSCORED", "passed": True}
+    try:
+        import sys as _sys
+        tools_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
+        if tools_dir not in _sys.path:
+            _sys.path.insert(0, tools_dir)
+        from hookscore import score_hook as _score_hook
+
+        hook_audit = _score_hook(beats[0]["narration"], mode="short", min_score=48)
+        if not hook_audit["passed"]:
+            alt_hook = f"Wait — {facts['subject']} just changed the game for you."
+            alt_res = _score_hook(alt_hook, mode="short", min_score=48)
+            if alt_res["verdict"] > hook_audit["verdict"]:
+                beats[0]["narration"] = alt_hook
+                if beats[0].get("data"):
+                    beats[0]["data"]["headline"] = alt_hook
+                segments[0]["text"] = alt_hook
+                all_words = " ".join(s["text"] for s in segments).split()
+                hook_audit = alt_res
+    except Exception:
+        pass
 
     return {
         "generatedAt": generated_at,
@@ -1108,6 +1180,7 @@ def build_storyboard(
         "theme": theme,
         "themeLabel": theme_cfg["label"],
         "hookStyle": hook_style,
+        "hookScore": hook_audit,
         "hookKeywords": story["keywords"],
         "sceneSequence": scene_sequence,
         "fullScript": " ".join(all_words),

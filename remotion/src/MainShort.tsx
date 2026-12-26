@@ -84,6 +84,13 @@ const getEnterTransform = (
       opacity: interpolate(p, [0, 0.4, 1], [0, 1, 1]),
     };
   }
+  if (style === "flash_cut") {
+    return {
+      transform: `scale(${interpolate(p, [0, 1], [1.08, 1])})`,
+      blur: interpolate(p, [0, 0.35, 1], [3, 0, 0]),
+      opacity: interpolate(p, [0, 0.12, 1], [0.2, 1, 1]),
+    };
+  }
   return {
     transform: `translateX(${interpolate(p, [0, 1], [90, 0])}px) scale(${interpolate(p, [0, 1], [0.96, 1])})`,
     blur: interpolate(p, [0, 0.65, 1], [4, 0.5, 0]),
@@ -107,6 +114,13 @@ const getExitTransform = (
       transform: `scale(${interpolate(p, [0, 1], [1, 0.94])})`,
       blur: interpolate(p, [0, 1], [0, 12]),
       opacity: interpolate(p, [0, 0.75, 1], [1, 0.15, 0]),
+    };
+  }
+  if (style === "flash_cut") {
+    return {
+      transform: `scale(${interpolate(p, [0, 1], [1, 1.05])})`,
+      blur: 0,
+      opacity: interpolate(p, [0, 0.3, 1], [1, 0, 0]),
     };
   }
   return {
@@ -278,6 +292,9 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const cardEntranceStyle = optRules.cardEntranceStyle ?? "spring_punch";
   const hookIntensity = optRules.hookIntensity ?? "high";
   const endingStyle = optRules.endingStyle ?? "comment_bait_split";
+  const captionAnimation = optRules.captionAnimation ?? "selection_snap";
+  const zoomIntensity = optRules.zoomIntensity ?? "medium";
+  const zoomBoost = zoomIntensity === "high" ? 1.45 : zoomIntensity === "subtle" ? 0.65 : 1.0;
   const entranceSpringCfg = getSpringForEntrance(cardEntranceStyle);
 
   const frame = useCurrentFrame();
@@ -294,13 +311,14 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const activeBeat: StoryboardBeat = sb.beats[activeIdx];
   const prevBeat: StoryboardBeat | null = activeIdx > 0 ? sb.beats[activeIdx - 1] : null;
   const transStyle: TransitionStyle =
-    cardEntranceStyle === "scale_snap"
+    optRules.transitionStyle ||
+    (cardEntranceStyle === "scale_snap"
       ? "scale_through"
       : cardEntranceStyle === "blur_glide"
       ? "blur_swap"
       : cardEntranceStyle === "slide_whip"
       ? "whip_slide"
-      : activeBeat.transition || "whip_slide";
+      : activeBeat.transition || "whip_slide");
 
   // Resolve current micro-frame (2-3 sub-frames per beat so no panel holds >2.4s)
   const subFrames = activeBeat.subFrames ?? [];
@@ -503,7 +521,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         <AbsoluteFill
           style={{
             transform: `translateY(${idleFloatY}px) ${enterFX.transform} ${cameraTransform} scale(${(
-              (1 + emphasisPulse * 0.02 + loopBridge * 0.032) * sfPunchScale
+              (1 + emphasisPulse * 0.02 * zoomBoost + loopBridge * 0.032) * sfPunchScale
             ).toFixed(4)})`,
             transformOrigin: "50% 34%",
             opacity: enterFX.opacity,
@@ -525,8 +543,8 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         </AbsoluteFill>
       )}
 
-      {/* Middle-zone word-by-word selection-box captions */}
-      <SelectionCaption captions={sb.captions} palette={sb.palette} />
+      {/* Middle-zone word-by-word selection-box captions (animationStyle adapts daily) */}
+      <SelectionCaption captions={sb.captions} palette={sb.palette} animationStyle={captionAnimation} />
 
       {/* Overlaid 2D MojaWire host in foreground synced to sub-frame gesture cuts */}
       <Presenter

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "disclosure": "Disclosure: Some links above may be affiliate or referral links. If you sign up through them, MojaWire may earn a small commission at no extra cost to you.",
+  "commentHeader": "Tools mentioned in this video:",
+  "tools": {
+    "claude": {
+      "label": "Claude (Anthropic AI)",
+      "keywords": ["claude", "anthropic"],
+      "url": "https://claude.ai/?ref=mojawire",
+      "blurb": "AI assistant & coding partner"
+    },
+    "openai": {
+      "label": "OpenAI / ChatGPT",
+      "keywords": ["openai", "chatgpt", "gpt-5", "gpt-4", "codex"],
+      "url": "https://chatgpt.com/?ref=mojawire",
+      "blurb": "ChatGPT & OpenAI developer API"
+    },
+    "cursor": {
+      "label": "Cursor AI Editor",
+      "keywords": ["cursor", "windsurf"],
+      "url": "https://cursor.com/?ref=mojawire",
+      "blurb": "AI-first code editor for faster shipping"
+    },
+    "n8n": {
+      "label": "n8n Workflow Automation",
+      "keywords": ["n8n", "workflow automation", "automate"],
+      "url": "https://n8n.io/?ref=mojawire",
+      "blurb": "Visual AI agent & automation builder"
+    },
+    "hosting": {
+      "label": "Cloud Hosting (Vercel / Railway)",
+      "keywords": ["hosting", "vercel", "railway", "deploy", "data center", "server"],
+      "url": "https://vercel.com/?ref=mojawire",
+      "blurb": "Fast cloud hosting for web apps & AI APIs"
+    },
+    "vpn": {
+      "label": "Privacy VPN",
+      "keywords": ["vpn", "privacy", "security", "breach", "locked out", "blocked"],
+      "url": "https://mojawire.com/go/vpn",
+      "blurb": "Encrypted browsing & geo-resilient access"
+    },
+    "github": {
+      "label": "GitHub Copilot & Repos",
+      "keywords": ["github", "open source", "open-source", "copilot", "pull request"],
+      "url": "https://github.com/features/copilot?ref=mojawire",
+      "blurb": "Code hosting & AI pair programming"
+    },
+    "deepseek": {
+      "label": "DeepSeek / Open-Weight Local Runners",
+      "keywords": ["deepseek", "ollama", "open-weight", "open weight"],
+      "url": "https://ollama.com/?ref=mojawire",
+      "blurb": "Run open AI models locally for free"
+    },
+    "nvidia": {
+      "label": "GPU Cloud Compute",
+      "keywords": ["nvidia", "gpu", "rubin", "blackwell", "chips", "silicon"],
+      "url": "https://mojawire.com/go/gpu-cloud",
+      "blurb": "Rent high-speed GPUs for AI training & apps"
+    }
+  }
+}

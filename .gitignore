@@ -1,12 +1,18 @@
 # Generated media & build outputs
 stage_output.mp4
 video.mp4
+video_longform.mp4
 output_final.mp4
 metadata.json
+longform_metadata.json
+thumbnail_spec.json
+thumbnail.jpg
 news_data.json
 storyboard.json
+longform_storyboard.json
 voiceover.mp3
 audio_mix.mp3
+longform_mix.mp3
 remotion/public/*
 !remotion/public/sfx/
 !remotion/public/sfx/*.wav

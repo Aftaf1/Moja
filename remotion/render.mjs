@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -13,6 +13,8 @@ function parseArgs(argv) {
     props: path.resolve(scriptDir, "../storyboard.json"),
     output: path.resolve(scriptDir, "../video.mp4"),
     gl: "angle",
+    mode: "media",
+    frame: 0,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -21,8 +23,12 @@ function parseArgs(argv) {
     else if (a === "--output" && argv[i + 1]) out.output = argv[++i];
     else if (a.startsWith("--output=")) out.output = a.slice(9);
     else if (a === "--composition" && argv[i + 1]) out.composition = argv[++i];
+    else if (a.startsWith("--composition=")) out.composition = a.slice(14);
     else if (a === "--gl" && argv[i + 1]) out.gl = argv[++i];
     else if (a.startsWith("--gl=")) out.gl = a.slice(5);
+    else if (a === "--mode" && argv[i + 1]) out.mode = argv[++i];
+    else if (a.startsWith("--mode=")) out.mode = a.slice(7);
+    else if (a === "--frame" && argv[i + 1]) out.frame = Number(argv[++i]) || 0;
   }
   return out;
 }
@@ -57,6 +63,21 @@ async function main() {
     chromiumOptions,
   });
 
+  if (args.mode === "still") {
+    const ext = path.extname(outPath).toLowerCase();
+    await renderStill({
+      composition,
+      serveUrl,
+      output: outPath,
+      inputProps,
+      frame: args.frame,
+      imageFormat: ext === ".png" ? "png" : "jpeg",
+      chromiumOptions,
+    });
+    console.log(`Rendered still ${args.composition} with gl=${args.gl} -> ${outPath}`);
+    return;
+  }
+
   let lastLogged = -10;
   await renderMedia({
     composition,
@@ -75,7 +96,7 @@ async function main() {
     },
   });
 
-  console.log(`Rendered Short successfully with gl=${args.gl} -> ${outPath}`);
+  console.log(`Rendered ${args.composition} successfully with gl=${args.gl} -> ${outPath}`);
 }
 
 main().catch((err) => {

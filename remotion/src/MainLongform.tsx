@@ -1,0 +1,398 @@
+import React from "react";
+import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { BackdropStage } from "./components/BackdropStage";
+import { Presenter } from "./components/Presenter";
+import { SelectionCaption } from "./components/SelectionCaption";
+import { AccentPalette, BackdropConcept, CaptionAnimationStyle, CaptionBeat, PresenterPose, WordTiming } from "./types";
+import { pulsingAlpha, SPRING_BOUNCY, SPRING_SNAPPY } from "./utils/animation";
+
+export interface LongformChapter {
+  index: number;
+  id: string;
+  label: string;
+  title: string;
+  startSec: number;
+  endSec: number;
+  timestamp: string;
+  concept: BackdropConcept;
+  palette: AccentPalette;
+  narration: string;
+  statValue?: string;
+  statLabel?: string;
+  domain?: string;
+  points: string[];
+  whatHappenedNext?: string;
+  takeaway?: string;
+  pose?: PresenterPose;
+}
+
+export interface LongformProps {
+  title?: string;
+  themeTitle?: string;
+  weekLabel?: string;
+  durationSeconds?: number;
+  audioFile?: string;
+  captionAnimation?: CaptionAnimationStyle;
+  chapters?: LongformChapter[];
+  captions?: CaptionBeat[];
+  wordTimings?: WordTiming[];
+}
+
+export const DEFAULT_LONGFORM_PROPS: LongformProps = {
+  title: "This Week in AI: 6 Big Shifts Explained",
+  themeTitle: "THE AI CODING & MODEL SHIFT",
+  weekLabel: "WEEKLY ROUNDUP",
+  durationSeconds: 30,
+  audioFile: "",
+  captionAnimation: "selection_snap",
+  chapters: [
+    {
+      index: 0,
+      id: "intro",
+      label: "INTRO",
+      title: "6 AI Shifts You Need to Know",
+      startSec: 0,
+      endSec: 15,
+      timestamp: "00:00",
+      concept: "indigo_nebula",
+      palette: {
+        name: "violet_cyan",
+        primary: "#c084fc",
+        soft: "rgba(192,132,252,0.24)",
+        border: "rgba(216,180,254,0.85)",
+        secondary: "#38bdf8",
+        secondarySoft: "rgba(56,189,248,0.22)",
+        positive: "#34d399",
+        glow: "rgba(192,132,252,0.52)",
+      },
+      narration: "Six big AI stories dropped this week — here is what actually matters for you.",
+      statValue: "6 SHIFTS",
+      statLabel: "WEEKLY DEEP DIVE",
+      domain: "mojawire.com",
+      points: ["Plain English breakdowns", "What happened next", "Tools worth trying"],
+      takeaway: "Stay ahead without reading 50 headlines.",
+      pose: "pointing_up",
+    },
+    {
+      index: 1,
+      id: "story_1",
+      label: "CHAPTER 1",
+      title: "Open Models Close the Gap",
+      startSec: 15,
+      endSec: 30,
+      timestamp: "00:15",
+      concept: "cobalt_cyber",
+      palette: {
+        name: "cobalt_cyan",
+        primary: "#22d3ee",
+        soft: "rgba(34,211,238,0.22)",
+        border: "rgba(103,232,249,0.86)",
+        secondary: "#60a5fa",
+        secondarySoft: "rgba(96,165,250,0.22)",
+        positive: "#34d399",
+        glow: "rgba(34,211,238,0.52)",
+      },
+      narration: "Free-to-download models matched top paid tools while costing far less to run.",
+      statValue: "3X CHEAPER",
+      statLabel: "RUNNING COST",
+      domain: "venturebeat.com",
+      points: ["Matched top math scores", "Lower bills for small teams", "Builders testing locally"],
+      whatHappenedNext: "Cloud hosts added one-click templates within 48 hours.",
+      takeaway: "Test open options before locking into yearly plans.",
+      pose: "explaining",
+    },
+  ],
+  captions: [
+    { start: 0, end: 5, text: "Six big AI stories dropped", highlight: "Six" },
+  ],
+  wordTimings: [],
+};
+
+/**
+ * 1920x1080 (16:9) Weekly Deep-Dive Roundup Composition.
+ * Hard-locked: 2D MojaWire Presenter (right foreground) + Original TTS Voice.
+ * Free to adapt: animated worlds per chapter, card pacing, captionAnimation, transitions.
+ */
+export const MainLongform: React.FC<LongformProps> = (incoming) => {
+  const props = incoming?.chapters?.length ? incoming : DEFAULT_LONGFORM_PROPS;
+  const chapters = props.chapters || DEFAULT_LONGFORM_PROPS.chapters!;
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const time = frame / Math.max(1, fps);
+  const overall = Math.max(0, Math.min(1, frame / Math.max(1, durationInFrames - 1)));
+
+  let activeIdx = 0;
+  for (let i = 0; i < chapters.length; i += 1) {
+    if (time >= chapters[i].startSec) activeIdx = i;
+  }
+  const ch = chapters[activeIdx];
+  const localFrame = Math.max(0, (time - ch.startSec) * fps);
+  const enter = spring({ frame: localFrame, fps, config: SPRING_SNAPPY });
+  const statPop = spring({ frame: Math.max(0, localFrame - 4), fps, config: SPRING_BOUNCY });
+  const live = pulsingAlpha(frame, fps, 2.8);
+
+  const pal = ch.palette;
+  const isBumper = localFrame < fps * 1.4 && activeIdx > 0;
+  const bumperAlpha = isBumper
+    ? interpolate(localFrame, [0, 8, fps * 1.1, fps * 1.4], [0, 1, 1, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 0;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#050811", overflow: "hidden", fontFamily: "Inter, -apple-system, BlinkMacSystemFont, sans-serif" }}>
+      {/* Rotating distinct full-bleed background world per chapter */}
+      <BackdropStage concept={ch.concept} palette={pal} />
+
+      {/* Master locked-voice long-form audio */}
+      {props.audioFile ? <Audio src={staticFile(props.audioFile)} /> : null}
+
+      {/* Top progress bar across full 8-10 min video */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, backgroundColor: "rgba(255,255,255,0.1)", zIndex: 40 }}>
+        <div
+          style={{
+            width: `${(overall * 100).toFixed(2)}%`,
+            height: "100%",
+            background: `linear-gradient(90deg, ${pal.primary}, ${pal.secondary})`,
+            boxShadow: `0 0 18px ${pal.glow}`,
+          }}
+        />
+      </div>
+
+      {/* Top broadcast header bar */}
+      <div
+        style={{
+          position: "absolute",
+          top: 34,
+          left: 60,
+          right: 60,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          zIndex: 30,
+        }}
+      >
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 12, padding: "10px 22px", borderRadius: 999, backgroundColor: "rgba(0,0,0,0.48)", border: `1.5px solid ${pal.primary}` }}>
+          <span style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: pal.primary, opacity: live, boxShadow: `0 0 12px ${pal.primary}` }} />
+          <span style={{ color: "#ffffff", fontSize: 18, fontWeight: 900, letterSpacing: 2.0 }}>
+            {props.weekLabel || "MOJAWIRE WEEKLY"} • {ch.label}
+          </span>
+        </div>
+
+        <span style={{ color: pal.primary, fontSize: 18, fontWeight: 900, letterSpacing: 1.8 }}>
+          {props.themeTitle || "AI & TECH DEEP DIVE"}
+        </span>
+      </div>
+
+      {/* Main widescreen left/center editorial stage (leaves clean room for host on right) */}
+      <div
+        style={{
+          position: "absolute",
+          top: 120,
+          left: 68,
+          width: 1180,
+          bottom: 210,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          opacity: interpolate(enter, [0, 0.35, 1], [0.25, 1, 1]),
+          transform: `translateY(${interpolate(enter, [0, 1], [28, 0])}px)`,
+          zIndex: 15,
+        }}
+      >
+        {/* Hero stat badge + domain */}
+        <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 22 }}>
+          {ch.statValue ? (
+            <span
+              style={{
+                background: `linear-gradient(95deg, ${pal.primary}, ${pal.secondary})`,
+                color: "#050811",
+                fontSize: 28,
+                fontWeight: 900,
+                letterSpacing: 1.2,
+                padding: "10px 26px",
+                borderRadius: 999,
+                boxShadow: `0 10px 32px ${pal.glow}`,
+                transform: `scale(${interpolate(statPop, [0, 1], [0.85, 1])})`,
+              }}
+            >
+              {ch.statValue}
+            </span>
+          ) : null}
+          {ch.statLabel ? (
+            <span style={{ color: "rgba(255,255,255,0.82)", fontSize: 20, fontWeight: 800, letterSpacing: 2.0 }}>
+              {ch.statLabel}
+            </span>
+          ) : null}
+          {ch.domain ? (
+            <span style={{ color: pal.primary, fontSize: 19, fontWeight: 700, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", marginLeft: "auto" }}>
+              {ch.domain}
+            </span>
+          ) : null}
+        </div>
+
+        {/* Chapter main headline */}
+        <div
+          style={{
+            color: "#ffffff",
+            fontSize: ch.title.length > 36 ? 56 : 66,
+            fontWeight: 900,
+            lineHeight: 1.08,
+            letterSpacing: -1.8,
+            marginBottom: 34,
+            textShadow: "0 14px 36px rgba(0,0,0,0.8)",
+          }}
+        >
+          {ch.title}
+        </div>
+
+        {/* Progressive plain-English bullet cards */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 26 }}>
+          {(ch.points || []).slice(0, 3).map((pt, idx) => {
+            const pPop = spring({ frame: Math.max(0, localFrame - (idx * 8 + 4)), fps, config: SPRING_SNAPPY });
+            return (
+              <div
+                key={idx}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                  padding: "20px 28px",
+                  borderRadius: 20,
+                  backgroundColor: "rgba(0, 0, 0, 0.52)",
+                  borderLeft: `6px solid ${idx % 2 === 0 ? pal.primary : pal.secondary}`,
+                  backdropFilter: "blur(18px)",
+                  opacity: pPop,
+                  transform: `translateX(${interpolate(pPop, [0, 1], [-20, 0])}px)`,
+                }}
+              >
+                <span style={{ color: idx % 2 === 0 ? pal.primary : pal.secondary, fontSize: 22, fontWeight: 900 }}>
+                  0{idx + 1}
+                </span>
+                <span style={{ color: "#f8fafc", fontSize: 28, fontWeight: 700, lineHeight: 1.25 }}>
+                  {pt}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* "What happened next" & takeaway strip */}
+        {ch.whatHappenedNext ? (
+          <div
+            style={{
+              padding: "18px 26px",
+              borderRadius: 18,
+              background: `linear-gradient(95deg, ${pal.soft} 0%, rgba(0,0,0,0.58) 100%)`,
+              border: `1.5px solid ${pal.border}`,
+              color: "#ffffff",
+              fontSize: 23,
+              fontWeight: 800,
+              marginBottom: 14,
+            }}
+          >
+            <span style={{ color: pal.primary, marginRight: 10, letterSpacing: 1.5, fontSize: 18 }}>
+              WHAT HAPPENED NEXT →
+            </span>
+            {ch.whatHappenedNext}
+          </div>
+        ) : null}
+
+        {ch.takeaway ? (
+          <div style={{ color: "rgba(255,255,255,0.86)", fontSize: 23, fontWeight: 700 }}>
+            <span style={{ color: pal.secondary, fontWeight: 900 }}>TAKEAWAY: </span>
+            {ch.takeaway}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Chapter transition bumper overlay */}
+      {bumperAlpha > 0.02 && (
+        <AbsoluteFill
+          style={{
+            backgroundColor: `rgba(5, 8, 17, ${(bumperAlpha * 0.72).toFixed(2)})`,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 35,
+            opacity: bumperAlpha,
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ color: pal.primary, fontSize: 26, fontWeight: 900, letterSpacing: 4.5, marginBottom: 16 }}>
+            {ch.label} • {ch.timestamp}
+          </div>
+          <div style={{ color: "#ffffff", fontSize: 64, fontWeight: 900, textAlign: "center", maxWidth: 1200, padding: "0 60px" }}>
+            {ch.title}
+          </div>
+        </AbsoluteFill>
+      )}
+
+      {/* Adaptive lower-third captions (free to change animationStyle daily) */}
+      <SelectionCaption
+        captions={props.captions || []}
+        palette={pal}
+        animationStyle={props.captionAnimation || "selection_snap"}
+        top={892}
+        left={60}
+        right={640}
+        fontSize={40}
+        maxWidth={1120}
+      />
+
+      {/* Locked 2D MojaWire host overlaid cleanly on right foreground */}
+      <div
+        style={{
+          position: "absolute",
+          right: -120,
+          bottom: -24,
+          width: 780,
+          height: 760,
+          pointerEvents: "none",
+          zIndex: 25,
+          transform: "scale(0.96)",
+          transformOrigin: "50% 100%",
+        }}
+      >
+        <Presenter
+          pose={ch.pose || "explaining"}
+          poseStartSec={ch.startSec}
+          palette={pal}
+          wordTimings={props.wordTimings}
+        />
+      </div>
+
+      {/* Bottom chapter pill timeline */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 24,
+          left: 60,
+          right: 60,
+          display: "flex",
+          gap: 10,
+          zIndex: 32,
+        }}
+      >
+        {chapters.map((c, idx) => {
+          const isCur = idx === activeIdx;
+          const isPast = idx < activeIdx;
+          return (
+            <div
+              key={c.id}
+              style={{
+                flex: Math.max(0.6, (c.endSec - c.startSec) / 60),
+                height: 8,
+                borderRadius: 99,
+                backgroundColor: isCur ? pal.primary : isPast ? "rgba(255,255,255,0.48)" : "rgba(255,255,255,0.16)",
+                boxShadow: isCur ? `0 0 14px ${pal.glow}` : "none",
+              }}
+            />
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};

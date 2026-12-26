@@ -1,0 +1,14 @@
+{
+  "status": "no_credentials",
+  "message": "YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN not set; skipping live Analytics v2 pull.",
+  "videos": [],
+  "generatedAt": "2026-12-26T10:16:45.060251+00:00",
+  "recommendations": {
+    "shortsRulePatch": {},
+    "longformRulePatch": {},
+    "notes": [
+      "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
+      "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
+    ]
+  }
+}

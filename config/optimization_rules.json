@@ -1,15 +1,34 @@
 {
-  "version": 1,
-  "description": "Visual & pacing knobs for the Retention & Optimization Agent. Hard-locked components (2D MojaWire host identity and selection-box captions) are invariant.",
+  "version": 2,
+  "description": "Adaptive daily Shorts visual, pacing, and motion rules updated by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
   "maxMicroFrameHoldSec": 2.2,
   "cardEntranceStyle": "spring_punch",
+  "transitionStyle": "whip_slide",
+  "zoomIntensity": "medium",
+  "captionAnimation": "selection_snap",
+  "sfxDensity": "medium",
   "hookIntensity": "high",
   "endingStyle": "comment_bait_split",
+  "preferredBackgroundPool": [
+    "indigo_nebula",
+    "crimson_alert",
+    "cobalt_cyber",
+    "emerald_markets",
+    "slate_architect",
+    "amber_hardware"
+  ],
   "constraints": {
-    "lockedComponents": ["Presenter2D", "SelectionBoxCaptions"],
+    "lockedComponents": ["Presenter2D", "OriginalTTSVoice"],
     "maxMicroFrameHoldSecRange": [1.2, 3.0],
     "cardEntranceStyleOptions": ["spring_punch", "slide_whip", "scale_snap", "blur_glide"],
+    "transitionStyleOptions": ["whip_slide", "scale_through", "blur_swap", "flash_cut"],
+    "zoomIntensityOptions": ["subtle", "medium", "high"],
+    "captionAnimationOptions": ["selection_snap", "pop_bounce", "slide_rise", "pulse_glow"],
+    "sfxDensityOptions": ["low", "medium", "high"],
     "hookIntensityOptions": ["normal", "high", "ultra"],
     "endingStyleOptions": ["comment_bait_split", "seamless_loop", "hybrid_loop_split"]
-  }
+  },
+  "lastCompetitorBenchmark": null,
+  "lastRetentionAudit": null,
+  "updatedAt": "2026-12-26T00:00:00Z"
 }

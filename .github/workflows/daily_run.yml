@@ -43,7 +43,11 @@ jobs:
 
       - name: Generate unique story-driven scene plan (storyboard.json)
         run: |
-          python generate_scene_plan.py --input news_data.json --output storyboard.json --state state/last_render.json
+          python generate_scene_plan.py --input news_data.json --output storyboard.json --state state/last_render.json --rules config/optimization_rules.json
+
+      - name: Pre-render hook quality gate
+        run: |
+          python tools/hookscore.py --storyboard storyboard.json --mode short --fail-under 45
 
       - name: Synthesize locked neural voiceover, synced SFX & ambient bed
         run: |
@@ -67,14 +71,14 @@ jobs:
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
-      - name: Persist anti-repeat background state
+      - name: Persist anti-repeat background & weekly story archive
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/last_render.json
+          git add state/last_render.json state/weekly_stories.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update state/last_render.json [skip ci]"
+            git commit -m "chore: update render state & weekly story archive [skip ci]"
             git pull --rebase origin main || true
             git push origin HEAD:main || true
           fi
@@ -90,9 +94,10 @@ jobs:
             state/last_render.json
           retention-days: 7
 
-      - name: Upload AI-labeled Short to YouTube
+      - name: Upload AI-labeled Short to YouTube (with affiliates & disclosure comment)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python upload.py
+        run: |
+          python upload.py --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json

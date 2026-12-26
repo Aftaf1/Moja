@@ -1,0 +1,104 @@
+name: Weekly Long-Form Roundup (8-10 min)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 0'
+
+permissions:
+  contents: write
+
+jobs:
+  weekly-roundup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg & browser deps for Remotion
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Install Python deps
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Plan 8-10 min weekly roundup (longform_storyboard.json)
+        run: |
+          python generate_longform_plan.py \
+            --rules config/longform_rules.json \
+            --weekly-state state/weekly_stories.json \
+            --output longform_storyboard.json \
+            --metadata-output longform_metadata.json \
+            --thumbnail-spec thumbnail_spec.json
+
+      - name: Pre-render intro hook quality gate
+        run: |
+          python tools/hookscore.py --storyboard longform_storyboard.json --mode longform --fail-under 50
+
+      - name: Synthesize locked-voice long-form audio & chapter timestamps
+        run: |
+          python generate_sfx.py --out-dir remotion/public/sfx
+          python generate_longform_audio.py \
+            --storyboard longform_storyboard.json \
+            --metadata longform_metadata.json \
+            --output longform_mix.mp3 \
+            --sfx-dir remotion/public/sfx
+
+      - name: Install Remotion & copy audio
+        run: |
+          mkdir -p remotion/public
+          cp longform_mix.mp3 remotion/public/longform_mix.mp3
+          cd remotion
+          npm install
+
+      - name: Render 1280x720 High-CTR Thumbnail
+        run: |
+          cd remotion
+          node render.mjs --mode still --composition LongformThumbnail --props=../thumbnail_spec.json --output=../thumbnail.jpg --gl=angle
+
+      - name: Render 1920x1080 16:9 Weekly Roundup Video
+        run: |
+          cd remotion
+          node render.mjs --composition MainLongform --props=../longform_storyboard.json --output=../video_longform.mp4 --gl=angle
+
+      - name: Verify video & audio with ffprobe
+        run: |
+          ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video_longform.mp4
+
+      - name: Upload Weekly Roundup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mojawire-weekly-longform
+          path: |
+            video_longform.mp4
+            thumbnail.jpg
+            longform_storyboard.json
+            longform_metadata.json
+          retention-days: 14
+
+      - name: Upload Long-Form Roundup to YouTube (affiliates + chapters + disclosure comment)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python upload.py \
+            --format longform \
+            --video video_longform.mp4 \
+            --metadata longform_metadata.json \
+            --storyboard longform_storyboard.json \
+            --thumbnail thumbnail.jpg
