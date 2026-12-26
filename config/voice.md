@@ -32,7 +32,14 @@
 - **Re-engage every ~75s**: Mini teaser or contrast bridge heading into the next chapter.
 - **Outro (~40s)**: Big-picture synthesis of the week, direct viewer question, and natural mention of any relevant tools in the description/pinned comment.
 
+## Strict Factual Grounding Rule (Mandatory — Zero Fabrication)
+- The **narration**, **on-screen stat cards**, **terminal snippets**, and **A/B ending prompt** MUST stick strictly to the **exact facts, product names, and numbers** present in the fetched article **headline and summary**.
+- **Never invent, extrapolate, or substitute terms.** For example, never turn a vibe-codable `$99` phone OS article into *"Linux unveiled a new AI brain"*, never insert `"Devin"` or `"iPhone"` if those names are not in the article, and never invent `"math tests"`, `"outage fixes"`, or `"top test results"` that the source did not report.
+- Plain-English simplification may only simplify phrasing of words that actually exist in the article — it must **never** change the subject, product category, price meaning (e.g. a `$99` phone price is a *listed price*, not a *company value*), or reported claims.
+- Every stat card label/value, terminal snippet line, and A/B debate side must map directly to facts or terms in the headline/summary (or verified source domain / HN metrics when present). If the article does not give a second stat or quote, reuse an exact grounded detail from the headline/summary rather than inventing filler.
+
 ## Banned Phrases & Anti-Patterns
 - "Hey guys", "Welcome back", "Today in AI news", "In this video we're going to"
 - "Revolutionary", "game-changer", "mind-blowing", "insane" without a real number
 - "Breakthrough or pure hype?", "Smart move or too early?", "Drop a like and subscribe!" (keep CTAs specific to the topic)
+- "unveiled a newer AI brain", "handles tough problems step by step", or any claim/entity/number absent from the article headline and summary

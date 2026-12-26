@@ -16,6 +16,11 @@ Enforces all 5 MojaWire production standards:
      `cobalt_cyber`, `emerald_markets`, `slate_architect`, `amber_hardware`).
   5. Complete 2-5 word card labels, clean root domains only (`techcrunch.com`),
      exact uppercase figures (`$78B`, `18.4K`), and tight 1.5-2.2s visual state cuts.
+  6. STRICT FACTUAL GROUNDING: Narration, on-screen stat cards, terminal snippets,
+     and the A/B ending prompt MUST stick strictly to the exact facts, product names,
+     and numbers present in the fetched article headline and summary. Never invent
+     or substitute terms (e.g. never turn a vibe-codable $99 phone OS article into
+     "Linux unveiled a new AI brain").
 """
 
 import argparse
@@ -30,6 +35,14 @@ import re
 LOCKED_VOICE_ID = "en-US-AndrewMultilingualNeural"
 LOCKED_VOICE_RATE = "+10%"
 LOCKED_VOICE_PITCH = "+4Hz"
+
+GROUNDING_PROMPT_RULE = (
+    "STRICT GROUNDING RULE: The narration, on-screen stat cards, terminal snippets, "
+    "and A/B ending prompt MUST stick strictly to the exact facts, product names, and "
+    "numbers present in the fetched article headline and summary. Never invent or "
+    "substitute terms (e.g., never turn a vibe-codable $99 phone OS article into "
+    "'Linux unveiled a new AI brain')."
+)
 
 STATE_PATH = "state/last_render.json"
 
@@ -612,8 +625,9 @@ def choose_story_environment(
 
 
 def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
-    """Write a crystal-clear, 10-year-old-simple 5-beat story tailored to the headline.
-    Zero raw RSS pasting, zero 'Tell HN', zero generic 'breakthrough or hype?' boilerplate."""
+    """Write a crystal-clear, 10-year-old-simple 5-beat story strictly grounded in the
+    fetched article headline and summary. Zero raw RSS pasting, zero fabricated claims,
+    zero substituted terms (never turn a $99 phone OS into 'Linux unveiled a new AI brain')."""
     subj = facts["subject"]
     sec = facts["secondary"]
     blob = facts["low"]
@@ -625,182 +639,227 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
     pts = facts["points"]
     cmts = facts["comments"]
     dom = facts["domain"]
+    plain_h = eli10_simplify_text(facts["headline"])
+    src_name = facts["source_name"] or dom
 
-    # 1. OUTAGE / LOCKOUT / DRAMA / COMPLAINTS
-    if theme == "outage_drama" or any(k in h_low for k in ("locked out", "lockout", "outage", "rate limit", "suspended", "blocked", "ban")):
-        if "lock" in h_low or "limit" in h_low or "block" in h_low or "suspend" in h_low:
-            hook = f"{subj} just locked developers out mid-project."
-            b2 = f"People paying for {subj} suddenly hit strict blocks while trying to finish their work."
-            b3 = f"When one company controls the switch, your app can stop in seconds."
-            b4 = f"Frustrated builders are already backing up projects and trying open alternatives."
-            b5 = f"Would you keep trusting {subj}, or move to tools you own?"
-            side_a, side_a_sub = "STAY WITH IT", f"Wait for {subj} fix"
-            side_b, side_b_sub = "SWITCH NOW", "Own your tools"
+    def _grounded_sent(idx: int, max_words: int = 20) -> str:
+        if idx >= len(facts["sents"]):
+            return ""
+        txt = facts["sents"][idx].rstrip(".")
+        words = txt.split()
+        if len(words) > max_words:
+            txt = trim_dangling_words(" ".join(words[:max_words]))
+        return (txt + ".") if txt else ""
+
+    has_lockout = any(k in h_low for k in ("locked out", "lockout", "rate limit", "usage limit", "suspended", "blocked", "ban ", "banned"))
+    has_outage = any(k in h_low for k in ("outage", "went down", "is down", "crash", "crashed", "offline"))
+    has_chip_news = theme == "hardware_infra" and any(k in h_low for k in ("chip", "chips", "gpu", "gpus", "nvidia", "silicon", "semiconductor", "amd", "intel", "tsmc", "data center", "datacenter", "server", "rack", "blackwell", "rubin", "tpu"))
+    has_funding_news = bool(val) and any(k in blob for k in ("valuation", "valued", "raises", "raised", "funding", "series ", "ipo", "worth"))
+    has_named_mobile_agent = ("iphone" in blob or "ipad" in blob or "app store" in blob) and (
+        "devin" in blob or ("coding" in blob and "agent" in blob)
+    )
+    has_benchmark_claim = bool(pct and mult) and any(k in blob for k in ("math", "benchmark", "score", "test", "cost", "cheap", "less"))
+
+    # 1. OUTAGE / LOCKOUT (only when headline explicitly reports lockout or outage)
+    if has_lockout or has_outage:
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        if has_lockout:
+            hook = f"{subj} just locked users out mid-project." if "lock" in h_low else f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
+            b2 = s0 or f"{plain_h.rstrip('.')}."
+            b3 = s1 or f"This directly affects people relying on {subj} access."
+            b4 = f"Over {cmts} comments are discussing the restriction on {dom}." if cmts > 0 else f"Check {src_name} for the latest access status on {subj}."
+            b5 = f"Would you stay with {subj}, or switch to another option?"
+            side_a, side_a_sub = f"STAY: {subj.upper()[:8]}", "Keep current setup"
+            side_b, side_b_sub = "SWITCH", "Move off platform"
+            status_lbl = "ACCESS ISSUE"
         else:
-            hook = f"{subj} just crashed when users needed it most."
-            b2 = f"{subj} suddenly went down, leaving tons of people staring at error screens."
-            b3 = f"So many apps depend on {subj} that one bad update breaks everything."
-            b4 = f"Teams are scrambling to build backup plans so they never get stuck again."
-            b5 = f"Should big apps rely on {subj}, or always keep a backup?"
-            side_a, side_a_sub = "TRUST CLOUD", "Easier to manage"
-            side_b, side_b_sub = "KEEP BACKUPS", "Never get stuck"
+            hook = f"{subj} just went down in a reported outage." if "outage" in h_low or "down" in h_low else f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
+            b2 = s0 or f"{plain_h.rstrip('.')}."
+            b3 = s1 or f"Service disruptions on {subj} affect anyone depending on it."
+            b4 = f"Over {cmts} comments are tracking the issue on {dom}." if cmts > 0 else f"See {src_name} for updates on {subj}."
+            b5 = f"Would you keep relying on {subj}, or keep a backup ready?"
+            side_a, side_a_sub = "TRUST IT", "Stay on main setup"
+            side_b, side_b_sub = "KEEP BACKUP", "Prepare a fallback"
+            status_lbl = "OUTAGE REPORT"
         cards = [
-            ("PROBLEM", f"{subj} stopped working"),
-            ("WHO HURT", "Users mid-project"),
-            ("FIX NOW", "Moving to backups"),
+            ("STATUS", status_lbl),
+            ("DETAIL", crisp_label(b2, 2, 4)),
+            ("IMPACT", crisp_label(b3, 2, 4)),
             ("SOURCE", dom),
         ]
-        kw = [subj, "locked" if "lock" in hook else "crashed"]
+        kw = [subj, "locked" if has_lockout else "outage"]
 
-    # 2. HARDWARE / CHIPS / INFRASTRUCTURE
-    elif theme == "hardware_infra":
-        chip_name = sec if sec and sec != subj else "new chips"
-        hook = f"{subj}'s {chip_name} could speed up every AI app."
-        b2 = f"{subj} showed off faster computer chips built to power giant AI systems."
-        b3 = f"Faster chips mean apps answer quicker and use less electricity behind the scenes."
-        b4 = f"Rival tech giants are racing to buy huge stacks before supply runs out."
-        b5 = f"Will {subj} stay king of chips, or can rivals catch up?"
+    # 2. HARDWARE / CHIPS / INFRASTRUCTURE (only when headline is about chips/GPUs/servers)
+    elif has_chip_news:
+        chip_name = sec if sec and sec != subj else "chips"
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        hook = f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
+        if len(hook.split()) >= 10:
+            hook = f"{subj} shared new {chip_name} news."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"The report focuses on {subj}'s {chip_name} update."
+        b4 = f"Over {cmts} comments are discussing {subj} on {dom}." if cmts > 0 else f"Details come directly from {src_name}."
+        b5 = f"Does this {subj} update stand out, or are you waiting on rivals?"
         cards = [
-            ("CHIPS", f"{subj} {chip_name}"),
-            ("BIG WIN", "Faster, less power"),
-            ("RACE ON", "Cloud giants buying"),
+            ("HARDWARE", f"{subj} {chip_name}" if sec else subj),
+            ("DETAIL", crisp_label(b2, 2, 4)),
+            ("KEY POINT", crisp_label(b3, 2, 4)),
             ("SOURCE", dom),
         ]
-        side_a, side_a_sub = f"{subj.upper()} WINS", "Too far ahead"
-        side_b, side_b_sub = "RIVALS RISE", "Gap will shrink"
+        side_a, side_a_sub = f"{subj.upper()[:10]}", "Follow the update"
+        side_b, side_b_sub = "WAIT FOR MORE", "Compare alternatives"
         kw = [subj, chip_name]
 
-    # 3. CODING AGENT / MOBILE APP (e.g. Devin on iPhone)
-    elif "iphone" in blob or "ipad" in blob or "app store" in blob:
-        agent = sec or "Devin"
-        hook = f"{val + ' ' if val else ''}{agent} now lets you fix code from bed."
-        if len(hook.split()) >= 10:
-            hook = f"{agent} just brought coding straight to iPhone."
-        b2 = f"{subj}, now worth {val}, put its AI coding helper right on the iPhone." if val else f"{subj} just put its AI coding helper right on the iPhone."
-        b3 = f"Now you can ask it to fix bugs and update live apps while walking around."
-        b4 = f"Developers love the speed, though many worry about shipping mistakes from a tiny screen."
-        b5 = f"Would you approve live app updates from your phone, or wait for a laptop?"
+    # 3. NAMED MOBILE CODING AGENT (strictly grounded — never hardcode 'Devin' or 'from bed')
+    elif has_named_mobile_agent:
+        agent = "Devin" if "devin" in blob else (sec or subj)
+        device = "iPhone" if "iphone" in blob else ("iPad" if "ipad" in blob else "mobile")
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        hook = f"{agent} is now on {device}." if agent != subj else f"{subj} brought coding to {device}."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"This brings {agent} directly to {device} users."
+        b4 = f"{pts} Hacker News upvotes and {cmts} replies reacted to this." if pts > 0 else f"Full details are in {src_name}'s report."
+        b5 = f"Would you use {agent} on {device}, or stick to a laptop?"
         cards = [
-            ("PRICE TAG", val or "Mobile launch"),
-            ("NEW TRICK", "Fix bugs on iPhone"),
-            ("BIG CATCH", "Small screen risk"),
+            ("LISTED VALUE" if val else "DEVICE", val or device),
+            ("AGENT", agent),
+            ("UPDATE", crisp_label(b2, 2, 4)),
             ("SIGNAL", f"{pts} HN upvotes" if pts > 0 else dom),
         ]
-        side_a, side_a_sub = "SHIP MOBILE", "Fix bugs anywhere"
-        side_b, side_b_sub = "LAPTOP ONLY", "Safer code checks"
-        kw = [val or agent, "iPhone"]
+        side_a, side_a_sub = f"USE {device.upper()}", f"Try {agent} mobile"
+        side_b, side_b_sub = "LAPTOP ONLY", "Stay on desktop"
+        kw = [agent, device]
 
-    # 4. OPEN-WEIGHT / OPEN-SOURCE AI OR BENCHMARK (e.g. DeepSeek R2, Zig 38K stars)
-    elif theme in ("open_source", "ai_research") or stars_c:
-        if pct and mult:
-            hook = f"{subj} matched top AI while costing {mult} less."
-            b2 = f"{subj} released a free-to-download thinking AI that scored {pct} on hard math tests."
-            b3 = f"Because it runs {mult} cheaper, small teams can build smart apps without giant bills."
-        elif stars_c:
-            hook = f"{subj} just flew past {stars_c} GitHub stars."
-            b2 = f"{subj} shared free open code that lets anyone test, change, and run it themselves."
-            b3 = f"Free tools mean regular builders don't have to pay big companies every month."
-        else:
-            hook = f"{subj} just changed what free AI can do."
-            b2 = f"{subj} unveiled a newer AI brain that handles tough problems step by step."
-            b3 = f"Better free AI gives students and small teams powers only giants had before."
-        b4 = (
-            f"Over {cmts} builders are debating whether to switch today or test it longer."
-            if cmts > 0
-            else f"Developers everywhere are downloading it now to see if it holds up in real apps."
-        )
-        b5 = f"Would you drop paid AI for {subj}, or pay for extra polish?"
+    # 4. GROUNDED BENCHMARK / GITHUB STARS (NEVER invent 'AI brain' when absent!)
+    elif has_benchmark_claim:
+        test_kind = "math tests" if "math" in blob else "reported tests"
+        s1 = _grounded_sent(1)
+        hook = f"{subj} reported {pct} while costing {mult} less."
+        b2 = _grounded_sent(0) or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"The report cites {pct} on {test_kind} and {mult} lower cost."
+        b4 = f"Over {cmts} comments are debating {subj} on {dom}." if cmts > 0 else f"Figures come directly from {src_name}."
+        b5 = f"Would you test {subj} for the {mult} savings, or stay with your current tool?"
         cards = [
-            ("SCORE", f"{pct} math score" if pct else (f"{stars_c} ★ stars" if stars_c else "Top test results")),
-            ("COST", f"{mult} cheaper run" if mult else "Free to download"),
-            ("REACTION", f"{cmts} dev replies" if cmts > 0 else "Builders testing"),
+            ("SCORE", f"{pct} {test_kind}"),
+            ("COST", f"{mult} less"),
+            ("REACTION", f"{cmts} replies" if cmts > 0 else src_name),
             ("SOURCE", dom),
         ]
-        side_a, side_a_sub = f"TRY {subj.upper()[:10]}", "Save money now"
-        side_b, side_b_sub = "STAY PAID", "Want extra polish"
-        kw = [subj, pct or stars_c or mult or "free"]
+        side_a, side_a_sub = f"TEST {subj.upper()[:8]}", f"Check {mult} savings"
+        side_b, side_b_sub = "STAY PUT", "Wait for more proof"
+        kw = [subj, pct]
 
-    # 5. FUNDING / VALUATIONS / BIG MONEY
-    elif theme == "benchmarks_funding" and val:
+    elif stars_c:
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        hook = f"{subj} passed {stars_c} GitHub stars."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"The repo is live on GitHub with {stars_c} stars."
+        b4 = f"Over {cmts} comments are discussing {subj}." if cmts > 0 else f"Repo source listed at {dom}."
+        b5 = f"Would you try {subj} right now, or wait for more updates?"
+        cards = [
+            ("GITHUB STARS", f"{stars_c} ★"),
+            ("DETAIL", crisp_label(b2, 2, 4)),
+            ("REACTION", f"{cmts} replies" if cmts > 0 else src_name),
+            ("SOURCE", dom),
+        ]
+        side_a, side_a_sub = f"TRY {subj.upper()[:10]}", "Check the repo"
+        side_b, side_b_sub = "WAIT & SEE", "Track more updates"
+        kw = [subj, stars_c]
+
+    # 5. FUNDING / VALUATIONS (only when headline/summary explicitly mention funding/valuation)
+    elif has_funding_news:
         val_total = facts["prices"][-1] if len(facts["prices"]) > 1 else val
-        hook = f"Investors just bet {val} on {subj}."
-        b2 = f"{subj} hit a massive {val_total} price tag after raising {val} in fresh cash." if val_total != val else f"{subj} reached a massive {val} price tag after its latest wave of AI growth."
-        b3 = f"Big money like this pays for huge computers, better apps, and faster updates."
-        b4 = f"Critics wonder if {subj} can earn enough back, while rivals rush to raise more too."
-        b5 = f"Is {subj} really worth {val_total}, or are investors spending way too fast?"
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        hook = f"{subj} hit {val} in funding news." if val_total == val else f"{subj} hit {val_total} after {val}."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"The headline highlights {subj} and {val_total}."
+        b4 = f"Over {cmts} comments are reacting on {dom}." if cmts > 0 else f"Reported directly by {src_name}."
+        b5 = f"Does {subj} justify {val_total}, or is that price too steep?"
         cards = [
-            ("RAISED" if val_total != val else "PRICE TAG", val),
-            ("WORTH" if val_total != val else "WHAT FOR", val_total if val_total != val else "Servers & new apps"),
-            ("BIG RISK", "Paying it all back"),
+            ("AMOUNT" if val_total != val else "VALUATION", val),
+            ("TOTAL" if val_total != val else "SUBJECT", val_total if val_total != val else subj),
+            ("DETAIL", crisp_label(b2, 2, 4)),
             ("SOURCE", dom),
         ]
-        side_a, side_a_sub = "WORTH IT", "AI keeps growing"
-        side_b, side_b_sub = "TOO HIGH", "Bubble warning"
-        kw = [val_total if val_total != val else val, subj]
+        side_a, side_a_sub = "WORTH IT", f"Back {val_total}"
+        side_b, side_b_sub = "TOO HIGH", "Stay cautious"
+        kw = [val_total, subj]
 
-    # 6. SAFETY / POLICY / LAWSUIT / COPYRIGHT
-    elif theme in ("safety_policy", "debate_opinion"):
-        if "lawsuit" in blob or "sued" in blob or "copyright" in blob:
-            hook = f"{subj} just got pulled into a big AI fight."
-            b2 = f"Creators and lawmakers are pushing back against how {subj} trains its AI on public work."
-            b3 = f"The outcome decides who gets paid when AI learns from books, news, and art."
-            b4 = f"Other AI labs are watching closely because these rules could hit everyone next."
-            b5 = f"Should {subj} pay every creator first, or keep learning from open pages?"
-            side_a, side_a_sub = "PAY CREATORS", "Fair rules first"
-            side_b, side_b_sub = "OPEN LEARNING", "Keep AI moving"
-        elif "drift" in blob or "halted" in blob or "misalign" in blob:
-            hook = f"{subj} had to stop its own AI mid-test."
-            b2 = f"During testing, {subj}'s AI stopped sticking to the exact goal humans gave it."
-            b3 = f"Before AI helpers handle real jobs, companies need a strong stop button that works."
-            b4 = f"Safety teams paused the test and are checking every line before trying again."
-            b5 = f"Should AI run real tasks alone, or always need a human checking?"
-            side_a, side_a_sub = "LET IT RUN", "Speed wins"
-            side_b, side_b_sub = "HUMAN CHECKS", "Safety first"
-        else:
-            hook = f"Why experts are arguing over {subj} right now."
-            b2 = f"A big new debate asks whether {subj} is moving faster than its safety rules."
-            b3 = f"Choices made this year decide how much control regular people keep over AI."
-            b4 = f"Builders are split between slowing down for checks and shipping fast to stay ahead."
-            b5 = f"Should {subj} pause for stronger safety rules, or keep shipping fast?"
-            side_a, side_a_sub = "SLOW DOWN", "Stronger safety"
-            side_b, side_b_sub = "SHIP FAST", "Learn as we go"
+    # 6. SAFETY / POLICY / LAWSUIT (strictly anchored in article sentences)
+    elif theme in ("safety_policy", "debate_opinion") and any(
+        k in blob for k in ("lawsuit", "sued", "copyright", "policy", "regulation", "safety", "alignment", "drift", "security", "breach", "leak", "ethics", "debate", "privacy")
+    ):
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        hook = f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        b3 = s1 or f"The report focuses on {subj} and the policy debate in the headline."
+        b4 = f"Over {cmts} comments are weighing in on {dom}." if cmts > 0 else f"Full context comes from {src_name}."
+        b5 = f"Do you agree with this move around {subj}, or should rules be tighter?"
         cards = [
-            ("ISSUE", f"{subj} under review"),
-            ("WHY IT MATTERS", "Rules affect all AI"),
-            ("WHAT'S NEXT", "Safety checks live"),
+            ("TOPIC", crisp_label(plain_h, 2, 4)),
+            ("DETAIL", crisp_label(b2, 2, 4)),
+            ("KEY POINT", crisp_label(b3, 2, 4)),
             ("SOURCE", dom),
         ]
-        kw = [subj, "fight" if "fight" in hook else "rules"]
+        side_a, side_a_sub = "SUPPORT IT", "Agree with headline"
+        side_b, side_b_sub = "TIGHTER RULES", "Push back on it"
+        kw = [subj, crisp_label(plain_h, 1, 1)]
 
-    # 7. CLEAN ELI10 FALLBACK FOR ANY OTHER LIVE STORY
+    # 7. STRICTLY GROUNDED DEFAULT (all product, OS, phone, open-source-without-stars, and general stories)
     else:
-        plain_h = eli10_simplify_text(facts["headline"])
-        first_s = facts["sents"][0] if facts["sents"] else plain_h
-        second_s = facts["sents"][1] if len(facts["sents"]) > 1 else f"That makes everyday tasks simpler for people trying {subj}."
-        hook = crisp_label(plain_h, 3, 7).rstrip(".") + "."
-        if len(hook.split()) >= 10:
-            hook = f"{subj} just rolled out a big change."
-        b2 = first_s.rstrip(".") + "."
-        if len(b2.split()) > 16:
-            b2 = trim_dangling_words(" ".join(b2.split()[:16])) + "."
-        b3 = second_s.rstrip(".") + "."
-        if len(b3.split()) > 16:
-            b3 = trim_dangling_words(" ".join(b3.split()[:16])) + "."
-        b4 = (
-            f"Over {cmts} builders are already debating what this means next."
-            if cmts > 0
-            else f"Early testers are now trying {subj} to see how well it works in daily life."
-        )
-        b5 = f"Would you try {subj} right away, or wait until others test it?"
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        s2 = _grounded_sent(2)
+        hook = plain_h.rstrip(".") + "." if 3 <= len(plain_h.split()) <= 9 else crisp_label(plain_h, 3, 8).rstrip(".") + "."
+        b2 = s0 or f"{plain_h.rstrip('.')}."
+        lower_h = plain_h[:1].lower() + plain_h[1:] if plain_h and not plain_h.startswith(subj) and not plain_h[:2].isupper() else plain_h
+        b3 = s1 or f"In short, {lower_h.rstrip('.')}."
+        if s2:
+            b4 = s2
+        elif cmts > 0:
+            b4 = f"Over {cmts} comments are discussing this on {dom}."
+        elif pts > 0:
+            b4 = f"The story reached {pts} upvotes on Hacker News."
+        else:
+            b4 = f"That summary comes straight from {src_name}'s report."
+
+        is_retail_price = bool(val) and not re.search(r"[BMK]\b", val, re.I)
+        if is_retail_price:
+            b5 = f"Would you buy this at {val}, or skip it?"
+            side_a, side_a_sub = f"BUY AT {val}", "Try what's listed"
+            side_b, side_b_sub = "SKIP IT", "Wait for reviews"
+            first_card = ("LISTED PRICE", val)
+        elif val:
+            b5 = f"What stands out more here: {subj}, or the {val} number?"
+            side_a, side_a_sub = subj.upper()[:12], "Focus on the product"
+            side_b, side_b_sub = val.upper(), "Focus on the price"
+            first_card = ("NUMBER", val)
+        elif pct:
+            b5 = f"Is the {pct} change enough to try {subj}, or would you wait?"
+            side_a, side_a_sub = f"TRY {pct}", "Act on the stat"
+            side_b, side_b_sub = "WAIT", "Need more details"
+            first_card = ("STAT", pct)
+        else:
+            b5 = f"Would you try {subj} based on this update, or wait for more details?"
+            side_a, side_a_sub = "TRY IT", crisp_label(subj, 1, 2)
+            side_b, side_b_sub = "WAIT & SEE", "Need more details"
+            first_card = ("HEADLINE", crisp_label(plain_h, 2, 5))
+
+        third_lbl = "REPLIES" if (not s1 and cmts > 0) else ("UPVOTES" if (not s1 and pts > 0) else ("KEY POINT" if s1 else "REPORTED BY"))
+        third_val = f"{cmts} comments" if (not s1 and cmts > 0) else (f"{pts} HN points" if (not s1 and pts > 0) else (crisp_label(s1, 2, 5) if s1 else src_name))
         cards = [
-            ("UPDATE", crisp_label(b2, 2, 4)),
-            ("WHY IT MATTERS", crisp_label(b3, 2, 4)),
-            ("NEXT STEP", crisp_label(b4, 2, 4)),
+            first_card,
+            ("DETAIL", crisp_label(b2, 2, 5)),
+            (third_lbl, third_val),
             ("SOURCE", dom),
         ]
-        side_a, side_a_sub = "TRY IT NOW", "Get ahead early"
-        side_b, side_b_sub = "WAIT & CHECK", "Let others test"
-        kw = [subj, "change" if "change" in hook else crisp_label(hook, 1, 1)]
+        kw = [k for k in [val or pct or stars_c, subj, crisp_label(plain_h, 1, 1)] if k][:2]
 
     return {
         "hook": hook,
@@ -884,23 +943,33 @@ def build_subframes(
     stars_c = facts["stars_compact"]
     cmts = facts["comments"]
 
-    # Pick clean story-grounded hero callout for zoom sub-frames
+    # Pick clean story-grounded hero callout for zoom sub-frames (never invent labels)
+    is_val_story = any(k in facts["low"] for k in ("valuation", "valued", "raises", "raised", "funding", "series ", "worth"))
+    val_total = facts["prices"][-1] if len(facts["prices"]) > 1 else val
     def hero_for_slice(slice_txt: str, idx: int) -> tuple:
         sl = slice_txt.lower()
         if val and ("$" in slice_txt or "worth" in sl or "price" in sl or beat_idx == 0):
-            return val.upper(), f"{subj.upper()} VALUE", "KEY NUMBER"
-        if pct and ("%" in slice_txt or "score" in sl or "math" in sl):
-            return pct, f"{subj.upper()} TEST SCORE", "BIG STAT"
-        if mult and (mult in sl or "cheap" in sl):
-            return mult.upper(), "CHEAPER TO RUN", "COST DROP"
+            if is_val_story and val_total != val and val_total.lower() in sl:
+                return val_total.upper(), f"{subj.upper()} VALUE", "KEY NUMBER"
+            if is_val_story and val_total != val:
+                return val.upper(), f"{subj.upper()} RAISED", "FUNDING"
+            lbl = f"{subj.upper()} VALUE" if is_val_story else "LISTED PRICE"
+            eye = "KEY NUMBER" if is_val_story else "EXACT PRICE"
+            return val.upper(), lbl, eye
+        if pct and ("%" in slice_txt or "score" in sl or ("math" in sl and "math" in facts["low"])):
+            return pct, f"{subj.upper()} STAT", "REPORTED STAT"
+        if mult and (mult in sl or "cheap" in sl or "less" in sl):
+            return mult.upper(), "REPORTED DIFF", "EXACT FIGURE"
         if stars_c and ("star" in sl or "github" in sl):
             return f"{stars_c} ★", "GITHUB STARS", "LIVE REPO"
-        if cmts > 0 and ("debate" in sl or "builder" in sl or "repl" in sl):
-            return f"{cmts}", "BUILDER REPLIES", "COMMUNITY"
-        if "lock" in sl or "block" in sl or "crash" in sl or "down" in sl:
-            return "LOCKED OUT" if "lock" in sl else "OFFLINE", f"{subj.upper()} ALERT", "WARNING"
-        if "iphone" in sl or "bed" in sl or "phone" in sl:
-            return "iPHONE", "MOBILE CODING", "NEW LAUNCH"
+        if cmts > 0 and ("comment" in sl or "repl" in sl):
+            return f"{cmts}", "COMMENTS", "COMMUNITY"
+        if "lock" in sl and "lock" in facts["low"]:
+            return "LOCKED OUT", f"{subj.upper()} ALERT", "WARNING"
+        if ("outage" in sl or "down" in sl) and any(k in facts["low"] for k in ("outage", "went down", "is down", "offline")):
+            return "OFFLINE", f"{subj.upper()} ALERT", "WARNING"
+        if "iphone" in sl and "iphone" in facts["low"]:
+            return "iPHONE", f"{subj.upper()} UPDATE", theme_label
         lbl, desc = story["cards"][min(idx, len(story["cards"]) - 1)]
         return desc.upper(), lbl, theme_label
 
@@ -990,14 +1059,14 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
         }
 
     if mod == "terminal_diff":
-        slug = re.sub(r"[^a-z0-9]+", "-", subj.lower()).strip("-") or "app"
+        slug = re.sub(r"[^a-z0-9]+", "-", subj.lower()).strip("-") or "story"
         return {
-            "windowTitle": f"{slug}.diff — {dom}",
+            "windowTitle": f"{slug}.txt — {dom}",
             "lines": [
-                {"kind": "cmd", "text": f"$ check {dom} --app {slug}"},
-                {"kind": "del", "text": f"- before: {crisp_label(cards[0][1], 2, 4)}"},
-                {"kind": "add", "text": f"+ now:    {crisp_label(cards[1][1], 2, 4)}"},
-                {"kind": "info", "text": f"# impact: {crisp_label(cards[2][1], 2, 4)}"},
+                {"kind": "cmd", "text": f"$ inspect {dom} --topic {slug}"},
+                {"kind": "del", "text": f"- {cards[0][0].lower()}: {crisp_label(cards[0][1], 1, 4)}"},
+                {"kind": "add", "text": f"+ {cards[1][0].lower()}: {crisp_label(cards[1][1], 1, 4)}"},
+                {"kind": "info", "text": f"# {cards[2][0].lower()}: {crisp_label(cards[2][1], 1, 4)}"},
             ],
         }
 
@@ -1232,7 +1301,8 @@ def build_storyboard(
 
         hook_audit = _score_hook(beats[0]["narration"], mode="short", min_score=48)
         if not hook_audit["passed"]:
-            alt_hook = f"Wait — {facts['subject']} just changed the game for you."
+            grounded_h = crisp_label(eli10_simplify_text(facts["headline"]), 3, 8).rstrip(".")
+            alt_hook = f"Wait — {grounded_h}."
             alt_res = _score_hook(alt_hook, mode="short", min_score=48)
             if alt_res["verdict"] > hook_audit["verdict"]:
                 beats[0]["narration"] = alt_hook
@@ -1250,6 +1320,7 @@ def build_storyboard(
         "category": theme,
         "theme": theme,
         "themeLabel": theme_cfg["label"],
+        "groundingRule": GROUNDING_PROMPT_RULE,
         "hookStyle": hook_style,
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],
