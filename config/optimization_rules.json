@@ -2,12 +2,12 @@
   "version": 2,
   "description": "Adaptive daily Shorts visual, pacing, and motion rules updated by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
   "maxMicroFrameHoldSec": 2.1,
-  "cardEntranceStyle": "spring_punch",
+  "cardEntranceStyle": "slide_whip",
   "transitionStyle": "whip_slide",
   "zoomIntensity": "medium",
-  "captionAnimation": "selection_snap",
-  "sfxDensity": "medium",
-  "hookIntensity": "high",
+  "captionAnimation": "pop_bounce",
+  "sfxDensity": "high",
+  "hookIntensity": "ultra",
   "endingStyle": "comment_bait_split",
   "preferredBackgroundPool": [
     "indigo_nebula",
@@ -66,29 +66,29 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-26T11:33:20Z",
+    "date": "2026-12-26T11:57:53Z",
     "discoverySource": "youtube_api_v3_oauth",
-    "query": "how ai works #shorts",
-    "title": "\ud83e\uddec How Recombinant DNA Technology Works | AI Animated Biology \ud83d\udd2c\u2728",
-    "channel": "Liliac-ai-creation",
-    "url": "https://www.youtube.com/watch?v=FdsxqG7YM6M",
-    "techAnchor": "ai",
-    "score": 35090.7,
-    "views": 29226,
-    "likes": 415,
-    "comments": 3,
+    "query": "openai claude tool #shorts",
+    "title": "Claude Code vs Antigravity vs Codex: AI Video Editing Test \ud83e\udd2f #Shorts",
+    "channel": "Venoms Tech AI",
+    "url": "https://www.youtube.com/watch?v=8h1mzJsJB6Q",
+    "techAnchor": "claude",
+    "score": 310674.6,
+    "views": 253483,
+    "likes": 4319,
+    "comments": 231,
     "avgShotLengthSec": 2.1,
     "cutsPerMin": 26.0,
-    "geminiUsed": false,
-    "geminiMode": "error_empty",
-    "craftTakeaway": ""
+    "geminiUsed": true,
+    "geminiMode": "thumbnail_plus_metadata_fallback",
+    "craftTakeaway": "Multi-tool AI benchmarking shorts drive massive engagement through direct side-by-side comparisons and interactive commenting prompts."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T11:33:13Z",
+    "updatedAt": "2026-12-26T11:57:39Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T11:33:20Z"
+  "updatedAt": "2026-12-26T11:57:53Z"
 }

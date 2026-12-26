@@ -10,15 +10,15 @@
     60,
     90
   ],
-  "titleFormula": "{theme_hook} \u2014 Everything That Changed ({year})",
+  "titleFormula": "Action-Oriented Hook + Curiosity Gap + Platform/Tool Name ('Starting a Solo AI Business Using The New X Subscription')",
   "chapterRhythm": {
-    "introHookSec": 28,
+    "introHookSec": 18,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 28,
+    "durationSec": 18,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -35,17 +35,17 @@
     "accentSecondary": "#e7eaed",
     "highContrast": true,
     "contrastStd": 67.3,
-    "textWordCountMax": 4,
-    "emotion": "curiosity_urgency",
-    "focalPoint": "host_plus_hero_stat",
-    "layout": "split_left_text_right_host",
-    "badgeText": "WEEKLY AI BRIEF"
+    "textWordCountMax": 3,
+    "emotion": "excited",
+    "focalPoint": "The X app icon surrounded by a glowing energy ring",
+    "layout": "Human host on the left pointing toward centered app icons on the right",
+    "badgeText": "NEW"
   },
   "visualStyle": {
-    "captionAnimation": "selection_snap",
-    "cardEntranceStyle": "spring_punch",
+    "captionAnimation": "pop_bounce",
+    "cardEntranceStyle": "slide_whip",
     "chapterCardStyle": "cinematic_band",
-    "sfxDensity": "medium",
+    "sfxDensity": "high",
     "zoomIntensity": "medium",
     "preferredBackgroundPool": [
       "indigo_nebula",
@@ -56,7 +56,7 @@
       "amber_hardware"
     ],
     "transitionStyle": "whip_slide",
-    "hookIntensity": "high",
+    "hookIntensity": "ultra",
     "visualChangeSec": 4.5,
     "endingStyle": "next_video_bridge_plus_question"
   },
@@ -83,7 +83,7 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-26T11:33:20Z",
+    "date": "2026-12-26T11:57:53Z",
     "discoverySource": "youtube_api_v3_oauth",
     "query": "new ai tools workflow",
     "title": "Starting a Solo AI Business Using The New X Subscription",
@@ -91,22 +91,22 @@
     "url": "https://www.youtube.com/watch?v=F3MEjYzc1OY",
     "techAnchor": "ai",
     "durationSec": 999,
-    "score": 16938071.4,
-    "views": 15115258,
-    "likes": 1410,
+    "score": 16940045.9,
+    "views": 15117016,
+    "likes": 1411,
     "comments": 97,
     "hookCutsPerMin": 12.0,
     "endingCutsPerMin": 9.0,
-    "geminiUsed": false,
-    "geminiMode": "error_empty",
-    "craftTakeaway": ""
+    "geminiUsed": true,
+    "geminiMode": "thumbnail_plus_metadata_fallback",
+    "craftTakeaway": "Combine a familiar enthusiastic creator persona with clean graphic metaphors and clear step-by-step timestamps to maximize retention on complex AI productivity software tutorials."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T11:33:13Z",
+    "updatedAt": "2026-12-26T11:57:39Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T11:33:20Z"
+  "updatedAt": "2026-12-26T11:57:53Z"
 }
