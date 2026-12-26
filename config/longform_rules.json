@@ -15,10 +15,10 @@
     "introHookSec": 28,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
-    "visualChangeSec": 6.0
+    "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 30,
+    "durationSec": 28,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -30,10 +30,11 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#0f172a",
-    "accentPrimary": "#38bdf8",
-    "accentSecondary": "#facc15",
+    "dominantBg": "#08070a",
+    "accentPrimary": "#a9cafe",
+    "accentSecondary": "#b16d50",
     "highContrast": true,
+    "contrastStd": 67.0,
     "textWordCountMax": 4,
     "emotion": "curiosity_urgency",
     "focalPoint": "host_plus_hero_stat",
@@ -77,13 +78,30 @@
       "blur_glide"
     ]
   },
-  "lastCompetitorBenchmark": null,
+  "lastCompetitorBenchmark": {
+    "date": "2026-12-26T11:17:17Z",
+    "discoverySource": "youtube_api_v3_oauth",
+    "query": "how ai works visual explainer",
+    "title": "AI Simplified: 6 Concepts You Need to Know About Modern AI",
+    "channel": "IBM Technology",
+    "url": "https://www.youtube.com/watch?v=mUw27wG7uFA",
+    "durationSec": 529,
+    "score": 1603625.0,
+    "views": 1365918,
+    "likes": 11806,
+    "comments": 686,
+    "hookCutsPerMin": 12.0,
+    "endingCutsPerMin": 9.0,
+    "geminiUsed": false,
+    "geminiMode": "error_empty",
+    "craftTakeaway": ""
+  },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T10:26:47Z",
+    "updatedAt": "2026-12-26T11:17:11Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T10:26:47Z"
+  "updatedAt": "2026-12-26T11:17:17Z"
 }

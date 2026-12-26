@@ -1,7 +1,7 @@
 {
   "version": 2,
   "description": "Adaptive daily Shorts visual, pacing, and motion rules updated by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
-  "maxMicroFrameHoldSec": 2.2,
+  "maxMicroFrameHoldSec": 2.1,
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "zoomIntensity": "medium",
@@ -65,13 +65,29 @@
       "hybrid_loop_split"
     ]
   },
-  "lastCompetitorBenchmark": null,
+  "lastCompetitorBenchmark": {
+    "date": "2026-12-26T11:17:17Z",
+    "discoverySource": "youtube_api_v3_oauth",
+    "query": "explained in 60 seconds #shorts",
+    "title": "FNaF Afton Family Lore Explained In 20 Seconds Or Less | FNaF Movie MEME",
+    "channel": "ENDERTRAP CO.",
+    "url": "https://www.youtube.com/watch?v=xCMCaRprRi8",
+    "score": 8720308.8,
+    "views": 7231005,
+    "likes": 107459,
+    "comments": 1769,
+    "avgShotLengthSec": 2.1,
+    "cutsPerMin": 26.0,
+    "geminiUsed": false,
+    "geminiMode": "error_empty",
+    "craftTakeaway": ""
+  },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T10:26:47Z",
+    "updatedAt": "2026-12-26T11:17:11Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T10:26:47Z"
+  "updatedAt": "2026-12-26T11:17:17Z"
 }

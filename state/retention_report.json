@@ -1,8 +1,132 @@
 {
-  "status": "api_error",
-  "message": "YouTube Analytics v2 request failed (verify yt-analytics.readonly scope): ('invalid_scope: Bad Request', {'error': 'invalid_scope', 'error_description': 'Bad Request'})",
-  "videos": [],
-  "generatedAt": "2026-12-26T10:26:47.357790+00:00",
+  "status": "ok",
+  "message": "",
+  "httpStatus": null,
+  "scopeHint": "",
+  "videoErrors": [],
+  "channelTitle": "MojaWire",
+  "videos": [
+    {
+      "videoId": "9EyX3lUj1Qs",
+      "title": "This $99 phone has a vibe-codable OS #Shorts",
+      "format": "short",
+      "durationSec": 21,
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (0 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "qcMvurLYFik",
+      "title": "This $99 phone has a vibe-codable OS #Shorts",
+      "format": "short",
+      "durationSec": 21,
+      "views": 5,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (5 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "d97zHtYW4H0",
+      "title": "Tell HN: Claude Is Stopping My Everything #Shorts",
+      "format": "short",
+      "durationSec": 15,
+      "views": 1,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (1 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "hQN1hHx_iNQ",
+      "title": "This $99 phone has a vibe-codable OS #Shorts",
+      "format": "short",
+      "durationSec": 21,
+      "views": 5,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (5 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "uVTft-m_kVQ",
+      "title": "Cognition brings its AI coding agent Devin to iPhone and\u2026 #Shorts",
+      "format": "short",
+      "durationSec": 18,
+      "views": 1,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (1 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "9lRnWsyUg7c",
+      "title": "Upload your agent logs to accelerate open-source LLM research #Shorts",
+      "format": "short",
+      "durationSec": 19,
+      "views": 10,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (10 < 50); skipping noisy retention adjustments."
+    },
+    {
+      "videoId": "fIO-flgCN-8",
+      "title": "Anthropic Wants to End Humanity's Good Fortunes #Shorts",
+      "format": "short",
+      "durationSec": 17,
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (0 < 50); skipping noisy retention adjustments."
+    }
+  ],
+  "generatedAt": "2026-12-26T11:17:11.063659+00:00",
   "recommendations": {
     "shortsRulePatch": {},
     "longformRulePatch": {},
