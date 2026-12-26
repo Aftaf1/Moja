@@ -8,13 +8,13 @@ channels (never locked to one channel), ranks candidates by views + engagement:
 Shorts Track (<60s):
   - Downloads ONLY the #1 winner (<=480p) into /tmp (always deleted in finally:)
   - Measures cut density & shot lengths via scenedetect (ffmpeg fallback)
-  - Analyzes editing craft with gemini-2.5-flash (when GEMINI_API_KEY is set)
+  - Analyzes editing craft with gemini-3.5-flash-lite (when GEMINI_API_KEY is set)
   - Updates `config/optimization_rules.json` (never touching Presenter2D or OriginalTTSVoice)
 
 Long-Form Track (8-20 min):
   - Downloads winner's thumbnail (maxresdefault.jpg -> hqdefault.jpg) to /tmp
   - Extracts color contrast, dominant colors, focal point, word count, emotion & layout
-    via gemini-2.5-flash + deterministic Pillow luminance/contrast stats
+    via gemini-3.5-flash-lite + deterministic Pillow luminance/contrast stats
   - Uses `yt-dlp --download-sections` to grab ONLY the opening hook (0:00-0:60)
     and ending CTA (last 45s) — never full 15-min files!
   - Always deletes ALL /tmp media inside finally:
@@ -89,8 +89,14 @@ _TECH_ANCHOR_RE = re.compile(
 )
 
 
-def _match_negative(title: str, description: str = "") -> str:
-    m = _NEGATIVE_RE.search(f"{title or ''} {description or ''}")
+SHORTS_MIN_VIEWS = 100_000
+SHORTS_FALLBACK_VIEWS = 25_000
+LONGFORM_MIN_VIEWS = 10_000
+LONGFORM_FALLBACK_VIEWS = 1_000
+
+
+def _match_negative(title: str) -> str:
+    m = _NEGATIVE_RE.search(title or "")
     return m.group(0).lower() if m else ""
 
 
@@ -198,13 +204,20 @@ def discover_via_youtube_api(
     limit: int = 25,
     is_shorts: bool = False,
     published_days: int = 180,
+    min_views: int = None,
+    fallback_min_views: int = None,
+    fallback_out: list = None,
 ) -> tuple:
     """Primary discovery & ranking via YouTube Data API v3 (`search().list` + `videos().list`)."""
+    primary_floor = min_views if min_views is not None else (SHORTS_MIN_VIEWS if is_shorts else LONGFORM_MIN_VIEWS)
+    fb_floor = fallback_min_views if fallback_min_views is not None else (SHORTS_FALLBACK_VIEWS if is_shorts else LONGFORM_FALLBACK_VIEWS)
     diag = {
         "source": "youtube_api_v3",
         "query": query,
+        "viewFloor": primary_floor,
         "rawCount": 0,
         "acceptedCount": 0,
+        "fallbackEligible": 0,
         "rejectedCounts": {"negative_filter": 0, "missing_tech_anchor": 0, "duration": 0, "low_views": 0},
         "rejectedSamples": [],
         "error": "",
@@ -232,7 +245,7 @@ def discover_via_youtube_api(
             "publishedAfter": published_after,
             "videoDuration": "short" if is_shorts else "medium",
             "relevanceLanguage": "en",
-            "maxResults": min(50, max(10, limit)),
+            "maxResults": min(50, max(10, 50 if is_shorts else limit)),
         }
         s_resp = youtube.search().list(**search_kwargs).execute()
         vid_ids = [
@@ -259,7 +272,8 @@ def discover_via_youtube_api(
             tags = sn.get("tags") or []
             channel = sn.get("channelTitle") or "Unknown"
 
-            neg = _match_negative(title, desc)
+            # Whole-word negative check on TITLE ONLY (avoids description music/song credit false positives)
+            neg = _match_negative(title)
             if neg:
                 _note_reject("negative_filter", title, neg)
                 continue
@@ -275,7 +289,7 @@ def discover_via_youtube_api(
                 continue
 
             views = int(st.get("viewCount") or 0)
-            if views < 100:
+            if views < fb_floor:
                 _note_reject("low_views", title, f"{views}")
                 continue
             likes = int(st.get("likeCount") or 0)
@@ -292,27 +306,33 @@ def discover_via_youtube_api(
                 or ""
             )
             vid = v.get("id")
-            detailed.append(
-                {
-                    "id": vid,
-                    "title": title,
-                    "channel": channel,
-                    "channelId": sn.get("channelId") or "",
-                    "url": f"https://www.youtube.com/watch?v={vid}",
-                    "durationSec": dur,
-                    "viewCount": views,
-                    "likeCount": likes,
-                    "commentCount": comments,
-                    "rawScore": round(raw_score, 1),
-                    "score": round(raw_score * faceless_bonus, 1),
-                    "techAnchor": anchor,
-                    "tags": tags[:15],
-                    "thumbnail": thumb_url,
-                    "description": desc[:500],
-                    "publishedAt": sn.get("publishedAt") or "",
-                    "discoverySource": auth_mode,
-                }
-            )
+            entry = {
+                "id": vid,
+                "title": title,
+                "channel": channel,
+                "channelId": sn.get("channelId") or "",
+                "url": f"https://www.youtube.com/watch?v={vid}",
+                "durationSec": dur,
+                "viewCount": views,
+                "likeCount": likes,
+                "commentCount": comments,
+                "rawScore": round(raw_score, 1),
+                "score": round(raw_score * faceless_bonus, 1),
+                "techAnchor": anchor,
+                "tags": tags[:15],
+                "thumbnail": thumb_url,
+                "description": desc[:500],
+                "publishedAt": sn.get("publishedAt") or "",
+                "discoverySource": auth_mode,
+                "query": query,
+            }
+            if views >= primary_floor:
+                detailed.append(entry)
+            else:
+                diag["fallbackEligible"] += 1
+                _note_reject("low_views", title, f"{views}<{primary_floor}")
+                if fallback_out is not None:
+                    fallback_out.append(entry)
 
         detailed.sort(key=lambda x: -x["score"])
         diag["acceptedCount"] = len(detailed)
@@ -322,13 +342,26 @@ def discover_via_youtube_api(
         return [], diag
 
 
-def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, short_filter: bool = False) -> tuple:
+def discover_via_ytdlp(
+    query: str,
+    min_dur: int,
+    max_dur: int,
+    limit: int = 12,
+    short_filter: bool = False,
+    min_views: int = None,
+    fallback_min_views: int = None,
+    fallback_out: list = None,
+) -> tuple:
     """Fallback discovery via yt-dlp when YouTube Data API v3 credentials are absent or fail."""
+    primary_floor = min_views if min_views is not None else (SHORTS_MIN_VIEWS if short_filter else LONGFORM_MIN_VIEWS)
+    fb_floor = fallback_min_views if fallback_min_views is not None else (SHORTS_FALLBACK_VIEWS if short_filter else LONGFORM_FALLBACK_VIEWS)
     diag = {
         "source": "ytdlp_fallback",
         "query": query,
+        "viewFloor": primary_floor,
         "rawCount": 0,
         "acceptedCount": 0,
+        "fallbackEligible": 0,
         "rejectedCounts": {"negative_filter": 0, "missing_tech_anchor": 0, "duration": 0, "low_views": 0, "detail_failed": 0},
         "rejectedSamples": [],
         "error": "",
@@ -371,7 +404,7 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
             if dur and not (min_dur <= dur <= max_dur):
                 _note_reject("duration", title, f"{dur}s")
                 continue
-            neg = _match_negative(title, e.get("description") or "")
+            neg = _match_negative(title)
             if neg:
                 _note_reject("negative_filter", title, neg)
                 continue
@@ -403,7 +436,7 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
                 desc = full.get("description") or ""
                 tags = full.get("tags") or []
 
-                neg = _match_negative(title, desc)
+                neg = _match_negative(title)
                 if neg:
                     _note_reject("negative_filter", title, neg)
                     continue
@@ -417,7 +450,7 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
                     _note_reject("duration", title, f"{dur}s")
                     continue
                 views = int(full.get("view_count") or 0)
-                if views < 100:
+                if views < fb_floor:
                     _note_reject("low_views", title, f"{views}")
                     continue
                 likes = int(full.get("like_count") or 0)
@@ -425,27 +458,33 @@ def discover_via_ytdlp(query: str, min_dur: int, max_dur: int, limit: int = 12, 
                 raw_score = engagement_score(views, likes, comments)
                 blob = f"{title} {full.get('uploader', '')}".lower()
                 faceless_bonus = 1.12 if any(h in blob for h in FACELESS_HINTS) else 1.0
-                detailed.append(
-                    {
-                        "id": full.get("id"),
-                        "title": title,
-                        "channel": full.get("uploader") or full.get("channel") or "Unknown",
-                        "channelId": full.get("channel_id") or "",
-                        "url": full.get("webpage_url") or url,
-                        "durationSec": dur,
-                        "viewCount": views,
-                        "likeCount": likes,
-                        "commentCount": comments,
-                        "rawScore": round(raw_score, 1),
-                        "score": round(raw_score * faceless_bonus, 1),
-                        "techAnchor": anchor,
-                        "tags": tags[:15],
-                        "thumbnail": full.get("thumbnail") or "",
-                        "description": desc[:500],
-                        "publishedAt": full.get("upload_date") or "",
-                        "discoverySource": "ytdlp_fallback",
-                    }
-                )
+                entry = {
+                    "id": full.get("id"),
+                    "title": title,
+                    "channel": full.get("uploader") or full.get("channel") or "Unknown",
+                    "channelId": full.get("channel_id") or "",
+                    "url": full.get("webpage_url") or url,
+                    "durationSec": dur,
+                    "viewCount": views,
+                    "likeCount": likes,
+                    "commentCount": comments,
+                    "rawScore": round(raw_score, 1),
+                    "score": round(raw_score * faceless_bonus, 1),
+                    "techAnchor": anchor,
+                    "tags": tags[:15],
+                    "thumbnail": full.get("thumbnail") or "",
+                    "description": desc[:500],
+                    "publishedAt": full.get("upload_date") or "",
+                    "discoverySource": "ytdlp_fallback",
+                    "query": query,
+                }
+                if views >= primary_floor:
+                    detailed.append(entry)
+                else:
+                    diag["fallbackEligible"] += 1
+                    _note_reject("low_views", title, f"{views}<{primary_floor}")
+                    if fallback_out is not None:
+                        fallback_out.append(entry)
         detailed.sort(key=lambda x: -x["score"])
         diag["acceptedCount"] = len(detailed)
         return detailed, diag
@@ -461,26 +500,48 @@ def discover_top_videos(
     limit: int = 25,
     is_shorts: bool = False,
 ) -> tuple:
-    """Try YouTube Data API v3 first across rotating queries; fall back cleanly to yt-dlp."""
+    """Try YouTube Data API v3 first with 100K+ Shorts floor (graceful 25K+ fallback); fall back cleanly to yt-dlp."""
+    primary_floor = SHORTS_MIN_VIEWS if is_shorts else LONGFORM_MIN_VIEWS
+    fb_floor = SHORTS_FALLBACK_VIEWS if is_shorts else LONGFORM_FALLBACK_VIEWS
     attempts = []
-    # Pass 1: YouTube Data API v3 (primary, datacenter-IP safe)
+    api_fallbacks = []
+
+    # Pass 1: YouTube Data API v3 (primary, datacenter-IP safe, order="viewCount")
     for q in queries:
-        cands, diag = discover_via_youtube_api(q, min_dur, max_dur, limit=limit, is_shorts=is_shorts)
+        cands, diag = discover_via_youtube_api(
+            q, min_dur, max_dur, limit=limit, is_shorts=is_shorts,
+            min_views=primary_floor, fallback_min_views=fb_floor, fallback_out=api_fallbacks,
+        )
         attempts.append(diag)
         if cands:
-            return cands, {"query": q, "source": diag["source"], "attempts": attempts}
-        # If no YouTube creds configured at all, stop looping API calls and jump straight to yt-dlp.
+            return cands, {"query": q, "source": diag["source"], "viewFloorUsed": primary_floor, "attempts": attempts}
         if diag["source"] == "no_youtube_credentials":
             break
 
+    # Graceful fallback to 25K+ (Shorts) / 1K+ (Long-Form) ONLY if zero primary-floor candidates passed
+    if api_fallbacks:
+        api_fallbacks.sort(key=lambda x: -x["score"])
+        best_q = api_fallbacks[0].get("query") or (queries[0] if queries else "")
+        src = api_fallbacks[0].get("discoverySource") or "youtube_api_v3_oauth"
+        return api_fallbacks, {"query": best_q, "source": src, "viewFloorUsed": fb_floor, "attempts": attempts}
+
     # Pass 2: yt-dlp fallback
+    yt_fallbacks = []
     for q in queries[:2]:
-        cands, diag = discover_via_ytdlp(q, min_dur, max_dur, limit=max(limit, 30) if is_shorts else 14, short_filter=is_shorts)
+        cands, diag = discover_via_ytdlp(
+            q, min_dur, max_dur, limit=max(limit, 30) if is_shorts else 14, short_filter=is_shorts,
+            min_views=primary_floor, fallback_min_views=fb_floor, fallback_out=yt_fallbacks,
+        )
         attempts.append(diag)
         if cands:
-            return cands, {"query": q, "source": diag["source"], "attempts": attempts}
+            return cands, {"query": q, "source": diag["source"], "viewFloorUsed": primary_floor, "attempts": attempts}
 
-    return [], {"query": queries[0] if queries else "", "source": "exhausted", "attempts": attempts}
+    if yt_fallbacks:
+        yt_fallbacks.sort(key=lambda x: -x["score"])
+        best_q = yt_fallbacks[0].get("query") or (queries[0] if queries else "")
+        return yt_fallbacks, {"query": best_q, "source": "ytdlp_fallback", "viewFloorUsed": fb_floor, "attempts": attempts}
+
+    return [], {"query": queries[0] if queries else "", "source": "exhausted", "viewFloorUsed": fb_floor, "attempts": attempts}
 
 
 def measure_cuts(video_path: str) -> dict:
@@ -579,7 +640,7 @@ def _get_gemini_client():
 
 
 def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") -> dict:
-    """Analyze a small /tmp video clip or thumbnail via gemini-2.5-flash when API key exists."""
+    """Analyze a small /tmp video clip or thumbnail via gemini-3.5-flash-lite when API key exists."""
     global _LAST_GEMINI_ERROR
     _LAST_GEMINI_ERROR = ""
     client = _get_gemini_client()
@@ -596,7 +657,7 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
             from google.genai import types
 
             resp = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 contents=[types.Part.from_bytes(data=data, mime_type=mime_type), prompt],
                 config=types.GenerateContentConfig(response_mime_type="application/json"),
             )
@@ -613,14 +674,14 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
         from google.genai import types
 
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=[uploaded, prompt],
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         return json.loads(resp.text or "{}")
     except Exception as exc:
         _LAST_GEMINI_ERROR = str(exc)[:240]
-        print(f"WARN: gemini-2.5-flash analysis skipped ({_LAST_GEMINI_ERROR})")
+        print(f"WARN: gemini-3.5-flash-lite analysis skipped ({_LAST_GEMINI_ERROR})")
         return {}
     finally:
         if uploaded is not None:
@@ -728,14 +789,14 @@ def _analyze_metadata_with_gemini(prompt: str, thumb_path: str = "") -> dict:
         from google.genai import types
 
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=[prompt],
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         return json.loads(resp.text or "{}")
     except Exception as exc:
         _LAST_GEMINI_ERROR = str(exc)[:240]
-        print(f"WARN: gemini-2.5-flash metadata fallback skipped ({_LAST_GEMINI_ERROR})")
+        print(f"WARN: gemini-3.5-flash-lite metadata fallback skipped ({_LAST_GEMINI_ERROR})")
         return {}
 
 
@@ -759,7 +820,7 @@ SHORTS_CRAFT_SCHEMA = (
 
 def run_shorts_track(queries: list) -> dict:
     print(f"[Shorts Track] Searching queries: {queries}")
-    candidates, discovery = discover_top_videos(queries, min_dur=15, max_dur=62, limit=30, is_shorts=True)
+    candidates, discovery = discover_top_videos(queries, min_dur=15, max_dur=62, limit=50, is_shorts=True)
     if not candidates:
         return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery}
 
@@ -1111,12 +1172,12 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
         g_err = f" | error: `{shorts_res['geminiError']}`" if shorts_res.get("geminiError") else ""
         lines.extend(
             [
-                f"- Discovery: `{s_disc.get('source', 'unknown')}` | query: `{shorts_res['query']}` | `{shorts_res['candidatesChecked']}` candidates ranked | anchor: `{w.get('techAnchor', 'n/a')}`",
+                f"- Discovery: `{s_disc.get('source', 'unknown')}` | query: `{shorts_res['query']}` | `{shorts_res['candidatesChecked']}` candidates ranked | viewFloor: `{s_disc.get('viewFloorUsed', 0):,}+` | anchor: `{w.get('techAnchor', 'n/a')}`",
                 f"- Winner: **[{w['title']}]({w['url']})** — {w['channel']} (`{w['durationSec']}s`)",
                 f"- Stats: `{w['viewCount']:,}` views | `{w['likeCount']:,}` likes | `{w['commentCount']:,}` comments | engagement score `{w['score']:,.1f}`",
                 f"- Download: `{shorts_res['downloaded']}`" + (f" (fallback reason: `{shorts_res['downloadError']}`)" if shorts_res.get("downloadError") else ""),
                 f"- Cuts: `{cm['cutsPerMin']}` cuts/min (`avgShotLengthSec={cm['avgShotLengthSec']}s`, method=`{cm['method']}`)",
-                f"- Gemini `gemini-2.5-flash`: used=`{shorts_res['geminiUsed']}` (mode=`{shorts_res.get('geminiMode')}`){g_err}",
+                f"- Gemini `gemini-3.5-flash-lite`: used=`{shorts_res['geminiUsed']}` (mode=`{shorts_res.get('geminiMode')}`){g_err}",
                 f"- Rules pushed to `config/optimization_rules.json`: `{json.dumps(shorts_res['recommendedRules'])}`",
             ]
         )
@@ -1162,7 +1223,7 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
                 f"- Thumbnail blueprint pushed: `{json.dumps(rec['thumbnailBlueprint'])}`",
                 f"- Title formula pushed: `{rec['titleFormula']}`",
                 f"- Style/rhythm rules pushed to `config/longform_rules.json`: `{json.dumps(lf_pushed)}`",
-                f"- Gemini `gemini-2.5-flash`: used=`{long_res['geminiUsed']}` (mode=`{long_res.get('geminiMode')}`){g_err}",
+                f"- Gemini `gemini-3.5-flash-lite`: used=`{long_res['geminiUsed']}` (mode=`{long_res.get('geminiMode')}`){g_err}",
             ]
         )
         if hi:
