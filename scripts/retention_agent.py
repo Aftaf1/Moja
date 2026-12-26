@@ -134,6 +134,46 @@ def analyze_retention_curve(
     }
 
 
+def _format_api_error(exc: Exception) -> dict:
+    """Extract exact HTTP status, reason, and body from Google API/OAuth exceptions."""
+    status = None
+    detail = str(exc)
+    resp = getattr(exc, "resp", None)
+    if resp is not None:
+        status = getattr(resp, "status", None)
+    content = getattr(exc, "content", None)
+    if content:
+        try:
+            body_text = content.decode("utf-8", errors="replace") if isinstance(content, (bytes, bytearray)) else str(content)
+            parsed = json.loads(body_text)
+            err_obj = parsed.get("error") if isinstance(parsed, dict) else None
+            if isinstance(err_obj, dict):
+                msg = err_obj.get("message") or ""
+                code = err_obj.get("code") or status
+                errs = err_obj.get("errors") or []
+                reasons = ", ".join(str(e.get("reason")) for e in errs if isinstance(e, dict) and e.get("reason"))
+                err_status = err_obj.get("status") or ""
+                parts = [f"HTTP {code}" if code else "", err_status, f"({reasons})" if reasons else "", msg]
+                detail = " ".join(p for p in parts if p).strip() or body_text[:400]
+                status = code or status
+            else:
+                detail = body_text[:400]
+        except Exception:
+            pass
+    lower = detail.lower()
+    scope_missing = any(
+        k in lower
+        for k in ("invalid_scope", "insufficient", "yt-analytics.readonly", "access_token_scope_insufficient")
+    )
+    hint = (
+        "Regenerate YOUTUBE_REFRESH_TOKEN with https://www.googleapis.com/auth/yt-analytics.readonly "
+        "in addition to your existing YouTube upload/readonly scopes."
+        if scope_missing
+        else ""
+    )
+    return {"message": detail[:600], "httpStatus": status, "scopeHint": hint}
+
+
 def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
     cid = os.environ.get("YOUTUBE_CLIENT_ID")
     csec = os.environ.get("YOUTUBE_CLIENT_SECRET")
@@ -142,6 +182,9 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
         return {
             "status": "no_credentials",
             "message": "YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN not set; skipping live Analytics v2 pull.",
+            "httpStatus": None,
+            "scopeHint": "",
+            "videoErrors": [],
             "videos": [],
         }
 
@@ -149,16 +192,14 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
         from google.oauth2.credentials import Credentials
         from googleapiclient.discovery import build
 
+        # Omit scopes= so OAuth refreshes using the scopes already granted to YOUTUBE_REFRESH_TOKEN.
+        # If yt-analytics.readonly is missing, Analytics v2 returns a clear HTTP 403 error message.
         creds = Credentials(
             token=None,
             refresh_token=rtok,
             token_uri="https://oauth2.googleapis.com/token",
             client_id=cid,
             client_secret=csec,
-            scopes=[
-                "https://www.googleapis.com/auth/youtube.readonly",
-                "https://www.googleapis.com/auth/yt-analytics.readonly",
-            ],
         )
         youtube = build("youtube", "v3", credentials=creds)
         yt_analytics = build("youtubeAnalytics", "v2", credentials=creds)
@@ -166,7 +207,7 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
         ch_resp = youtube.channels().list(part="contentDetails,snippet", mine=True).execute()
         items = ch_resp.get("items") or []
         if not items:
-            return {"status": "no_channel", "message": "No YouTube channel found.", "videos": []}
+            return {"status": "no_channel", "message": "No YouTube channel found.", "httpStatus": None, "scopeHint": "", "videoErrors": [], "videos": []}
 
         uploads_pl = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
         pl_resp = youtube.playlistItems().list(
@@ -176,7 +217,7 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
         ).execute()
         vid_ids = [it["contentDetails"]["videoId"] for it in (pl_resp.get("items") or [])]
         if not vid_ids:
-            return {"status": "no_videos", "message": "No uploaded videos found yet.", "videos": []}
+            return {"status": "no_videos", "message": "No uploaded videos found yet.", "httpStatus": None, "scopeHint": "", "videoErrors": [], "videos": []}
 
         v_resp = youtube.videos().list(
             part="snippet,contentDetails,statistics",
@@ -186,6 +227,7 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
         end_date = datetime.now(timezone.utc).date()
         start_date = end_date - timedelta(days=days)
         results = []
+        video_errors = []
 
         for v in v_resp.get("items") or []:
             vid = v["id"]
@@ -230,7 +272,9 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
                     entry["averageViewDuration"] = round(float(rows[0][1] or 0.0), 1)
                     entry["averageViewPercentage"] = round(float(rows[0][2] or 0.0), 1)
             except Exception as exc:
-                entry["summaryError"] = str(exc)[:180]
+                err_info = _format_api_error(exc)
+                entry["summaryError"] = err_info["message"]
+                video_errors.append({"videoId": vid, "stage": "summary", **err_info})
 
             # Relative retention curve mapped against elapsedVideoTimeRatio
             try:
@@ -245,15 +289,46 @@ def fetch_youtube_analytics(max_videos: int = 12, days: int = 30) -> dict:
                 curve_rows = ret_q.get("rows") or []
                 entry["retention"] = analyze_retention_curve(curve_rows, dur, fmt=fmt)
             except Exception as exc:
-                entry["retention"] = {"status": "analytics_error", "error": str(exc)[:180], "cliffs": [], "rewatchPeaks": []}
+                err_info = _format_api_error(exc)
+                entry["retention"] = {
+                    "status": "analytics_error",
+                    "error": err_info["message"],
+                    "httpStatus": err_info["httpStatus"],
+                    "scopeHint": err_info["scopeHint"],
+                    "cliffs": [],
+                    "rewatchPeaks": [],
+                }
+                video_errors.append({"videoId": vid, "stage": "retention_curve", **err_info})
 
             results.append(entry)
 
-        return {"status": "ok", "channelTitle": items[0]["snippet"].get("title", ""), "videos": results}
+        top_status = "ok"
+        top_msg = ""
+        top_http = None
+        top_hint = ""
+        if video_errors and not any(v.get("retention", {}).get("status") == "analyzed" for v in results):
+            top_status = "api_error"
+            top_msg = video_errors[0]["message"]
+            top_http = video_errors[0]["httpStatus"]
+            top_hint = video_errors[0]["scopeHint"]
+
+        return {
+            "status": top_status,
+            "message": top_msg,
+            "httpStatus": top_http,
+            "scopeHint": top_hint,
+            "videoErrors": video_errors[:5],
+            "channelTitle": items[0]["snippet"].get("title", ""),
+            "videos": results,
+        }
     except Exception as exc:
+        err_info = _format_api_error(exc)
         return {
             "status": "api_error",
-            "message": f"YouTube Analytics v2 request failed (verify yt-analytics.readonly scope): {exc}",
+            "message": f"YouTube Analytics v2 request failed: {err_info['message']}",
+            "httpStatus": err_info["httpStatus"],
+            "scopeHint": err_info["scopeHint"],
+            "videoErrors": [],
             "videos": [],
         }
 
@@ -366,6 +441,12 @@ def main():
         json.dump(report, f, indent=2)
 
     print(f"Retention Analyst status={report['status']} videos={len(report['videos'])} -> {args.out}")
+    if report.get("httpStatus"):
+        print(f"  HTTP status: {report['httpStatus']}")
+    if report.get("message"):
+        print(f"  Detail: {report['message']}")
+    if report.get("scopeHint"):
+        print(f"  Action needed: {report['scopeHint']}")
     for note in recs["notes"]:
         print(f"  - {note}")
 
