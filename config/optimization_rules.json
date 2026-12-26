@@ -18,17 +18,60 @@
     "amber_hardware"
   ],
   "constraints": {
-    "lockedComponents": ["Presenter2D", "OriginalTTSVoice"],
-    "maxMicroFrameHoldSecRange": [1.2, 3.0],
-    "cardEntranceStyleOptions": ["spring_punch", "slide_whip", "scale_snap", "blur_glide"],
-    "transitionStyleOptions": ["whip_slide", "scale_through", "blur_swap", "flash_cut"],
-    "zoomIntensityOptions": ["subtle", "medium", "high"],
-    "captionAnimationOptions": ["selection_snap", "pop_bounce", "slide_rise", "pulse_glow"],
-    "sfxDensityOptions": ["low", "medium", "high"],
-    "hookIntensityOptions": ["normal", "high", "ultra"],
-    "endingStyleOptions": ["comment_bait_split", "seamless_loop", "hybrid_loop_split"]
+    "lockedComponents": [
+      "Presenter2D",
+      "OriginalTTSVoice"
+    ],
+    "maxMicroFrameHoldSecRange": [
+      1.2,
+      3.0
+    ],
+    "cardEntranceStyleOptions": [
+      "spring_punch",
+      "slide_whip",
+      "scale_snap",
+      "blur_glide"
+    ],
+    "transitionStyleOptions": [
+      "whip_slide",
+      "scale_through",
+      "blur_swap",
+      "flash_cut"
+    ],
+    "zoomIntensityOptions": [
+      "subtle",
+      "medium",
+      "high"
+    ],
+    "captionAnimationOptions": [
+      "selection_snap",
+      "pop_bounce",
+      "slide_rise",
+      "pulse_glow"
+    ],
+    "sfxDensityOptions": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "hookIntensityOptions": [
+      "normal",
+      "high",
+      "ultra"
+    ],
+    "endingStyleOptions": [
+      "comment_bait_split",
+      "seamless_loop",
+      "hybrid_loop_split"
+    ]
   },
   "lastCompetitorBenchmark": null,
-  "lastRetentionAudit": null,
-  "updatedAt": "2026-12-26T00:00:00Z"
+  "lastRetentionAudit": {
+    "updatedAt": "2026-12-26T10:26:47Z",
+    "notes": [
+      "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
+      "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
+    ]
+  },
+  "updatedAt": "2026-12-26T10:26:47Z"
 }

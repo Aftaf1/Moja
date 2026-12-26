@@ -2,8 +2,14 @@
   "version": 1,
   "description": "Adaptive weekly 8-10 min long-form rules updated daily by Agent 1 (Retention Analyst) & Agent 2 (Competitor Hunter). ONLY Presenter2D and OriginalTTSVoice are hard-locked.",
   "targetDurationSec": 540,
-  "storyCountRange": [6, 8],
-  "storyDurationSec": [60, 90],
+  "storyCountRange": [
+    6,
+    8
+  ],
+  "storyDurationSec": [
+    60,
+    90
+  ],
   "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
   "chapterRhythm": {
     "introHookSec": 28,
@@ -50,12 +56,34 @@
     ]
   },
   "constraints": {
-    "lockedComponents": ["Presenter2D", "OriginalTTSVoice"],
-    "targetDurationSecRange": [480, 600],
-    "captionAnimationOptions": ["selection_snap", "pop_bounce", "slide_rise", "pulse_glow"],
-    "cardEntranceStyleOptions": ["spring_punch", "slide_whip", "scale_snap", "blur_glide"]
+    "lockedComponents": [
+      "Presenter2D",
+      "OriginalTTSVoice"
+    ],
+    "targetDurationSecRange": [
+      480,
+      600
+    ],
+    "captionAnimationOptions": [
+      "selection_snap",
+      "pop_bounce",
+      "slide_rise",
+      "pulse_glow"
+    ],
+    "cardEntranceStyleOptions": [
+      "spring_punch",
+      "slide_whip",
+      "scale_snap",
+      "blur_glide"
+    ]
   },
   "lastCompetitorBenchmark": null,
-  "lastRetentionAudit": null,
-  "updatedAt": "2026-12-26T00:00:00Z"
+  "lastRetentionAudit": {
+    "updatedAt": "2026-12-26T10:26:47Z",
+    "notes": [
+      "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
+      "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
+    ]
+  },
+  "updatedAt": "2026-12-26T10:26:47Z"
 }

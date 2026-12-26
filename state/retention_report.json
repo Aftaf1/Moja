@@ -1,8 +1,8 @@
 {
-  "status": "no_credentials",
-  "message": "YOUTUBE_CLIENT_ID/SECRET/REFRESH_TOKEN not set; skipping live Analytics v2 pull.",
+  "status": "api_error",
+  "message": "YouTube Analytics v2 request failed (verify yt-analytics.readonly scope): ('invalid_scope: Bad Request', {'error': 'invalid_scope', 'error_description': 'Bad Request'})",
   "videos": [],
-  "generatedAt": "2026-12-26T10:16:45.060251+00:00",
+  "generatedAt": "2026-12-26T10:26:47.357790+00:00",
   "recommendations": {
     "shortsRulePatch": {},
     "longformRulePatch": {},
