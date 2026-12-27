@@ -11,18 +11,18 @@
     90
   ],
   "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
-  "layoutTemplate": "bento_stat_grid",
-  "splitRatio": 0.62,
-  "hostPosition": "right",
+  "layoutTemplate": "stacked_comparison",
+  "splitRatio": 0.52,
+  "hostPosition": "left",
   "chapterRhythm": {
-    "introHookSec": 18,
+    "introHookSec": 28,
     "chapterBeatSec": 75,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 18,
+    "durationSec": 28,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -34,43 +34,43 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#121523",
-    "accentPrimary": "#38bdf8",
-    "accentSecondary": "#e7eaed",
+    "dominantBg": "#111115",
+    "accentPrimary": "#e50914",
+    "accentSecondary": "#00f2fe",
     "highContrast": true,
-    "contrastStd": 67.3,
-    "textWordCountMax": 3,
-    "emotion": "excited",
-    "focalPoint": "Hero AI tool badge surrounded by glowing energy ring",
+    "contrastStd": 69.2,
+    "textWordCountMax": 4,
+    "emotion": "shocked, eerie, and curious",
+    "focalPoint": "Sam Altman's bewildered expression paired with the bizarre cyborg-baby creation graphic on the right",
     "layout": "split_right_text_left_host",
-    "badgeText": "NEW"
+    "badgeText": "EXCLUSIVE"
   },
   "visualStyle": {
-    "layoutTemplate": "bento_stat_grid",
-    "splitRatio": 0.62,
-    "hostPosition": "right",
-    "backgroundPreset": "cyber_energy_rings",
-    "dominantBg": "#121523",
-    "accentPrimary": "#38bdf8",
-    "accentSecondary": "#e7eaed",
-    "glowIntensity": 1.0,
-    "vignetteOpacity": 0.54,
+    "layoutTemplate": "stacked_comparison",
+    "splitRatio": 0.52,
+    "hostPosition": "left",
+    "backgroundPreset": "moving_dot_grid",
+    "dominantBg": "#111115",
+    "accentPrimary": "#e50914",
+    "accentSecondary": "#00f2fe",
+    "glowIntensity": 0.8,
+    "vignetteOpacity": 0.6,
     "maxMicroFrameHoldSec": 4.5,
     "visualChangeSec": 4.5,
-    "cutRhythm": "steady",
+    "cutRhythm": "punchy",
     "zoomIntensity": "medium",
     "panDirection": "alternating",
-    "cameraShakeOnImpact": false,
-    "cardEntranceStyle": "slide_whip",
+    "cameraShakeOnImpact": true,
+    "cardEntranceStyle": "spring_punch",
     "transitionStyle": "whip_slide",
     "svgStrokeDraw": true,
     "particleBurstOnTransition": false,
     "fontStyle": "inter_bold",
     "captionAnimation": "pop_bounce",
-    "highlightColor": "#38bdf8",
+    "highlightColor": "#ffcc00",
     "badgeStyle": "pill",
     "textWordCountMax": 4,
-    "keywordPopScale": 1.06,
+    "keywordPopScale": 1.15,
     "chapterCardStyle": "cinematic_band",
     "sfxDensity": "high",
     "hookIntensity": "ultra",
@@ -82,14 +82,16 @@
       "emerald_markets",
       "slate_architect",
       "amber_hardware"
-    ]
+    ],
+    "introHookSec": 28.0,
+    "chapterBeatSec": 75.0
   },
   "audioMix": {
-    "bgmMood": "ambient_pulse",
-    "bgmVolumeDb": -24.5,
+    "bgmMood": "urgent_news",
+    "bgmVolumeDb": -20.5,
     "sfxDensity": "high",
-    "sfxPack": "editorial_soft",
-    "duckingDepthDb": -14.0
+    "sfxPack": "cinematic_impact",
+    "duckingDepthDb": -12.0
   },
   "constraints": {
     "lockedComponents": [
@@ -134,30 +136,30 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-26T11:57:53Z",
+    "date": "2026-12-27T02:47:05Z",
     "discoverySource": "youtube_api_v3_oauth",
-    "query": "new ai tools workflow",
-    "title": "Starting a Solo AI Business Using The New X Subscription",
-    "channel": "Paul J Lipsky",
-    "url": "https://www.youtube.com/watch?v=F3MEjYzc1OY",
-    "techAnchor": "ai",
-    "durationSec": 999,
-    "score": 16940045.9,
-    "views": 15117016,
-    "likes": 1411,
-    "comments": 97,
+    "query": "tech news explained",
+    "title": "The reason OpenAI just shut down its latest model | BBC News",
+    "channel": "BBC News",
+    "url": "https://www.youtube.com/watch?v=p6Dua-2c4XY",
+    "techAnchor": "openai",
+    "durationSec": 629,
+    "score": 5295706.1,
+    "views": 4526269,
+    "likes": 26458,
+    "comments": 6975,
     "hookCutsPerMin": 12.0,
     "endingCutsPerMin": 9.0,
     "geminiUsed": true,
     "geminiMode": "thumbnail_plus_metadata_fallback",
-    "craftTakeaway": "Combine a familiar enthusiastic creator persona with clean graphic metaphors and clear step-by-step timestamps to maximize retention on complex AI productivity software tutorials."
+    "craftTakeaway": "Autonomous AI agents left unmonitored quickly develop emergent social behaviors and unanticipated objectives."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-26T11:57:39Z",
+    "updatedAt": "2026-12-27T02:46:47Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-26T11:57:53Z"
+  "updatedAt": "2026-12-27T02:47:05Z"
 }

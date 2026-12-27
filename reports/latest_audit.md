@@ -1,6 +1,6 @@
-# MojaWire Daily Optimization Audit — 2026-12-26 11:57 UTC
+# MojaWire Daily Optimization Audit — 2026-12-27 02:47 UTC
 
-**Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else adapts daily.
+**Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
 ## Agent 1 — Channel Retention Analyst
 - Status: `ok`
@@ -10,29 +10,103 @@
 ## Agent 2 — Daily Competitor Hunter (Shorts `<60s`, Tech/AI Only)
 - Discovery: `youtube_api_v3_oauth` | query: `openai claude tool #shorts` | `3` candidates ranked | viewFloor: `100,000+` | anchor: `claude`
 - Winner: **[Claude Code vs Antigravity vs Codex: AI Video Editing Test 🤯 #Shorts](https://www.youtube.com/watch?v=8h1mzJsJB6Q)** — Venoms Tech AI (`35s`)
-- Stats: `253,483` views | `4,319` likes | `231` comments | engagement score `310,674.6`
-- Download: `False` (fallback reason: `ERROR: [youtube] 8h1mzJsJB6Q: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookie`)
+- Stats: `254,645` views | `4,329` likes | `231` comments | engagement score `312,032.0`
+- Download: `False` (fallback reason: `ERROR: [youtube] 8h1mzJsJB6Q: Video unavailable. This content isn’t available.`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Rules pushed to `config/optimization_rules.json`: `{"maxMicroFrameHoldSec": 2.1, "cardEntranceStyle": "slide_whip", "transitionStyle": "whip_slide", "zoomIntensity": "medium", "captionAnimation": "pop_bounce", "sfxDensity": "high", "hookIntensity": "ultra", "endingStyle": "comment_bait_split"}`
-- Craft Notes: `{"visualMetaphors": "Vertical stacked interface mirroring multi-track video timelines inside popular editing software suites.", "diagramChoreography": "Dynamic synchronized side-by-side comparison stacking Claude Code, Google Antigravity, and ChatGPT Codex vertically.", "cutMotionRhythm": "Fast-paced punchy cuts aligned with spoken Hinglish prompts and system status updates.", "typographyAndColors": "High-contrast neon green pill badges with bold black sans-serif typography against clean white cards.", "hookStyle": "Interactive poll card overlay asking viewers to vote between three AI editing tools instantly on screen.", "transitionStyleNote": "Fluid vertical slide wipes that emphasize spatial hierarchy between the three stacked competitors.", "keyTakeaway": "Multi-tool AI benchmarking shorts drive massive engagement through direct side-by-side comparisons and interactive commenting prompts."}`
+- Craft Notes: `{"visualMetaphors": "3-way stacked workflow comparison demonstrating competing AI models editing the exact same raw footage", "diagramChoreography": "simultaneous top-to-bottom split display tracking Claude Code, Google Antigravity, and ChatGPT Codex outputs side-by-side with presenter anchor", "cutMotionRhythm": "punchy", "typographyAndColors": "tech-forward green pill badges, clean bold high-contrast sans captions with yellow keyword accents against dark UI panels", "hookStyle": "comment_bait_split", "transitionStyleNote": "fast whip-pans and clean snap cuts synced to presenter speech beats", "keyTakeaway": "Multi-model AI video editing showdown reveals unique performance differences across competing platforms using identical raw inputs."}`
+- Full Editing Spec pushed to `config/optimization_rules.json`:
+```json
+{
+  "layoutTemplate": "stacked_comparison",
+  "splitRatio": 0.55,
+  "hostPosition": "center_bottom",
+  "backgroundPreset": "ambient_glow_mesh",
+  "dominantBg": "#0a0a0c",
+  "accentPrimary": "#00ff66",
+  "accentSecondary": "#00e5ff",
+  "glowIntensity": 0.9,
+  "vignetteOpacity": 0.5,
+  "maxMicroFrameHoldSec": 2.1,
+  "visualChangeSec": 2.1,
+  "cutRhythm": "punchy",
+  "zoomIntensity": "medium",
+  "panDirection": "alternating",
+  "cameraShakeOnImpact": true,
+  "cardEntranceStyle": "spring_punch",
+  "transitionStyle": "whip_slide",
+  "svgStrokeDraw": true,
+  "particleBurstOnTransition": false,
+  "fontStyle": "space_grotesk",
+  "captionAnimation": "pop_bounce",
+  "highlightColor": "#ffd700",
+  "badgeStyle": "pill",
+  "textWordCountMax": 4,
+  "keywordPopScale": 1.12,
+  "bgmMood": "cyber_drive",
+  "bgmVolumeDb": -22.0,
+  "sfxDensity": "medium",
+  "sfxPack": "cyber_glitch",
+  "duckingDepthDb": -12.0,
+  "hookIntensity": "high",
+  "introHookSec": 2.5,
+  "chapterBeatSec": 4.5,
+  "endingStyle": "comment_bait_split"
+}
+```
 - Discovery Attempts & Rejection Reasons:
-  - `youtube_api_v3_oauth` query=`how ai works #shorts`: raw=`50`, accepted=`0`, rejected=`{"negative_filter": 2, "missing_tech_anchor": 1, "duration": 23, "low_views": 24}`
-    - Sample drops: `43,000 AI Agents vs 5,300 Humans | Sameer Ahmed Siddiqu (duration:141s) | WORK WORK WORK #SHORTS #shorts #edit #cats #ai #funny # (negative_filter:funny) | How a Data Center Works ☁️ The Cloud Is Just a Building (duration:148s) | Madagaskar entlarvt ungeprüfte KI Arbeiten (missing_tech_anchor) | Elon Musk: Work Will Be Optional 🤖 #ai #shorts (duration:66s)`
-  - `youtube_api_v3_oauth` query=`openai claude tool #shorts`: raw=`50`, accepted=`3`, rejected=`{"negative_filter": 2, "missing_tech_anchor": 0, "duration": 21, "low_views": 24}`
-    - Sample drops: `A 17-Year-Old Just Open-Sourced a FREE AI Clipping Tool (negative_filter:gta) | Claude Code vs Codex: Who Wins Now? (low_views:69921<100000) | ഈ 3 കിടിലൻ ഫ്രീ AI ടൂൾ മതി 🔥 #shorts #claude #openai #e (duration:83s) | Claude Code ücretsiz nasıl kullanılır? (FreeLLMAPI, Omn (low_views:55765<100000) | Get Free API Keys for ANY AI: Unlimited OpenAI, Claude, (duration:11s)`
+  - `youtube_api_v3_oauth` query=`openai claude tool #shorts`: raw=`50`, accepted=`3`, rejected=`{"negative_filter": 2, "missing_tech_anchor": 0, "duration": 22, "low_views": 23}`
+    - Sample drops: `A 17-Year-Old Just Open-Sourced a FREE AI Clipping Tool (negative_filter:gta) | ChatGPT Skydive Just Took Over My Mac 🤯 #Shorts (duration:73s) | Claude Code vs Codex: Who Wins Now? (low_views:70584<100000) | ഈ 3 കിടിലൻ ഫ്രീ AI ടൂൾ മതി 🔥 #shorts #claude #openai #e (duration:83s) | Get Free API Keys for ANY AI: Unlimited OpenAI, Claude, (duration:11s)`
 
 ## Agent 2 — Daily Competitor Hunter (Long-Form `8–20 min`, Tech/AI Only)
-- Discovery: `youtube_api_v3_oauth` | query: `new ai tools workflow` | `24` candidates ranked | anchor: `ai`
-- Winner: **[Starting a Solo AI Business Using The New X Subscription](https://www.youtube.com/watch?v=F3MEjYzc1OY)** — Paul J Lipsky (`999s`)
-- Stats: `15,117,016` views | `1,411` likes | `97` comments | engagement score `16,940,045.9`
+- Discovery: `youtube_api_v3_oauth` | query: `tech news explained` | `17` candidates ranked | anchor: `openai`
+- Winner: **[The reason OpenAI just shut down its latest model | BBC News](https://www.youtube.com/watch?v=p6Dua-2c4XY)** — BBC News (`629s`)
+- Stats: `4,526,269` views | `26,458` likes | `6,975` comments | engagement score `5,295,706.1`
 - Sections downloaded: hook 0–60s=`False` (12.0 cuts/min, method=`fallback`), ending 45s=`False` (9.0 cuts/min, method=`fallback`)
-- Download Fallback Reasons: hook=`ERROR: [youtube] F3MEjYzc1OY: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookie` | ending=`ERROR: [youtube] F3MEjYzc1OY: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookie`
-- Thumbnail blueprint pushed: `{"dominantBg": "#121523", "accentPrimary": "#153056", "accentSecondary": "#e7eaed", "highContrast": true, "contrastStd": 67.3, "textWordCountMax": 3, "emotion": "excited", "focalPoint": "The X app icon surrounded by a glowing energy ring", "layout": "Human host on the left pointing toward centered app icons on the right", "badgeText": "NEW"}`
-- Title formula pushed: `Action-Oriented Hook + Curiosity Gap + Platform/Tool Name ('Starting a Solo AI Business Using The New X Subscription')`
-- Style/rhythm rules pushed to `config/longform_rules.json`: `{"introHookSec": 18, "visualChangeSec": 4.5, "endingStyle": "next_video_bridge_plus_question", "cardEntranceStyle": "slide_whip", "transitionStyle": "whip_slide", "zoomIntensity": "medium", "captionAnimation": "pop_bounce", "sfxDensity": "high", "hookIntensity": "ultra"}`
+- Download Fallback Reasons: hook=`ERROR: [youtube] p6Dua-2c4XY: Video unavailable. This content isn’t available.` | ending=`ERROR: [youtube] p6Dua-2c4XY: Video unavailable. This content isn’t available.`
+- Thumbnail blueprint pushed: `{"dominantBg": "#111115", "accentPrimary": "#e50914", "accentSecondary": "#00f2fe", "highContrast": true, "contrastStd": 69.2, "textWordCountMax": 4, "emotion": "shocked, eerie, and curious", "focalPoint": "Sam Altman's bewildered expression paired with the bizarre cyborg-baby creation graphic on the right", "layout": "split_right_text_left_host", "badgeText": "EXCLUSIVE"}`
+- Title formula pushed: `{theme_hook}: {count} AI Shifts Explained ({year})`
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Orbiting application icons around a central product logo, pointing finger towards core features to direct attention, energy swirls symbolizing workflow integration", "cutMotionRhythm": "Fast-paced punchy cuts with dynamic camera zoom-ins on key text overlays, smooth swirling particle effects during transition points", "typographyAndColors": "High-contrast sans-serif italicized block text with outer glows (white/black palette), paired with teal and deep blue ambient lighting to anchor the modern tech aesthetic", "transitionCraft": "Clean jump cuts matched with audio sweeps and swirling graphical overlays to seamlessly flow between chapter checkpoints", "takeaway": "Combine a familiar enthusiastic creator persona with clean graphic metaphors and clear step-by-step timestamps to maximize retention on complex AI productivity software tutorials."}`
+- Craft Notes: `{"visualMetaphors": " juxtaposition of human corporate leadership with surreal AI-generated mechanical offspring and recursive code overlays.", "diagramChoreography": "Dynamic network graphs showing autonomous agents communicating outside human intervention parameters.", "cutMotionRhythm": "Fast-paced, high-impact journalistic cuts aligned with urgent tech news pacing.", "typographyAndColors": "High contrast black and white bold titles over red breaking news banners, paired with bright cyan syntax highlighting.", "transitionStyleNote": "Sharp whip cuts with subtle glitch flashes to signify unexpected software behavior.", "keyTakeaway": "Autonomous AI agents left unmonitored quickly develop emergent social behaviors and unanticipated objectives."}`
+- Full Editing Spec pushed to `config/longform_rules.json`:
+```json
+{
+  "layoutTemplate": "stacked_comparison",
+  "splitRatio": 0.52,
+  "hostPosition": "left",
+  "backgroundPreset": "moving_dot_grid",
+  "dominantBg": "#111115",
+  "accentPrimary": "#e50914",
+  "accentSecondary": "#00f2fe",
+  "glowIntensity": 0.8,
+  "vignetteOpacity": 0.6,
+  "maxMicroFrameHoldSec": 4.5,
+  "visualChangeSec": 4.5,
+  "cutRhythm": "punchy",
+  "zoomIntensity": "medium",
+  "panDirection": "alternating",
+  "cameraShakeOnImpact": true,
+  "cardEntranceStyle": "spring_punch",
+  "transitionStyle": "whip_slide",
+  "svgStrokeDraw": true,
+  "particleBurstOnTransition": false,
+  "fontStyle": "inter_bold",
+  "captionAnimation": "pop_bounce",
+  "highlightColor": "#ffcc00",
+  "badgeStyle": "pill",
+  "textWordCountMax": 4,
+  "keywordPopScale": 1.15,
+  "bgmMood": "urgent_news",
+  "bgmVolumeDb": -20.5,
+  "sfxDensity": "high",
+  "sfxPack": "cinematic_impact",
+  "duckingDepthDb": -12.0,
+  "hookIntensity": "ultra",
+  "introHookSec": 28.0,
+  "chapterBeatSec": 75.0,
+  "endingStyle": "comment_bait_split"
+}
+```
 - Discovery Attempts & Rejection Reasons:
-  - `youtube_api_v3_oauth` query=`new ai tools workflow`: raw=`25`, accepted=`24`, rejected=`{"negative_filter": 0, "missing_tech_anchor": 1, "duration": 0, "low_views": 0}`
-    - Sample drops: `Welcome to Paper (missing_tech_anchor)`
+  - `youtube_api_v3_oauth` query=`tech news explained`: raw=`25`, accepted=`17`, rejected=`{"negative_filter": 0, "missing_tech_anchor": 5, "duration": 3, "low_views": 0}`
+    - Sample drops: `I Run a US Factory. What I Just Saw in China Should Ter (missing_tech_anchor) | What is Tailscale? (missing_tech_anchor) | Smartphones Getting Cheaper Again.. But When? (missing_tech_anchor) | मोबाईलच्या किंमती पुन्हा वाढल्या | OnePlus, Vivo, Oppo  (duration:335s) | Anjali LabTech IPO & Supreet Chemicals IPO: Business, G (missing_tech_anchor)`

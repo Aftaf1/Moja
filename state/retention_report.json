@@ -7,11 +7,11 @@
   "channelTitle": "MojaWire",
   "videos": [
     {
-      "videoId": "9EyX3lUj1Qs",
+      "videoId": "bwV1vjJcRTw",
       "title": "This $99 phone has a vibe-codable OS #Shorts",
       "format": "short",
       "durationSec": 21,
-      "views": 0,
+      "views": 2,
       "likes": 0,
       "comments": 0,
       "averageViewDuration": null,
@@ -21,14 +21,14 @@
         "cliffs": [],
         "rewatchPeaks": []
       },
-      "note": "Low view count (0 < 50); skipping noisy retention adjustments."
+      "note": "Low view count (2 < 50); skipping noisy retention adjustments."
     },
     {
       "videoId": "qcMvurLYFik",
       "title": "This $99 phone has a vibe-codable OS #Shorts",
       "format": "short",
       "durationSec": 21,
-      "views": 5,
+      "views": 10,
       "likes": 0,
       "comments": 0,
       "averageViewDuration": null,
@@ -38,7 +38,7 @@
         "cliffs": [],
         "rewatchPeaks": []
       },
-      "note": "Low view count (5 < 50); skipping noisy retention adjustments."
+      "note": "Low view count (10 < 50); skipping noisy retention adjustments."
     },
     {
       "videoId": "d97zHtYW4H0",
@@ -62,7 +62,7 @@
       "title": "This $99 phone has a vibe-codable OS #Shorts",
       "format": "short",
       "durationSec": 21,
-      "views": 5,
+      "views": 6,
       "likes": 0,
       "comments": 0,
       "averageViewDuration": null,
@@ -72,7 +72,7 @@
         "cliffs": [],
         "rewatchPeaks": []
       },
-      "note": "Low view count (5 < 50); skipping noisy retention adjustments."
+      "note": "Low view count (6 < 50); skipping noisy retention adjustments."
     },
     {
       "videoId": "uVTft-m_kVQ",
@@ -96,7 +96,7 @@
       "title": "Upload your agent logs to accelerate open-source LLM research #Shorts",
       "format": "short",
       "durationSec": 19,
-      "views": 10,
+      "views": 9,
       "likes": 0,
       "comments": 0,
       "averageViewDuration": null,
@@ -106,7 +106,7 @@
         "cliffs": [],
         "rewatchPeaks": []
       },
-      "note": "Low view count (10 < 50); skipping noisy retention adjustments."
+      "note": "Low view count (9 < 50); skipping noisy retention adjustments."
     },
     {
       "videoId": "fIO-flgCN-8",
@@ -126,7 +126,7 @@
       "note": "Low view count (0 < 50); skipping noisy retention adjustments."
     }
   ],
-  "generatedAt": "2026-12-26T11:57:39.109820+00:00",
+  "generatedAt": "2026-12-27T02:46:47.374389+00:00",
   "recommendations": {
     "shortsRulePatch": {},
     "longformRulePatch": {},
