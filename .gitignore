@@ -22,3 +22,7 @@ remotion/.remotion/
 .creative_state.json
 __pycache__/
 *.pyc
+assets/references/*.mp4
+assets/references/.sync_manifest.json
+output/
+state/drive_sync_status.json

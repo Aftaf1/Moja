@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
-"""Safe Bootcamp Self-Coder / Config Patcher for MojaWire.
+"""Safe Bootcamp Self-Coder / Best-Config Selector for MojaWire.
 
-Reads the side-by-side quality comparison emitted by `scripts/competitor_agent.py`
-(`state/quality_comparison.json`), tunes pipeline editing rules in
-`config/optimization_rules.json` (and optional `config/longform_rules.json`) for any
-dimension below the target quality bar, updates `data/pipeline_state.json`, and
-writes a concise summary to `$GITHUB_STEP_SUMMARY`.
+Two modes:
+  1. Default (bootcamp step): Reads `state/quality_comparison.json`, compares our
+     rendered video's quality score against `best_score` and the final target bar:
+       - Whenever `our_score > best_score`, snapshots winning parameters into
+         `best_config` / `best_score` inside `data/pipeline_state.json`.
+       - If not yet at target (`finalized: false`), patches weak quality dimensions
+         in `config/optimization_rules.json` (never touching `best_config` so daily
+         uploads always keep the highest-scoring version even during experiments!).
+       - When both `targetQualityScore` and `minDimensionScore` are met, flips
+         `"finalized": true` / `"mode": "daily"`.
+       - Logs run type, `best_score`, Drive reference sync count, failed render
+         artifact name, and exact `before -> after` edits to `$GITHUB_STEP_SUMMARY`.
+  2. `--resolve-best` (daily publish): Merges `data/pipeline_state.json["best_config"]`
+     onto `config/optimization_rules.json` into `--output` so `daily_run.yml` ALWAYS
+     publishes using the highest-scoring config saved so far — even when
+     `"finalized": false`.
 
 Hard safety guarantees:
   - NEVER modifies `Presenter2D` (`remotion/src/components/Presenter.tsx`).
   - NEVER modifies `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`).
   - NEVER modifies `data/posted_stories.json`.
-  - Flips `"finalized": true` in `data/pipeline_state.json` ONLY when the video meets
-    both `targetQualityScore` (overall) and `minDimensionScore` (every dimension).
 """
 
 import argparse
@@ -55,6 +64,20 @@ FLOAT_BOUNDS = {
     "chapterBeatSec": (2.5, 8.0),
 }
 
+EXTRA_TUNABLE_KEYS = (
+    "dominantBg",
+    "accentPrimary",
+    "accentSecondary",
+    "highlightColor",
+    "textWordCountMax",
+    "cameraShakeOnImpact",
+    "svgStrokeDraw",
+    "particleBurstOnTransition",
+    "preferredBackgroundPool",
+)
+
+WINNING_CONFIG_KEYS = tuple(list(ENUM_BOUNDS.keys()) + list(FLOAT_BOUNDS.keys()) + list(EXTRA_TUNABLE_KEYS))
+
 
 def _load_json(path: str, default):
     if path and os.path.exists(path):
@@ -78,6 +101,40 @@ def _valid_hex(val) -> bool:
     return isinstance(val, str) and bool(re.match(r"^#[0-9a-fA-F]{6}$", val.strip()))
 
 
+def extract_winning_config(rules: dict) -> dict:
+    """Snapshot all agent-controlled editing parameters (never locked items)."""
+    return {k: rules[k] for k in WINNING_CONFIG_KEYS if k in rules}
+
+
+def resolve_best_rules(
+    shorts_rules_path: str,
+    pipeline_state_path: str,
+    output_path: str,
+) -> dict:
+    """Merge saved best_config onto current optimization_rules.json for daily publishing."""
+    base = _load_json(shorts_rules_path, {})
+    state = _load_json(pipeline_state_path, {})
+    best_cfg = state.get("best_config") if isinstance(state.get("best_config"), dict) else {}
+    best_score = state.get("best_score")
+
+    merged = dict(base)
+    if best_cfg:
+        for k, v in best_cfg.items():
+            if k in WINNING_CONFIG_KEYS:
+                merged[k] = v
+    merged.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
+    _save_json(output_path, merged)
+    info = {
+        "output": output_path,
+        "usedBestConfig": bool(best_cfg),
+        "appliedKeys": len(best_cfg),
+        "best_score": best_score,
+        "finalized": bool(state.get("finalized", False)),
+    }
+    print(f"[resolve_best] {json.dumps(info)}")
+    return info
+
+
 def _propose_gemini_patch(weak_dims: list, quality_report: dict, current_rules: dict) -> dict:
     """Optional Gemini-assisted JSON config tuning strictly clamped to safe bounds."""
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
@@ -90,11 +147,11 @@ def _propose_gemini_patch(weak_dims: list, quality_report: dict, current_rules: 
         prompt = (
             "You are MojaWire's automated quality tuner. Given these weak video-quality dimensions "
             "(scores 0-100, NOT views/analytics), return ONLY a JSON object with minimal config key updates "
-            "for `config/optimization_rules.json` to close the gap against the competitor reference. "
+            "for `config/optimization_rules.json` to close the gap against reference videos. "
             "NEVER suggest changing Presenter2D, en-US-AndrewMultilingualNeural, or data/posted_stories.json.\n"
             f"Weak dimensions: {json.dumps(weak_dims)}\n"
             f"Quality report: {json.dumps(quality_report.get('comparison') or {})}\n"
-            f"Current rules subset: {json.dumps({k: current_rules.get(k) for k in list(ENUM_BOUNDS.keys()) + list(FLOAT_BOUNDS.keys()) + ['textWordCountMax', 'cameraShakeOnImpact', 'highlightColor']})}\n"
+            f"Current rules subset: {json.dumps(extract_winning_config(current_rules))}\n"
             f"Allowed enums: {json.dumps(ENUM_BOUNDS)}\n"
             f"Allowed ranges: {json.dumps(FLOAT_BOUNDS)}\n"
             "Return JSON only."
@@ -211,12 +268,26 @@ def append_step_summary(lines: list):
         print(f"[self_coder] Could not write GITHUB_STEP_SUMMARY: {exc}")
 
 
+def write_github_outputs(kv: dict):
+    out_path = os.environ.get("GITHUB_OUTPUT")
+    if not out_path:
+        return
+    try:
+        with open(out_path, "a", encoding="utf-8") as f:
+            for k, v in kv.items():
+                f.write(f"{k}={v}\n")
+    except Exception as exc:
+        print(f"[self_coder] Could not write GITHUB_OUTPUT: {exc}")
+
+
 def apply_bootcamp_step(
     quality_report_path: str,
     shorts_rules_path: str,
     pipeline_state_path: str,
     target_score: float = None,
     min_dim_score: float = None,
+    drive_sync_status_path: str = "",
+    artifact_name: str = "",
     dry_run: bool = False,
 ) -> dict:
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -227,7 +298,7 @@ def apply_bootcamp_step(
     state = _load_json(
         pipeline_state_path,
         {
-            "version": 1,
+            "version": 2,
             "finalized": False,
             "mode": "bootcamp",
             "iteration": 0,
@@ -235,6 +306,12 @@ def apply_bootcamp_step(
             "requiredConsecutivePasses": 1,
             "targetQualityScore": 85,
             "minDimensionScore": 75,
+            "best_score": None,
+            "best_score_at": None,
+            "best_iteration": None,
+            "best_config": {},
+            "drive_refs_synced": 0,
+            "last_run_type": None,
             "lastOverallScore": None,
             "lastCompetitorScore": None,
             "lastQualityGap": None,
@@ -245,6 +322,8 @@ def apply_bootcamp_step(
         },
     )
     rules = _load_json(shorts_rules_path, {})
+    drive_status = _load_json(drive_sync_status_path, {}) if drive_sync_status_path else {}
+
     tgt = float(target_score if target_score is not None else state.get("targetQualityScore", 85))
     min_dim = float(min_dim_score if min_dim_score is not None else state.get("minDimensionScore", 75))
     req_passes = max(1, int(state.get("requiredConsecutivePasses", 1)))
@@ -252,11 +331,24 @@ def apply_bootcamp_step(
     comp = qr.get("comparison") or {}
     our_q = comp.get("ourQuality") or {}
     comp_q = comp.get("competitorQuality") or {}
-    our_score = float(our_q.get("overallScore", 0.0))
-    comp_score = float(comp_q.get("overallScore", 0.0))
+    our_score = round(float(our_q.get("overallScore", 0.0)), 1)
+    comp_score = round(float(comp_q.get("overallScore", 0.0)), 1)
     dims = ("hookClarity", "visualPacing", "captionReadability", "audioMix", "scriptTightness")
     min_our_dim = min((float(our_q.get(d, 0.0)) for d in dims), default=0.0)
     passed = (our_score >= tgt) and (min_our_dim >= min_dim)
+
+    state["iteration"] = int(state.get("iteration", 0)) + 1
+    state["version"] = 2
+    state["last_run_type"] = "local_bootcamp"
+
+    # Snapshot winning config whenever this render strictly beats previous best_score!
+    prev_best = state.get("best_score")
+    new_best = (prev_best is None) or (our_score > float(prev_best))
+    if new_best:
+        state["best_score"] = our_score
+        state["best_score_at"] = now_iso
+        state["best_iteration"] = state["iteration"]
+        state["best_config"] = extract_winning_config(rules)
 
     edits = []
     weak_dims = []
@@ -274,14 +366,15 @@ def apply_bootcamp_step(
             rules["updatedAt"] = now_iso
             _save_json(shorts_rules_path, rules)
 
-    state["iteration"] = int(state.get("iteration", 0)) + 1
     state["targetQualityScore"] = tgt
     state["minDimensionScore"] = min_dim
-    state["lastOverallScore"] = round(our_score, 1)
-    state["lastCompetitorScore"] = round(comp_score, 1)
+    state["lastOverallScore"] = our_score
+    state["lastCompetitorScore"] = comp_score
     state["lastQualityGap"] = round(our_score - comp_score, 1)
     state["lastRunAt"] = now_iso
     state["lastEdits"] = edits
+    if drive_status:
+        state["drive_refs_synced"] = int(drive_status.get("totalLocalCount") or 0)
 
     just_finalized = False
     if passed and state["consecutivePasses"] >= req_passes:
@@ -297,8 +390,11 @@ def apply_bootcamp_step(
         {
             "iteration": state["iteration"],
             "timestamp": now_iso,
-            "ourScore": state["lastOverallScore"],
-            "competitorScore": state["lastCompetitorScore"],
+            "runType": "local_bootcamp",
+            "ourScore": our_score,
+            "bestScore": state["best_score"],
+            "newBest": new_best,
+            "competitorScore": comp_score,
             "passed": passed,
             "finalized": bool(state.get("finalized")),
             "editCount": len(edits),
@@ -310,22 +406,46 @@ def apply_bootcamp_step(
     if not dry_run:
         _save_json(pipeline_state_path, state)
 
+    write_github_outputs(
+        {
+            "passed": str(passed).lower(),
+            "finalized": str(bool(state.get("finalized"))).lower(),
+            "best_score": state["best_score"],
+            "new_best": str(new_best).lower(),
+        }
+    )
+
+    drive_line = "not checked"
+    if drive_status:
+        drive_line = (
+            f"status=`{drive_status.get('status')}` | newly synced=`{drive_status.get('syncedCount', 0)}` "
+            f"| total local=`{drive_status.get('totalLocalCount', 0)}`"
+        )
+    art_line = (
+        f"`{artifact_name}` (`retention-days: 3`, no YouTube upload)"
+        if (not passed and artifact_name)
+        else ("none (passed target bar)" if passed else "none")
+    )
+
     summary_lines = [
-        "### Self-Coder Bootcamp Action",
-        f"- Iteration: `#{state['iteration']}` | Our score: `{our_score:.1f}` vs Target: `{tgt:.1f}` (min dim `{min_our_dim:.1f}` vs floor `{min_dim:.1f}`)",
-        f"- Status: **{'FINALIZED -> switching to daily mode' if just_finalized else ('PASSED' if passed else 'NEEDS IMPROVEMENT — continuing 30m bootcamp')}**",
-        f"- `data/pipeline_state.json`: `finalized={str(bool(state.get('finalized'))).lower()}`, `mode={state.get('mode')}`",
+        "### Self-Coder Local Bootcamp Summary",
+        f"- **Run Type:** `local bootcamp` (no YouTube upload / no `posted_stories.json` update)",
+        f"- **Iteration:** `#{state['iteration']}` | **This Run:** `{our_score:.1f}` | **Best Score:** `{state['best_score']}`{' *(NEW BEST saved to `best_config`)*' if new_best else ''}",
+        f"- **Target Bar:** overall `>= {tgt:.1f}` & min dimension `>= {min_dim:.1f}` (min dim this run: `{min_our_dim:.1f}`)",
+        f"- **Drive References:** {drive_line}",
+        f"- **Failed Render Artifact:** {art_line}",
+        f"- **Status:** **{'FINALIZED -> switching to daily-only mode' if just_finalized else ('PASSED' if passed else 'BELOW TARGET — continuing 30m bootcamp')}** (`finalized={str(bool(state.get('finalized'))).lower()}`)",
     ]
     if edits:
-        summary_lines.append("- Pipeline config edits applied to `config/optimization_rules.json`:")
+        summary_lines.append("- **Pipeline Config Edits Applied (`config/optimization_rules.json`):**")
         for e in edits:
             summary_lines.append(f"  - `{e['key']}`: `{e['before']}` -> `{e['after']}`")
     elif passed:
-        summary_lines.append("- No edits needed — quality bar met on all dimensions.")
+        summary_lines.append("- No further edits needed — quality bar met on all dimensions.")
     else:
-        summary_lines.append("- Config rules already at tuned bounds for the flagged dimensions; manual/template-evolver code change recommended.")
+        summary_lines.append("- Config rules already at tuned bounds for flagged dimensions; `best_config` preserved for daily publishing.")
     if rationale:
-        summary_lines.append("- Notes: " + "; ".join(rationale))
+        summary_lines.append("- **Notes:** " + "; ".join(rationale))
     append_step_summary(summary_lines)
 
     return {
@@ -333,22 +453,32 @@ def apply_bootcamp_step(
         "passed": passed,
         "finalized": bool(state.get("finalized")),
         "mode": state["mode"],
-        "ourScore": state["lastOverallScore"],
-        "competitorScore": state["lastCompetitorScore"],
+        "ourScore": our_score,
+        "best_score": state["best_score"],
+        "newBest": new_best,
+        "competitorScore": comp_score,
         "edits": edits,
         "weakDimensions": weak_dims,
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Bootcamp self-coder/config patcher based on video quality comparison.")
+    parser = argparse.ArgumentParser(description="Bootcamp self-coder & best-config resolver for daily publishing.")
+    parser.add_argument("--resolve-best", action="store_true", help="Merge pipeline_state.json best_config onto optimization_rules.json.")
+    parser.add_argument("--output", default="/tmp/best_daily_rules.json", help="Output path for --resolve-best.")
     parser.add_argument("--quality-report", default="state/quality_comparison.json")
     parser.add_argument("--shorts-rules", default="config/optimization_rules.json")
     parser.add_argument("--pipeline-state", default="data/pipeline_state.json")
+    parser.add_argument("--drive-sync-status", default="")
+    parser.add_argument("--artifact-name", default="")
     parser.add_argument("--target-score", type=float, default=None)
     parser.add_argument("--min-dimension-score", type=float, default=None)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+
+    if args.resolve_best:
+        resolve_best_rules(args.shorts_rules, args.pipeline_state, args.output)
+        return 0
 
     res = apply_bootcamp_step(
         quality_report_path=args.quality_report,
@@ -356,6 +486,8 @@ def main() -> int:
         pipeline_state_path=args.pipeline_state,
         target_score=args.target_score,
         min_dim_score=args.min_dimension_score,
+        drive_sync_status_path=args.drive_sync_status,
+        artifact_name=args.artifact_name,
         dry_run=args.dry_run,
     )
     print(json.dumps(res, indent=2))

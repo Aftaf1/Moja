@@ -1,4 +1,4 @@
-name: Quality Bootcamp (30m Loop -> Auto-Switch to Daily)
+name: Quality Bootcamp (30m Local Loop -> Auto-Switch to Daily)
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
             echo '`data/pipeline_state.json` has `"finalized": true`. Exiting immediately so only the daily workflow continues.' >> "$GITHUB_STEP_SUMMARY"
             echo "Pipeline finalized=true; exiting immediately."
           else
-            echo "Pipeline finalized=false; proceeding with bootcamp iteration."
+            echo "Pipeline finalized=false; running local bootcamp iteration (zero YouTube uploads)."
           fi
 
       - name: Set up Node.js
@@ -57,14 +57,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Install Python deps
+      - name: Install Python deps (incl. gdown & edge-tts)
         if: steps.gate.outputs.finalized != 'true'
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-          pip install edge-tts
 
-      - name: Fetch fresh test story (posted_stories.json read-only)
+      - name: Sync optional Google Drive reference videos (MOJA_REF_DRIVE_FOLDER_URL)
+        if: steps.gate.outputs.finalized != 'true'
+        env:
+          MOJA_REF_DRIVE_FOLDER_URL: ${{ vars.MOJA_REF_DRIVE_FOLDER_URL || secrets.MOJA_REF_DRIVE_FOLDER_URL }}
+        run: |
+          python scripts/sync_drive_refs.py \
+            --out-dir assets/references \
+            --status-out state/drive_sync_status.json
+
+      - name: Fetch fresh test story (data/posted_stories.json read-only)
         if: steps.gate.outputs.finalized != 'true'
         run: |
           python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_stories.json
@@ -80,17 +88,17 @@ jobs:
           python generate_sfx.py --out-dir remotion/public/sfx
           python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3 --sfx-dir remotion/public/sfx
 
-      - name: Render bootcamp test Short (no YouTube upload)
+      - name: Render local bootcamp Short to output/ (NO YouTube upload)
         if: steps.gate.outputs.finalized != 'true'
         run: |
-          mkdir -p remotion/public
+          mkdir -p remotion/public output
           cp audio_mix.mp3 remotion/public/audio_mix.mp3
           cp voiceover.mp3 remotion/public/voiceover.mp3
           cd remotion
           npm install --no-audit --no-fund
-          node render.mjs --props=../storyboard.json --output=../video.mp4 --gl=angle
+          node render.mjs --props=../storyboard.json --output=../output/bootcamp_render.mp4 --gl=angle
 
-      - name: Compare video quality against cached competitor references
+      - name: Compare rendered video quality vs. Drive refs & cached competitor_refs.json
         if: steps.gate.outputs.finalized != 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -107,10 +115,12 @@ jobs:
           python scripts/competitor_agent.py \
             --mode bootcamp \
             --refs-cache data/competitor_refs.json \
+            --refs-dir assets/references \
+            --drive-sync-status state/drive_sync_status.json \
             --refs-ttl-hours 24 \
             --pipeline-state data/pipeline_state.json \
             --our-storyboard storyboard.json \
-            --our-video video.mp4 \
+            --our-video output/bootcamp_render.mp4 \
             --quality-report state/quality_comparison.json \
             --shorts-rules config/optimization_rules.json \
             --longform-rules config/longform_rules.json \
@@ -120,7 +130,8 @@ jobs:
             --min-dimension-score 75 \
             $EXTRA
 
-      - name: Run self_coder.py to patch weak quality dimensions or finalize
+      - name: Save best_score/best_config & run self_coder.py if below target
+        id: self_coder
         if: steps.gate.outputs.finalized != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -130,8 +141,19 @@ jobs:
             --quality-report state/quality_comparison.json \
             --shorts-rules config/optimization_rules.json \
             --pipeline-state data/pipeline_state.json \
+            --drive-sync-status state/drive_sync_status.json \
+            --artifact-name "mojawire-bootcamp-failed-render-${{ github.run_number }}" \
             --target-score 85 \
             --min-dimension-score 75
+
+      - name: Upload failed bootcamp render for preview (no YouTube clutter)
+        if: steps.gate.outputs.finalized != 'true' && steps.self_coder.outputs.passed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mojawire-bootcamp-failed-render-${{ github.run_number }}
+          path: output/*.mp4
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Commit updated competitor cache, pipeline state & tuned rules
         if: steps.gate.outputs.finalized != 'true'
@@ -140,21 +162,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/competitor_refs.json data/pipeline_state.json config/optimization_rules.json state/quality_comparison.json reports/latest_audit.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore(bootcamp): update quality comparison, refs cache & pipeline state [skip ci]"
+            git commit -m "chore(bootcamp): update best_score, refs cache & pipeline state [skip ci]"
             git pull --rebase origin main || true
             git push origin HEAD:main
           else
             echo "No bootcamp state changes to commit."
           fi
-
-      - name: Upload bootcamp preview artifact
-        if: steps.gate.outputs.finalized != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: mojawire-bootcamp-preview
-          path: |
-            video.mp4
-            storyboard.json
-            state/quality_comparison.json
-            data/pipeline_state.json
-          retention-days: 7

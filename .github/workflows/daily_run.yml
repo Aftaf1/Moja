@@ -41,9 +41,17 @@ jobs:
           python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_stories.json
           cat metadata.json
 
+      - name: Resolve best polished config from pipeline_state.json (always publish daily)
+        run: |
+          python scripts/self_coder.py \
+            --resolve-best \
+            --pipeline-state data/pipeline_state.json \
+            --shorts-rules config/optimization_rules.json \
+            --output /tmp/best_daily_rules.json
+
       - name: Generate unique story-driven scene plan (storyboard.json)
         run: |
-          python generate_scene_plan.py --input news_data.json --output storyboard.json --state state/last_render.json --rules config/optimization_rules.json
+          python generate_scene_plan.py --input news_data.json --output storyboard.json --state state/last_render.json --rules /tmp/best_daily_rules.json
 
       - name: Pre-render hook quality gate
         run: |
@@ -94,13 +102,13 @@ jobs:
             state/last_render.json
           retention-days: 7
 
-      - name: Upload AI-labeled Short to YouTube (with affiliates & disclosure comment)
+      - name: Upload AI-labeled Short to YouTube (always uses best polished config)
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
-          python upload.py --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_stories.json
+          python upload.py --run-mode daily --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_stories.json
 
       - name: Commit & push posted story history
         if: success()
@@ -115,3 +123,27 @@ jobs:
           else
             echo "No new posted story to log."
           fi
+
+      - name: Log daily publish summary
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          ps = json.load(open("data/pipeline_state.json")) if os.path.exists("data/pipeline_state.json") else {}
+          meta = json.load(open("metadata.json")) if os.path.exists("metadata.json") else {}
+          finalized = bool(ps.get("finalized", False))
+          lines = [
+              "## MojaWire Daily Publish Summary",
+              f"- **Run Type:** `daily publish` (never held by `finalized: false`)",
+              f"- **Best Score Used:** `{ps.get('best_score')}` (from iteration `#{ps.get('best_iteration')}`, `best_config` keys=`{len(ps.get('best_config') or {})}`)",
+              f"- **Uploaded Story:** `{meta.get('title', 'N/A')}`",
+              f"- **Source URL:** {meta.get('sourceUrl', 'N/A')}",
+              f"- **Drive References Synced (last bootcamp):** `{ps.get('drive_refs_synced', 0)}`",
+              f"- **Pipeline Finalized:** `{str(finalized).lower()}`" + (" — 30-minute bootcamp will automatically resume improving quality for tomorrow's Short." if not finalized else " — running daily-only mode."),
+          ]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n\n")
+          print("\n".join(lines))
+          EOF

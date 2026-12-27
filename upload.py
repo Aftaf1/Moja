@@ -131,8 +131,14 @@ def upload_video(
     affiliates_path: str = "config/affiliates.json",
     posted_history_path: str = "data/posted_stories.json",
     fmt: str = "short",
+    run_mode: str = "",
     dry_run: bool = False,
 ):
+    effective_mode = (run_mode or os.environ.get("MOJA_RUN_MODE") or "daily").strip().lower()
+    if effective_mode == "bootcamp":
+        print("[upload] BLOCKED: run_mode=bootcamp — skipping YouTube videos.insert (no private drafts or Studio clutter).")
+        return {"skipped": True, "reason": "bootcamp_mode_no_upload", "postedHistoryUpdated": False}
+
     if not os.path.exists(metadata_path):
         print(f"{metadata_path} missing; skipping upload.")
         return None
@@ -267,6 +273,7 @@ def main():
     parser.add_argument("--thumbnail", default="thumbnail.jpg")
     parser.add_argument("--affiliates", default="config/affiliates.json")
     parser.add_argument("--posted-history", default="data/posted_stories.json")
+    parser.add_argument("--run-mode", default="", choices=["", "daily", "bootcamp"])
     parser.add_argument("--format", dest="fmt", choices=["short", "longform"], default="short")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -279,6 +286,7 @@ def main():
         affiliates_path=args.affiliates,
         posted_history_path=args.posted_history,
         fmt=args.fmt,
+        run_mode=args.run_mode,
         dry_run=args.dry_run,
     )
 

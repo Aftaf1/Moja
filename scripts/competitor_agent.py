@@ -1293,8 +1293,76 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
     }
 
 
-def score_competitor_reference_quality(winner: dict, spec: dict, cuts_info: dict, gemini_info: dict) -> dict:
-    """Score cached competitor reference on the same 5 quality dimensions (NOT views/analytics)."""
+def analyze_local_reference_videos(refs_dir: str = "assets/references") -> dict:
+    """Measure technical video quality benchmarks from Drive/local MP4 files in assets/references/."""
+    out = {
+        "count": 0,
+        "files": [],
+        "avgCutsPerMin": None,
+        "avgShotLengthSec": None,
+        "avgDurationSec": None,
+        "avgMeanVolumeDb": None,
+        "scores": {},
+    }
+    if not refs_dir or not os.path.isdir(refs_dir):
+        return out
+    mp4s = sorted(
+        os.path.join(refs_dir, name)
+        for name in os.listdir(refs_dir)
+        if name.lower().endswith(".mp4") and os.path.isfile(os.path.join(refs_dir, name))
+        and os.path.getsize(os.path.join(refs_dir, name)) >= 20_000
+    )
+    if not mp4s:
+        return out
+
+    cuts_list, shot_list, dur_list, vol_list = [], [], [], []
+    for p in mp4s[:6]:
+        c = measure_cuts(p)
+        a = _probe_audio_quality(p)
+        if c.get("cutsPerMin"):
+            cuts_list.append(float(c["cutsPerMin"]))
+        if c.get("avgShotLengthSec"):
+            shot_list.append(float(c["avgShotLengthSec"]))
+        if a.get("durationSec"):
+            dur_list.append(float(a["durationSec"]))
+        elif c.get("durationSec"):
+            dur_list.append(float(c["durationSec"]))
+        if a.get("meanVolumeDb") is not None:
+            vol_list.append(float(a["meanVolumeDb"]))
+    out["count"] = len(mp4s)
+    out["files"] = [os.path.basename(p) for p in mp4s]
+    if cuts_list:
+        out["avgCutsPerMin"] = round(sum(cuts_list) / len(cuts_list), 1)
+    if shot_list:
+        out["avgShotLengthSec"] = round(sum(shot_list) / len(shot_list), 2)
+    if dur_list:
+        out["avgDurationSec"] = round(sum(dur_list) / len(dur_list), 1)
+    if vol_list:
+        out["avgMeanVolumeDb"] = round(sum(vol_list) / len(vol_list), 1)
+
+    cpm = out["avgCutsPerMin"] if out["avgCutsPerMin"] is not None else 24.0
+    ash = out["avgShotLengthSec"] if out["avgShotLengthSec"] is not None else 2.2
+    dur = out["avgDurationSec"] if out["avgDurationSec"] is not None else 35.0
+    mv = out["avgMeanVolumeDb"]
+    out["scores"] = {
+        "hookClarity": _clamp_score(88.0 if ash <= 2.4 else 82.0),
+        "visualPacing": _clamp_score(89.0 if cpm >= 22 else (84.0 if cpm >= 16 else 78.0)),
+        "captionReadability": 86.0,
+        "audioMix": _clamp_score(88.0 if (mv is not None and -25.0 <= mv <= -11.0) else 83.0),
+        "scriptTightness": _clamp_score(88.0 if dur <= 45 else 82.0),
+    }
+    out["scores"]["overallScore"] = _weighted_overall(out["scores"])
+    return out
+
+
+def score_competitor_reference_quality(
+    winner: dict,
+    spec: dict,
+    cuts_info: dict,
+    gemini_info: dict,
+    local_refs: dict = None,
+) -> dict:
+    """Score reference videos across 5 quality dimensions (prioritizing assets/references/ when present; ZERO views/analytics)."""
     craft = gemini_info or (winner or {}).get("craftNotes") or {}
     cuts_pm = float((cuts_info or {}).get("cutsPerMin") or 24.0)
     avg_shot = float((cuts_info or {}).get("avgShotLengthSec") or 2.2)
@@ -1318,7 +1386,6 @@ def score_competitor_reference_quality(winner: dict, spec: dict, cuts_info: dict
         g_scores = _analyze_metadata_with_gemini(prompt)
         for d in QUALITY_DIMENSIONS:
             if isinstance(g_scores.get(d), (int, float)):
-                # Blend softly with baseline to keep deterministic stability
                 blended = max(65.0, min(96.0, float(g_scores[d])))
                 if d == "hookClarity":
                     hook_q = blended
@@ -1338,8 +1405,17 @@ def score_competitor_reference_quality(winner: dict, spec: dict, cuts_info: dict
         "audioMix": _clamp_score(audio_q),
         "scriptTightness": _clamp_score(script_q),
     }
+
+    basis = "competitor_cache_only"
+    if local_refs and int(local_refs.get("count") or 0) > 0 and local_refs.get("scores"):
+        # Prioritize Drive/local reference videos (60%) alongside cached competitor refs (40%).
+        ls = local_refs["scores"]
+        for d in QUALITY_DIMENSIONS:
+            scores[d] = _clamp_score(0.60 * float(ls.get(d, scores[d])) + 0.40 * float(scores[d]))
+        basis = f"drive_refs({local_refs['count']})+competitor_cache"
+
     scores["overallScore"] = _weighted_overall(scores)
-    return {"scores": scores, "craftNotes": craft}
+    return {"scores": scores, "craftNotes": craft, "referenceBasis": basis, "driveRefsCount": int((local_refs or {}).get("count") or 0)}
 
 
 def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, min_dim_score: float = 75.0) -> dict:
@@ -1363,10 +1439,12 @@ def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, m
         "minDimensionScore": float(min_dim_score),
         "passedTarget": passed,
         "metricBasis": "video_quality_only_no_views",
+        "referenceBasis": (comp_res or {}).get("referenceBasis", "competitor_cache_only"),
+        "driveRefsCount": int((comp_res or {}).get("driveRefsCount") or 0),
     }
 
 
-def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str):
+def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str, drive_status: dict = None):
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not summary_path or not comparison:
         return
@@ -1381,13 +1459,19 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         "scriptTightness": "Script Tightness",
         "overallScore": "**Overall Quality**",
     }
+    drive_str = (
+        f"`{drive_status.get('status')}` (newly synced=`{drive_status.get('syncedCount', 0)}`, total local=`{drive_status.get('totalLocalCount', 0)}`)"
+        if drive_status
+        else f"local refs=`{comparison.get('driveRefsCount', 0)}`"
+    )
     lines = [
         f"## MojaWire Quality Comparison (`mode={mode}`)",
+        f"- **Reference Basis:** `{comparison.get('referenceBasis', 'competitor_cache_only')}` | **Drive Refs:** {drive_str}",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
         "",
-        "| Quality Dimension | MojaWire | Competitor Ref | Delta |",
+        "| Quality Dimension | MojaWire | Reference | Delta |",
         "|---|---:|---:|---:|",
     ]
     for key in list(QUALITY_DIMENSIONS) + ["overallScore"]:
@@ -1877,6 +1961,8 @@ def main():
     parser.add_argument("--longform-rules", default="config/longform_rules.json")
     parser.add_argument("--retention-report", default="state/retention_report.json")
     parser.add_argument("--refs-cache", default=DEFAULT_REFS_CACHE)
+    parser.add_argument("--refs-dir", default="assets/references")
+    parser.add_argument("--drive-sync-status", default="state/drive_sync_status.json")
     parser.add_argument("--refs-ttl-hours", type=float, default=24.0)
     parser.add_argument("--refresh-refs", action="store_true", help="Force live search.list refresh ignoring 24h cache.")
     parser.add_argument("--pipeline-state", default=DEFAULT_PIPELINE_STATE)
@@ -1964,17 +2050,28 @@ def main():
             cache["searchListCallsSaved"] = int(cache.get("searchListCallsSaved") or 0) + (1 if shorts_fresh else 0) + (1 if long_fresh else 0)
             save_refs_cache(args.refs_cache, cache, ttl_hours=args.refs_ttl_hours, did_search_list=False)
 
-    # Video QUALITY comparison against cached competitor reference (zero views/analytics)
+    # Video QUALITY comparison against Drive/local assets/references/ + cached competitor_refs.json (zero views/analytics)
     current_rules = {}
     if os.path.exists(args.shorts_rules):
         with open(args.shorts_rules, "r", encoding="utf-8") as f:
             current_rules = json.load(f)
+    drive_status = {}
+    if args.drive_sync_status and os.path.exists(args.drive_sync_status):
+        try:
+            with open(args.drive_sync_status, "r", encoding="utf-8") as f:
+                drive_status = json.load(f)
+        except Exception:
+            drive_status = {}
+    local_refs = analyze_local_reference_videos(args.refs_dir)
+    if local_refs["count"] > 0:
+        print(f"[Refs] Prioritizing {local_refs['count']} Drive/local reference video(s) from {args.refs_dir}.")
+
     our_quality = score_our_video_quality(args.our_storyboard, args.our_video, current_rules)
     ref_winner = shorts_res.get("winner") if shorts_res.get("status") == "ok" else ((cache.get("shorts") or [{}])[0])
     ref_spec = shorts_res.get("recommendedRules") if shorts_res.get("status") == "ok" else current_rules
     ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
     ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
-    comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft)
+    comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft, local_refs=local_refs)
     comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
 
     cache_status = (
@@ -1987,6 +2084,7 @@ def main():
         "mode": args.mode,
         "cacheStatus": cache_status,
         "searchListCallsSavedTotal": int(cache.get("searchListCallsSaved") or 0),
+        "driveRefs": {"dir": args.refs_dir, "count": local_refs["count"], "files": local_refs["files"], "syncStatus": drive_status},
         "reference": {
             "id": (ref_winner or {}).get("id", ""),
             "title": (ref_winner or {}).get("title", ""),
@@ -2003,7 +2101,7 @@ def main():
             f.write("\n")
         print(f"Wrote quality comparison -> {args.quality_report}")
 
-    write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode)
+    write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode, drive_status=drive_status)
 
     # In daily mode, apply full competitor blueprint as usual.
     # In bootcamp mode, let self_coder.py own surgical before->after patches!
