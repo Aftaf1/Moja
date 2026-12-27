@@ -129,6 +129,7 @@ def upload_video(
     storyboard_path: str = "storyboard.json",
     thumbnail_path: str = "thumbnail.jpg",
     affiliates_path: str = "config/affiliates.json",
+    posted_history_path: str = "data/posted_stories.json",
     fmt: str = "short",
     dry_run: bool = False,
 ):
@@ -202,6 +203,28 @@ def upload_video(
     video_id = response["id"]
     print(f"Uploaded & scheduled {fmt} successfully! Video ID: {video_id} for {publish_at_iso}")
 
+    logged_story = False
+    if fmt == "short" and posted_history_path:
+        try:
+            from fetch_news import record_posted_story
+
+            lead = storyboard.get("lead") or {}
+            story_url = (lead.get("url") or meta.get("sourceUrl") or "").strip()
+            story_title = (lead.get("headline") or meta.get("title") or pkg["title"]).strip()
+            story_title = re.sub(r"\s+#shorts\b", "", story_title, flags=re.I).strip()
+            logged_story = record_posted_story(
+                posted_history_path,
+                url=story_url,
+                title=story_title,
+                posted_at=now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            )
+            if logged_story:
+                print(f"Logged posted story to {posted_history_path}: {story_title}")
+            else:
+                print(f"Story already present in {posted_history_path}: {story_title}")
+        except Exception as e:
+            print(f"WARN: failed to record posted story in {posted_history_path}: {e}")
+
     if thumbnail_path and os.path.exists(thumbnail_path):
         try:
             youtube.thumbnails().set(
@@ -228,7 +251,12 @@ def upload_video(
         except Exception as e:
             print(f"Comment posting skipped (scheduled/scope check): {e}")
 
-    return {"videoId": video_id, "publishAt": publish_at_iso, "matchedTools": pkg["matchedTools"]}
+    return {
+        "videoId": video_id,
+        "publishAt": publish_at_iso,
+        "matchedTools": pkg["matchedTools"],
+        "postedHistoryUpdated": logged_story,
+    }
 
 
 def main():
@@ -238,6 +266,7 @@ def main():
     parser.add_argument("--storyboard", default="storyboard.json")
     parser.add_argument("--thumbnail", default="thumbnail.jpg")
     parser.add_argument("--affiliates", default="config/affiliates.json")
+    parser.add_argument("--posted-history", default="data/posted_stories.json")
     parser.add_argument("--format", dest="fmt", choices=["short", "longform"], default="short")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -248,6 +277,7 @@ def main():
         storyboard_path=args.storyboard,
         thumbnail_path=args.thumbnail,
         affiliates_path=args.affiliates,
+        posted_history_path=args.posted_history,
         fmt=args.fmt,
         dry_run=args.dry_run,
     )

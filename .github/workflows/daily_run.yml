@@ -38,7 +38,7 @@ jobs:
 
       - name: Fetch daily AI & tech news from RSS feeds
         run: |
-          python fetch_news.py --output news_data.json --metadata-output metadata.json
+          python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_stories.json
           cat metadata.json
 
       - name: Generate unique story-driven scene plan (storyboard.json)
@@ -100,4 +100,18 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
-          python upload.py --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json
+          python upload.py --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_stories.json
+
+      - name: Commit & push posted story history
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posted_stories.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: log posted story"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          else
+            echo "No new posted story to log."
+          fi

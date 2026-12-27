@@ -11,6 +11,7 @@ Usage:
 
 import argparse
 from datetime import datetime, timezone
+import difflib
 from email.utils import parsedate_to_datetime
 import html
 import json
@@ -19,6 +20,13 @@ import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+
+DEFAULT_POSTED_HISTORY = "data/posted_stories.json"
+TITLE_STOPWORDS = {
+    "the", "a", "an", "to", "of", "in", "for", "on", "and", "or", "is", "are",
+    "this", "that", "has", "have", "its", "by", "at", "with", "from", "into",
+    "your", "my", "our", "new", "just", "now", "about", "how", "why", "what",
+}
 
 
 FEEDS = [
@@ -126,6 +134,7 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         summary = ""
         pub_raw = ""
         raw_desc = ""
+        story_id = ""
 
         for child in elem:
             ctag = local_tag(child.tag)
@@ -140,6 +149,8 @@ def parse_feed(source_name: str, xml_bytes: bytes):
                     link = href
                 elif ctext.startswith("http"):
                     link = ctext
+            elif ctag in ("guid", "id") and not story_id and ctext:
+                story_id = ctext
             elif ctag in ("encoded", "content", "description", "summary"):
                 cleaned_cand = clean_html(ctext)
                 if len(cleaned_cand) > len(summary):
@@ -196,6 +207,7 @@ def parse_feed(source_name: str, xml_bytes: bytes):
 
         stories.append(
             {
+                "id": story_id,
                 "title": title[:160],
                 "summary": summary[:1600],
                 "summarySentences": raw_sents[:8],
@@ -410,15 +422,177 @@ def score_story(story) -> float:
     return score
 
 
+def normalize_story_url(url: str) -> str:
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        if not parsed.netloc:
+            return raw.lower().rstrip("/")
+        netloc = re.sub(r"^www\.", "", parsed.netloc.lower())
+        path = re.sub(r"/+", "/", parsed.path).rstrip("/")
+        q_pairs = []
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=False):
+            kl = k.lower()
+            if kl.startswith("utm_") or kl in ("ref", "source", "fbclid", "gclid", "mc_cid", "mc_eid"):
+                continue
+            q_pairs.append((kl, v))
+        q_pairs.sort()
+        query = urllib.parse.urlencode(q_pairs)
+        return f"{netloc}{path}" + (f"?{query}" if query else "")
+    except Exception:
+        return raw.lower().rstrip("/")
+
+
+def extract_story_id(item: dict) -> str:
+    explicit = str((item or {}).get("id") or (item or {}).get("guid") or "").strip()
+    if explicit:
+        if explicit.startswith("http"):
+            norm = normalize_story_url(explicit)
+            if norm:
+                return f"url:{norm}"
+        else:
+            return f"id:{explicit.lower()}"
+    url = str((item or {}).get("url") or "").strip()
+    if not url:
+        return ""
+    m_hn = re.search(r"[?&]id=(\d{5,})", url)
+    if "ycombinator.com" in url.lower() and m_hn:
+        return f"hn:{m_hn.group(1)}"
+    m_gh = re.match(r"https?://(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", url, re.I)
+    if m_gh:
+        repo = re.sub(r"\.git$", "", m_gh.group(2).lower())
+        return f"gh:{m_gh.group(1).lower()}/{repo}"
+    m_num = re.search(r"/(\d{5,})(?:/|$)", urllib.parse.urlparse(url).path)
+    if m_num:
+        dom = re.sub(r"^www\.", "", urllib.parse.urlparse(url).netloc.lower())
+        return f"{dom}:{m_num.group(1)}"
+    return ""
+
+
+def normalize_story_key(title: str) -> str:
+    s = (title or "").replace("\u2019", "'").replace("\u2018", "'").replace("…", " ")
+    s = re.sub(r"\s+#shorts\b", "", s, flags=re.I)
+    s = re.sub(r"^(?:tell|show|ask|launch)\s+hn\s*:\s*", "", s.strip(), flags=re.I)
+    s = re.sub(r"\s+(?:and|\.\.\.)\s*$", "", s.strip(), flags=re.I)
+    return re.sub(r"[^a-z0-9]", "", s.lower())[:64]
+
+
+def tokenize_title(title: str) -> set:
+    s = (title or "").replace("\u2019", "'").replace("\u2018", "'").replace("…", " ")
+    s = re.sub(r"\s+#shorts\b", "", s, flags=re.I)
+    s = re.sub(r"^(?:tell|show|ask|launch)\s+hn\s*:\s*", "", s.strip(), flags=re.I)
+    tokens = re.findall(r"[a-z0-9]+", s.lower())
+    return {t for t in tokens if t not in TITLE_STOPWORDS and (len(t) > 1 or t.isdigit())}
+
+
+def load_posted_stories(path: str = DEFAULT_POSTED_HISTORY) -> list:
+    if not path or not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except Exception as exc:
+        print(f"WARN: failed to read posted history {path}: {exc}")
+        return []
+
+
+def is_story_posted(candidate: dict, posted_entries: list) -> tuple:
+    cand_url = normalize_story_url(candidate.get("url", ""))
+    cand_id = extract_story_id(candidate)
+    cand_title = candidate.get("title") or candidate.get("headline") or ""
+    cand_key = normalize_story_key(candidate.get("normalized_key") or cand_title)
+    cand_tokens = tokenize_title(cand_title)
+
+    for entry in posted_entries or []:
+        if not isinstance(entry, dict):
+            continue
+        ent_url = normalize_story_url(entry.get("url", ""))
+        ent_id = extract_story_id(entry)
+        ent_title = entry.get("title") or ""
+        ent_key = normalize_story_key(entry.get("normalized_key") or ent_title)
+        ent_tokens = tokenize_title(ent_title)
+
+        if cand_url and ent_url and cand_url == ent_url:
+            return True, f"url match ({cand_url})"
+        if cand_id and ent_id and cand_id == ent_id:
+            return True, f"id match ({cand_id})"
+        if cand_key and ent_key:
+            if cand_key == ent_key:
+                return True, f"normalized_key match ({ent_key})"
+            if min(len(cand_key), len(ent_key)) >= 24 and (cand_key.startswith(ent_key) or ent_key.startswith(cand_key)):
+                return True, f"prefix key match ({ent_key[:32]})"
+            if min(len(cand_key), len(ent_key)) >= 16:
+                ratio = difflib.SequenceMatcher(None, cand_key, ent_key).ratio()
+                if ratio >= 0.80:
+                    return True, f"fuzzy title match ({ratio:.2f} vs '{ent_title[:42]}')"
+        if len(cand_tokens) >= 4 and len(ent_tokens) >= 4:
+            overlap = len(cand_tokens & ent_tokens)
+            jaccard = overlap / float(len(cand_tokens | ent_tokens))
+            contain = overlap / float(min(len(cand_tokens), len(ent_tokens)))
+            if jaccard >= 0.72 or contain >= 0.85:
+                return True, f"token overlap match (j={jaccard:.2f}, c={contain:.2f} vs '{ent_title[:42]}')"
+
+    return False, ""
+
+
+def filter_posted_stories(stories: list, posted_entries: list) -> tuple:
+    fresh = []
+    skipped = []
+    for s in stories:
+        matched, reason = is_story_posted(s, posted_entries)
+        if matched:
+            skipped.append((s, reason))
+        else:
+            fresh.append(s)
+    return fresh, skipped
+
+
+def record_posted_story(
+    path: str = DEFAULT_POSTED_HISTORY,
+    url: str = "",
+    title: str = "",
+    posted_at: str = "",
+) -> bool:
+    clean_title = re.sub(r"\s+#shorts\b", "", (title or "").strip(), flags=re.I).strip()
+    clean_url = (url or "").strip()
+    if not clean_title and not clean_url:
+        return False
+
+    entries = load_posted_stories(path)
+    candidate = {"url": clean_url, "title": clean_title}
+    matched, _ = is_story_posted(candidate, entries)
+    if matched:
+        return False
+
+    entry = {
+        "url": clean_url,
+        "title": clean_title,
+        "normalized_key": normalize_story_key(clean_title),
+        "posted_at": posted_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    entries.append(entry)
+    write_json(path, entries)
+    return True
+
+
 def deduplicate(stories):
     seen = set()
     unique = []
     for s in stories:
-        key = re.sub(r"[^a-z0-9]", "", s["title"].lower())[:48]
-        if key in seen or s["url"] in seen:
+        key = normalize_story_key(s["title"])
+        norm_url = normalize_story_url(s["url"])
+        sid = extract_story_id(s)
+        if (key and key in seen) or (norm_url and norm_url in seen) or (sid and sid in seen):
             continue
-        seen.add(key)
-        seen.add(s["url"])
+        if key:
+            seen.add(key)
+        if norm_url:
+            seen.add(norm_url)
+        if sid:
+            seen.add(sid)
         unique.append(s)
     return unique
 
@@ -835,6 +1009,11 @@ def main():
         help="Path for YouTube upload metadata JSON",
     )
     parser.add_argument(
+        "--posted-history",
+        default=DEFAULT_POSTED_HISTORY,
+        help="Path to persistent posted stories history JSON",
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="Exit non-zero if all RSS feeds fail instead of using fallback data",
@@ -858,7 +1037,20 @@ def main():
         print("WARN: all RSS feeds failed; using fallback story payload.")
         payload = fallback_payload()
     else:
-        ranked = sorted(unique, key=score_story, reverse=True)
+        posted = load_posted_stories(args.posted_history)
+        fresh, skipped = filter_posted_stories(unique, posted)
+        for s, reason in skipped:
+            print(f"Skipped already-posted story: {s['title']} ({reason})")
+        if posted:
+            print(
+                f"History filter ({args.posted_history}): {len(skipped)} skipped, {len(fresh)} fresh candidate(s)."
+            )
+        if not fresh:
+            raise RuntimeError(
+                f"No fresh unposted stories available after filtering {args.posted_history}; "
+                "aborting render to prevent duplicate upload."
+            )
+        ranked = sorted(fresh, key=score_story, reverse=True)
         payload = build_payload(ranked)
         print(f"Selected lead story: {payload['lead']['headline']} ({payload['lead']['sourceName']})")
 
@@ -869,6 +1061,7 @@ def main():
         "description": payload["video"]["description"],
         "tags": payload["video"]["tags"],
         "hashtags": payload["video"]["hashtags"],
+        "sourceUrl": payload["lead"].get("url", ""),
         "categoryId": "28",
         "privacyStatus": "public",
     }
