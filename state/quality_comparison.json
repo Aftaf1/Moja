@@ -1,0 +1,84 @@
+{
+  "generatedAt": "2026-12-27T14:36:19Z",
+  "mode": "bootcamp",
+  "cacheStatus": "CACHE HIT (age=11.8h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 2,
+  "driveRefs": {
+    "dir": "assets/references",
+    "count": 0,
+    "files": [],
+    "syncStatus": {
+      "checkedAt": "2026-12-27T14:28:08Z",
+      "status": "skipped_unset",
+      "syncedCount": 0,
+      "skippedCount": 0,
+      "totalLocalCount": 0,
+      "files": [],
+      "note": "MOJA_REF_DRIVE_FOLDER_URL not set; skipping Drive sync gracefully."
+    }
+  },
+  "reference": {
+    "id": "8h1mzJsJB6Q",
+    "title": "Claude Code vs Antigravity vs Codex: AI Video Editing Test \ud83e\udd2f #Shorts",
+    "channel": "Venoms Tech AI",
+    "url": "https://www.youtube.com/watch?v=8h1mzJsJB6Q"
+  },
+  "ourDetails": {
+    "storyboardPresent": true,
+    "hookWords": 10,
+    "hookVerdict": 50,
+    "avgSubFrameHoldSec": 2.31,
+    "subFrameCount": 13,
+    "totalScriptWords": 79,
+    "avgSentenceWords": 15.8,
+    "audioProbe": {
+      "videoPresent": true,
+      "hasAudio": true,
+      "sampleRate": 48000,
+      "meanVolumeDb": -18.9,
+      "maxVolumeDb": -4.4,
+      "durationSec": 30.08
+    },
+    "videoCuts": {
+      "durationSec": 30.08,
+      "cutCount": 0,
+      "shotCount": 1,
+      "avgShotLengthSec": 30.08,
+      "cutsPerMin": 0.0,
+      "method": "scenedetect"
+    }
+  },
+  "comparison": {
+    "ourQuality": {
+      "hookClarity": 87.0,
+      "visualPacing": 85.0,
+      "captionReadability": 95.0,
+      "audioMix": 98.0,
+      "scriptTightness": 94.0,
+      "overallScore": 91.0
+    },
+    "competitorQuality": {
+      "hookClarity": 95.0,
+      "visualPacing": 92.0,
+      "captionReadability": 90.0,
+      "audioMix": 88.0,
+      "scriptTightness": 91.0,
+      "overallScore": 91.6
+    },
+    "deltas": {
+      "hookClarity": -8.0,
+      "visualPacing": -7.0,
+      "captionReadability": 5.0,
+      "audioMix": 10.0,
+      "scriptTightness": 3.0,
+      "overallScore": -0.6
+    },
+    "weakDimensions": [],
+    "targetScore": 85.0,
+    "minDimensionScore": 75.0,
+    "passedTarget": true,
+    "metricBasis": "video_quality_only_no_views",
+    "referenceBasis": "competitor_cache_only",
+    "driveRefsCount": 0
+  }
+}
