@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "finalized": false,
+  "mode": "bootcamp",
+  "iteration": 0,
+  "consecutivePasses": 0,
+  "requiredConsecutivePasses": 1,
+  "targetQualityScore": 85,
+  "minDimensionScore": 75,
+  "lastOverallScore": null,
+  "lastCompetitorScore": null,
+  "lastQualityGap": null,
+  "lastRunAt": null,
+  "finalizedAt": null,
+  "lastEdits": [],
+  "history": []
+}

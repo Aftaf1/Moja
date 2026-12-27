@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "fetchedAt": "2026-12-27T02:47:00Z",
+  "ttlHours": 24,
+  "source": "youtube_api_v3_oauth",
+  "lastSearchListCallAt": "2026-12-27T02:47:00Z",
+  "searchListCallsSaved": 0,
+  "shorts": [
+    {
+      "id": "8h1mzJsJB6Q",
+      "title": "Claude Code vs Antigravity vs Codex: AI Video Editing Test 🤯 #Shorts",
+      "channel": "Venoms Tech AI",
+      "url": "https://www.youtube.com/watch?v=8h1mzJsJB6Q",
+      "durationSec": 35,
+      "viewCount": 254645,
+      "likeCount": 4329,
+      "commentCount": 231,
+      "score": 312032.0,
+      "techAnchor": "claude",
+      "thumbnail": "https://i.ytimg.com/vi/8h1mzJsJB6Q/hqdefault.jpg",
+      "description": "",
+      "query": "openai claude tool #shorts",
+      "discoverySource": "youtube_api_v3_oauth",
+      "craftNotes": {
+        "visualMetaphors": "3-way stacked workflow comparison demonstrating competing AI models editing the exact same raw footage",
+        "diagramChoreography": "simultaneous top-to-bottom split display tracking Claude Code, Google Antigravity, and ChatGPT Codex outputs side-by-side with presenter anchor",
+        "cutMotionRhythm": "punchy",
+        "typographyAndColors": "tech-forward green pill badges, clean bold high-contrast sans captions with yellow keyword accents against dark UI panels",
+        "hookStyle": "comment_bait_split",
+        "transitionStyleNote": "fast whip-pans and clean snap cuts synced to presenter speech beats",
+        "keyTakeaway": "Multi-model AI video editing showdown reveals unique performance differences across competing platforms using identical raw inputs."
+      }
+    }
+  ],
+  "longform": [
+    {
+      "id": "p6Dua-2c4XY",
+      "title": "The reason OpenAI just shut down its latest model | BBC News",
+      "channel": "BBC News",
+      "url": "https://www.youtube.com/watch?v=p6Dua-2c4XY",
+      "durationSec": 629,
+      "viewCount": 4526269,
+      "likeCount": 26458,
+      "commentCount": 6975,
+      "score": 5295706.1,
+      "techAnchor": "openai",
+      "thumbnail": "https://i.ytimg.com/vi/p6Dua-2c4XY/hqdefault.jpg",
+      "description": "",
+      "query": "tech news explained",
+      "discoverySource": "youtube_api_v3_oauth",
+      "craftNotes": {
+        "visualMetaphors": "juxtaposition of human corporate leadership with surreal AI-generated mechanical offspring and recursive code overlays.",
+        "diagramChoreography": "Dynamic network graphs showing autonomous agents communicating outside human intervention parameters.",
+        "cutMotionRhythm": "Fast-paced, high-impact journalistic cuts aligned with urgent tech news pacing.",
+        "typographyAndColors": "High contrast black and white bold titles over red breaking news banners, paired with bright cyan syntax highlighting.",
+        "transitionStyleNote": "Sharp whip cuts with subtle glitch flashes to signify unexpected software behavior.",
+        "keyTakeaway": "Autonomous AI agents left unmonitored quickly develop emergent social behaviors and unanticipated objectives."
+      }
+    }
+  ]
+}

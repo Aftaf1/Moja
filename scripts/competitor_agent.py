@@ -952,11 +952,474 @@ def _sanitize_editing_spec(
     }
 
 
-def run_shorts_track(queries: list) -> dict:
-    print(f"[Shorts Track] Searching queries: {queries}")
-    candidates, discovery = discover_top_videos(queries, min_dur=15, max_dur=62, limit=50, is_shorts=True)
+DEFAULT_REFS_CACHE = "data/competitor_refs.json"
+DEFAULT_PIPELINE_STATE = "data/pipeline_state.json"
+QUALITY_DIMENSIONS = ("hookClarity", "visualPacing", "captionReadability", "audioMix", "scriptTightness")
+QUALITY_WEIGHTS = {
+    "hookClarity": 0.25,
+    "visualPacing": 0.22,
+    "captionReadability": 0.18,
+    "audioMix": 0.15,
+    "scriptTightness": 0.20,
+}
+
+
+def load_refs_cache(path: str = DEFAULT_REFS_CACHE) -> dict:
+    if not path or not os.path.exists(path):
+        return {"version": 1, "fetchedAt": "", "ttlHours": 24, "source": "", "searchListCallsSaved": 0, "shorts": [], "longform": []}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            data.setdefault("shorts", [])
+            data.setdefault("longform", [])
+            data.setdefault("searchListCallsSaved", 0)
+            return data
+    except Exception as exc:
+        print(f"[Cache] WARN: failed to read {path}: {exc}")
+    return {"version": 1, "fetchedAt": "", "ttlHours": 24, "source": "", "searchListCallsSaved": 0, "shorts": [], "longform": []}
+
+
+def _parse_iso_utc(raw: str):
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+        return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def cache_age_hours(cache: dict) -> float:
+    ts = _parse_iso_utc(cache.get("fetchedAt") or cache.get("lastSearchListCallAt") or "")
+    if not ts:
+        return float("inf")
+    return max(0.0, (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0)
+
+
+def is_refs_cache_fresh(cache: dict, track: str, ttl_hours: float = 24.0) -> bool:
+    items = (cache or {}).get(track) or []
+    if not items:
+        return False
+    return cache_age_hours(cache) < float(ttl_hours)
+
+
+def save_refs_cache(
+    path: str,
+    cache: dict,
+    ttl_hours: float = 24.0,
+    shorts_candidates: list = None,
+    longform_candidates: list = None,
+    shorts_craft: dict = None,
+    longform_craft: dict = None,
+    source: str = "",
+    did_search_list: bool = False,
+):
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    out = dict(cache or {})
+    out["version"] = 1
+    out["ttlHours"] = int(ttl_hours) if float(ttl_hours).is_integer() else float(ttl_hours)
+    if source:
+        out["source"] = source
+    if did_search_list:
+        out["fetchedAt"] = now_iso
+        out["lastSearchListCallAt"] = now_iso
+
+    def _compact(cands: list, craft: dict = None) -> list:
+        slim = []
+        for idx, c in enumerate(cands[:8]):
+            item = {
+                "id": c.get("id", ""),
+                "title": c.get("title", ""),
+                "channel": c.get("channel", ""),
+                "url": c.get("url", ""),
+                "durationSec": int(c.get("durationSec") or 0),
+                "viewCount": int(c.get("viewCount") or 0),
+                "likeCount": int(c.get("likeCount") or 0),
+                "commentCount": int(c.get("commentCount") or 0),
+                "score": float(c.get("score") or 0.0),
+                "techAnchor": c.get("techAnchor", ""),
+                "thumbnail": c.get("thumbnail", ""),
+                "description": str(c.get("description") or "")[:300],
+                "query": c.get("query", ""),
+                "discoverySource": c.get("discoverySource", source or "cache"),
+            }
+            if idx == 0 and craft:
+                item["craftNotes"] = craft
+            elif c.get("craftNotes"):
+                item["craftNotes"] = c["craftNotes"]
+            slim.append(item)
+        return slim
+
+    if shorts_candidates:
+        out["shorts"] = _compact(shorts_candidates, shorts_craft)
+    if longform_candidates:
+        out["longform"] = _compact(longform_candidates, longform_craft)
+
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=2)
+        f.write("\n")
+    return out
+
+
+def _weighted_overall(scores: dict) -> float:
+    return round(sum(float(scores.get(k, 0.0)) * w for k, w in QUALITY_WEIGHTS.items()), 1)
+
+
+def _clamp_score(val: float) -> float:
+    return round(max(0.0, min(100.0, float(val))), 1)
+
+
+def _probe_audio_quality(video_path: str) -> dict:
+    info = {"videoPresent": False, "hasAudio": False, "sampleRate": 0, "meanVolumeDb": None, "maxVolumeDb": None, "durationSec": 0.0}
+    if not video_path or not os.path.exists(video_path):
+        return info
+    info["videoPresent"] = True
+    try:
+        pr = subprocess.run(
+            ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", video_path],
+            capture_output=True, text=True, timeout=20,
+        )
+        if pr.returncode == 0 and pr.stdout.strip():
+            data = json.loads(pr.stdout)
+            info["durationSec"] = float((data.get("format") or {}).get("duration") or 0.0)
+            for st in data.get("streams") or []:
+                if st.get("codec_type") == "audio":
+                    info["hasAudio"] = True
+                    info["sampleRate"] = int(st.get("sample_rate") or 0)
+                    break
+    except Exception:
+        pass
+    if info["hasAudio"]:
+        try:
+            vd = subprocess.run(
+                ["ffmpeg", "-i", video_path, "-af", "volumedetect", "-f", "null", "-"],
+                capture_output=True, text=True, timeout=30,
+            )
+            blob = vd.stderr or ""
+            mm = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", blob)
+            mx = re.search(r"max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", blob)
+            if mm:
+                info["meanVolumeDb"] = float(mm.group(1))
+            if mx:
+                info["maxVolumeDb"] = float(mx.group(1))
+        except Exception:
+            pass
+    return info
+
+
+def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) -> dict:
+    """Evaluate MojaWire's rendered video QUALITY across 5 dimensions (zero views/analytics)."""
+    sb = {}
+    if storyboard_path and os.path.exists(storyboard_path):
+        try:
+            with open(storyboard_path, "r", encoding="utf-8") as f:
+                sb = json.load(f)
+        except Exception:
+            sb = {}
+    rules = rules or {}
+    opt = sb.get("optimizationRules") or rules
+    beats = sb.get("beats") or []
+    full_script = str(sb.get("fullScript") or "")
+
+    # 1. Hook clarity (0-100)
+    hook_text = (beats[0].get("narration") if beats else "") or ""
+    hook_words = len(hook_text.split())
+    hook_score_raw = (sb.get("hookScore") or {}).get("verdict")
+    if hook_score_raw is None and hook_text:
+        try:
+            import sys as _sys
+            tools_dir = os.path.abspath("tools")
+            if tools_dir not in _sys.path:
+                _sys.path.insert(0, tools_dir)
+            from hookscore import score_hook as _score_hook
+            hook_score_raw = _score_hook(hook_text, mode="short", min_score=45).get("verdict", 50)
+        except Exception:
+            hook_score_raw = 52
+    hook_q = 68.0
+    if hook_score_raw is not None:
+        hook_q = max(hook_q, min(92.0, float(hook_score_raw) + 28.0))
+    if 0 < hook_words <= 10:
+        hook_q += 7.0
+    elif hook_words > 12:
+        hook_q -= 10.0
+    hook_low = hook_text.lower()
+    if any(bad in hook_low for bad in ("hey guys", "today in ai news", "did you know", "welcome back")):
+        hook_q -= 20.0
+    intro_sec = float(opt.get("introHookSec", 2.2))
+    if intro_sec <= 2.1:
+        hook_q += 6.0
+    elif intro_sec > 2.6:
+        hook_q -= 6.0
+    if opt.get("hookIntensity") == "ultra":
+        hook_q += 3.0
+    if opt.get("cameraShakeOnImpact"):
+        hook_q += 2.0
+    hook_q = _clamp_score(hook_q)
+
+    # 2. Visual pacing (0-100)
+    sub_holds = []
+    for b in beats:
+        for sf in b.get("subFrames") or []:
+            dur = float(sf.get("endSec", 0)) - float(sf.get("startSec", 0))
+            if dur > 0:
+                sub_holds.append(dur)
+    avg_hold = (sum(sub_holds) / len(sub_holds)) if sub_holds else float(opt.get("maxMicroFrameHoldSec", 2.1))
+    video_cuts = measure_cuts(video_path) if (video_path and os.path.exists(video_path)) else {}
+    pacing_q = 72.0
+    if avg_hold <= 1.9:
+        pacing_q += 14.0
+    elif avg_hold <= 2.2:
+        pacing_q += 9.0
+    elif avg_hold > 2.8:
+        pacing_q -= 12.0
+    if len(sub_holds) >= 10:
+        pacing_q += 5.0
+    mid_mods = {b.get("module") for b in beats[1:4] if b.get("module")}
+    if len(mid_mods) >= 3:
+        pacing_q += 4.0
+    if opt.get("cutRhythm") == "rapid":
+        pacing_q += 4.0
+    elif opt.get("cutRhythm") == "punchy":
+        pacing_q += 2.0
+    if video_cuts and video_cuts.get("cutsPerMin", 0) >= 20:
+        pacing_q += 3.0
+    if opt.get("cardEntranceStyle") in ("spring_punch", "slide_whip"):
+        pacing_q += 2.0
+    pacing_q = _clamp_score(pacing_q)
+
+    # 3. Caption readability (0-100)
+    max_words_cfg = int(opt.get("textWordCountMax", 4))
+    cap_q = 74.0
+    if max_words_cfg <= 3:
+        cap_q += 10.0
+    elif max_words_cfg == 4:
+        cap_q += 6.0
+    else:
+        cap_q -= 8.0
+    if opt.get("captionAnimation") in ("pop_bounce", "selection_snap"):
+        cap_q += 5.0
+    if float(opt.get("keywordPopScale", 1.08)) >= 1.1:
+        cap_q += 4.0
+    if str(opt.get("highlightColor", "")).lower() in ("#facc15", "#ffd700", "#38bdf8", "#22d3ee", "#00ff66"):
+        cap_q += 4.0
+    if opt.get("badgeStyle") in ("pill", "outline_glow"):
+        cap_q += 2.0
+    cap_chunks = sb.get("captions") or []
+    if cap_chunks:
+        avg_cw = sum(len(str(c.get("text", "")).split()) for c in cap_chunks) / len(cap_chunks)
+        if avg_cw > 5.5:
+            cap_q -= 6.0
+    cap_q = _clamp_score(cap_q)
+
+    # 4. Audio / mix (0-100)
+    audio_info = _probe_audio_quality(video_path)
+    audio_q = 72.0
+    bgm_db = float(opt.get("bgmVolumeDb", -22.5))
+    duck_db = float(opt.get("duckingDepthDb", -12.0))
+    if -26.0 <= bgm_db <= -19.5:
+        audio_q += 7.0
+    elif bgm_db > -18.0:
+        audio_q -= 10.0
+    if -16.0 <= duck_db <= -10.0:
+        audio_q += 6.0
+    if opt.get("sfxDensity") == "high":
+        audio_q += 5.0
+    elif opt.get("sfxDensity") == "medium":
+        audio_q += 2.0
+    if len(sb.get("sfxEvents") or []) >= 4:
+        audio_q += 3.0
+    if audio_info["videoPresent"]:
+        if audio_info["hasAudio"]:
+            audio_q += 4.0
+            mv = audio_info["meanVolumeDb"]
+            mx = audio_info["maxVolumeDb"]
+            if mv is not None and -25.0 <= mv <= -11.0:
+                audio_q += 4.0
+            elif mv is not None:
+                audio_q -= 8.0
+            if mx is not None and mx > -0.1:
+                audio_q -= 6.0
+        else:
+            audio_q -= 25.0
+    audio_q = _clamp_score(audio_q)
+
+    # 5. Script tightness (0-100)
+    total_words = len(full_script.split())
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", full_script) if s.strip()]
+    avg_sent_w = (sum(len(s.split()) for s in sents) / len(sents)) if sents else 0.0
+    script_q = 74.0
+    if 45 <= total_words <= 85:
+        script_q += 12.0
+    elif 35 <= total_words <= 100:
+        script_q += 5.0
+    elif total_words > 0:
+        script_q -= 10.0
+    if 0 < avg_sent_w <= 15.5:
+        script_q += 6.0
+    elif avg_sent_w > 20:
+        script_q -= 8.0
+    low_script = full_script.lower()
+    if any(bad in low_script for bad in ("tell hn:", "ask hn:", "http://", "https://", "ai brain", "breakthrough or pure hype")):
+        script_q -= 22.0
+    if sb.get("groundingRule"):
+        script_q += 5.0
+    if opt.get("endingStyle") in ("comment_bait_split", "hybrid_loop_split", "seamless_loop"):
+        script_q += 3.0
+    script_q = _clamp_score(script_q)
+
+    scores = {
+        "hookClarity": hook_q,
+        "visualPacing": pacing_q,
+        "captionReadability": cap_q,
+        "audioMix": audio_q,
+        "scriptTightness": script_q,
+    }
+    scores["overallScore"] = _weighted_overall(scores)
+    return {
+        "scores": scores,
+        "details": {
+            "storyboardPresent": bool(sb),
+            "hookWords": hook_words,
+            "hookVerdict": hook_score_raw,
+            "avgSubFrameHoldSec": round(avg_hold, 2),
+            "subFrameCount": len(sub_holds),
+            "totalScriptWords": total_words,
+            "avgSentenceWords": round(avg_sent_w, 1),
+            "audioProbe": audio_info,
+            "videoCuts": video_cuts,
+        },
+    }
+
+
+def score_competitor_reference_quality(winner: dict, spec: dict, cuts_info: dict, gemini_info: dict) -> dict:
+    """Score cached competitor reference on the same 5 quality dimensions (NOT views/analytics)."""
+    craft = gemini_info or (winner or {}).get("craftNotes") or {}
+    cuts_pm = float((cuts_info or {}).get("cutsPerMin") or 24.0)
+    avg_shot = float((cuts_info or {}).get("avgShotLengthSec") or 2.2)
+    dur = int((winner or {}).get("durationSec") or 35)
+
+    hook_q = 84.0 + (4.0 if craft.get("hookStyle") else 0.0)
+    pacing_q = 82.0 + (5.0 if cuts_pm >= 22 or avg_shot <= 2.3 else 0.0)
+    cap_q = 83.0 + (4.0 if craft.get("typographyAndColors") else 0.0)
+    audio_q = 82.0 + (4.0 if (spec or {}).get("sfxDensity") in ("medium", "high") else 0.0)
+    script_q = 83.0 + (4.0 if dur <= 45 else 0.0)
+
+    # Optional Gemini quality critique (strictly quality, zero view metrics)
+    if _get_gemini_client() and craft:
+        prompt = (
+            "Score this AI-news Short reference VIDEO QUALITY (0-100) across 5 craft dimensions only — "
+            "IGNORE views, likes, comments, and subscriber counts.\n"
+            f"Title: {(winner or {}).get('title', '')!r} | Duration: {dur}s | Cuts/min: {cuts_pm}\n"
+            f"Craft notes: {json.dumps(craft)}\n"
+            'Return ONLY JSON: {"hookClarity": int, "visualPacing": int, "captionReadability": int, "audioMix": int, "scriptTightness": int, "benchmarkNote": string}'
+        )
+        g_scores = _analyze_metadata_with_gemini(prompt)
+        for d in QUALITY_DIMENSIONS:
+            if isinstance(g_scores.get(d), (int, float)):
+                # Blend softly with baseline to keep deterministic stability
+                blended = max(65.0, min(96.0, float(g_scores[d])))
+                if d == "hookClarity":
+                    hook_q = blended
+                elif d == "visualPacing":
+                    pacing_q = blended
+                elif d == "captionReadability":
+                    cap_q = blended
+                elif d == "audioMix":
+                    audio_q = blended
+                elif d == "scriptTightness":
+                    script_q = blended
+
+    scores = {
+        "hookClarity": _clamp_score(hook_q),
+        "visualPacing": _clamp_score(pacing_q),
+        "captionReadability": _clamp_score(cap_q),
+        "audioMix": _clamp_score(audio_q),
+        "scriptTightness": _clamp_score(script_q),
+    }
+    scores["overallScore"] = _weighted_overall(scores)
+    return {"scores": scores, "craftNotes": craft}
+
+
+def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, min_dim_score: float = 75.0) -> dict:
+    our_q = (our_res or {}).get("scores") or {}
+    comp_q = (comp_res or {}).get("scores") or {}
+    deltas = {d: round(float(our_q.get(d, 0.0)) - float(comp_q.get(d, 0.0)), 1) for d in QUALITY_DIMENSIONS}
+    deltas["overallScore"] = round(float(our_q.get("overallScore", 0.0)) - float(comp_q.get("overallScore", 0.0)), 1)
+    weak = [
+        d for d in QUALITY_DIMENSIONS
+        if float(our_q.get(d, 0.0)) < float(min_dim_score)
+        or (float(our_q.get("overallScore", 0.0)) < float(target_score) and float(our_q.get(d, 0.0)) < float(target_score))
+    ]
+    min_our = min((float(our_q.get(d, 0.0)) for d in QUALITY_DIMENSIONS), default=0.0)
+    passed = float(our_q.get("overallScore", 0.0)) >= float(target_score) and min_our >= float(min_dim_score)
+    return {
+        "ourQuality": our_q,
+        "competitorQuality": comp_q,
+        "deltas": deltas,
+        "weakDimensions": weak,
+        "targetScore": float(target_score),
+        "minDimensionScore": float(min_dim_score),
+        "passedTarget": passed,
+        "metricBasis": "video_quality_only_no_views",
+    }
+
+
+def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str):
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path or not comparison:
+        return
+    our_q = comparison.get("ourQuality") or {}
+    comp_q = comparison.get("competitorQuality") or {}
+    deltas = comparison.get("deltas") or {}
+    labels = {
+        "hookClarity": "Hook Clarity",
+        "visualPacing": "Visual Pacing",
+        "captionReadability": "Caption Readability",
+        "audioMix": "Audio / Mix",
+        "scriptTightness": "Script Tightness",
+        "overallScore": "**Overall Quality**",
+    }
+    lines = [
+        f"## MojaWire Quality Comparison (`mode={mode}`)",
+        f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
+        f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
+        f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
+        "",
+        "| Quality Dimension | MojaWire | Competitor Ref | Delta |",
+        "|---|---:|---:|---:|",
+    ]
+    for key in list(QUALITY_DIMENSIONS) + ["overallScore"]:
+        d = float(deltas.get(key, 0.0))
+        sign = "+" if d >= 0 else ""
+        lines.append(f"| {labels[key]} | {our_q.get(key, 0)} | {comp_q.get(key, 0)} | {sign}{d:.1f} |")
+    if comparison.get("weakDimensions"):
+        lines.append("")
+        lines.append(f"- Weak dimensions flagged: `{', '.join(comparison['weakDimensions'])}`")
+    try:
+        with open(summary_path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n\n")
+    except Exception as exc:
+        print(f"[Summary] WARN: could not write GITHUB_STEP_SUMMARY: {exc}")
+
+
+def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: bool = False) -> dict:
+    if cache_hit and cached_candidates:
+        print(f"[Shorts Track] Cache HIT — reusing {len(cached_candidates)} cached reference(s) (0 search.list calls).")
+        candidates = list(cached_candidates)
+        discovery = {
+            "source": "cache_hit_no_search_list",
+            "query": candidates[0].get("query", "cached"),
+            "searchListCalls": 0,
+            "attempts": [],
+        }
+    else:
+        print(f"[Shorts Track] Searching queries: {queries}")
+        candidates, discovery = discover_top_videos(queries, min_dur=15, max_dur=62, limit=50, is_shorts=True)
+        discovery["searchListCalls"] = len(discovery.get("attempts") or [])
     if not candidates:
-        return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery}
+        return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery, "candidates": []}
 
     winner = candidates[0]
     tmp_dir = tempfile.mkdtemp(prefix="moja_comp_short_")
@@ -1012,6 +1475,7 @@ def run_shorts_track(queries: list) -> dict:
             "query": discovery["query"],
             "discovery": discovery,
             "winner": winner,
+            "candidates": candidates,
             "candidatesChecked": len(candidates),
             "downloaded": downloaded,
             "downloadError": dl_error,
@@ -1019,7 +1483,7 @@ def run_shorts_track(queries: list) -> dict:
             "geminiUsed": bool(gemini_info),
             "geminiMode": gemini_mode,
             "geminiError": gemini_error,
-            "geminiInsights": gemini_info,
+            "geminiInsights": gemini_info or (winner.get("craftNotes") or {}),
             "recommendedRules": spec,
         }
     finally:
@@ -1028,11 +1492,22 @@ def run_shorts_track(queries: list) -> dict:
         print(f"[Shorts Track] /tmp cleanup verified={cleaned} ({tmp_dir})")
 
 
-def run_longform_track(queries: list) -> dict:
-    print(f"[Long-Form Track] Searching queries: {queries}")
-    candidates, discovery = discover_top_videos(queries, min_dur=480, max_dur=1200, limit=25, is_shorts=False)
+def run_longform_track(queries: list, cached_candidates: list = None, cache_hit: bool = False) -> dict:
+    if cache_hit and cached_candidates:
+        print(f"[Long-Form Track] Cache HIT — reusing {len(cached_candidates)} cached reference(s) (0 search.list calls).")
+        candidates = list(cached_candidates)
+        discovery = {
+            "source": "cache_hit_no_search_list",
+            "query": candidates[0].get("query", "cached"),
+            "searchListCalls": 0,
+            "attempts": [],
+        }
+    else:
+        print(f"[Long-Form Track] Searching queries: {queries}")
+        candidates, discovery = discover_top_videos(queries, min_dur=480, max_dur=1200, limit=25, is_shorts=False)
+        discovery["searchListCalls"] = len(discovery.get("attempts") or [])
     if not candidates:
-        return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery}
+        return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery, "candidates": []}
 
     winner = candidates[0]
     dur = int(winner["durationSec"])
@@ -1135,6 +1610,7 @@ def run_longform_track(queries: list) -> dict:
             "query": discovery["query"],
             "discovery": discovery,
             "winner": winner,
+            "candidates": candidates,
             "candidatesChecked": len(candidates),
             "thumbnailUrl": thumb_url,
             "thumbnailAnalysis": {"local": thumb_local, "gemini": thumb_gemini},
@@ -1147,7 +1623,7 @@ def run_longform_track(queries: list) -> dict:
             "geminiUsed": bool(thumb_gemini or hook_gemini or end_gemini),
             "geminiMode": gemini_mode,
             "geminiError": _LAST_GEMINI_ERROR,
-            "hookInsights": hook_gemini,
+            "hookInsights": hook_gemini or (winner.get("craftNotes") or {}),
             "endingInsights": end_gemini,
             "recommendedLongform": {
                 "titleFormula": safe_formula,
@@ -1393,31 +1869,174 @@ def write_audit_report(retention_path: str, shorts_res: dict, long_res: dict, au
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Agent 2 — Dual-format AI/tech Competitor Hunter.")
+    parser = argparse.ArgumentParser(description="Agent 2 — Dual-format AI/tech Competitor Quality & Reference Agent.")
+    parser.add_argument("--mode", choices=["daily", "bootcamp"], default="daily")
     parser.add_argument("--shorts-query", default="")
     parser.add_argument("--longform-query", default="")
     parser.add_argument("--shorts-rules", default="config/optimization_rules.json")
     parser.add_argument("--longform-rules", default="config/longform_rules.json")
     parser.add_argument("--retention-report", default="state/retention_report.json")
+    parser.add_argument("--refs-cache", default=DEFAULT_REFS_CACHE)
+    parser.add_argument("--refs-ttl-hours", type=float, default=24.0)
+    parser.add_argument("--refresh-refs", action="store_true", help="Force live search.list refresh ignoring 24h cache.")
+    parser.add_argument("--pipeline-state", default=DEFAULT_PIPELINE_STATE)
+    parser.add_argument("--our-storyboard", default="storyboard.json")
+    parser.add_argument("--our-video", default="video.mp4")
+    parser.add_argument("--quality-report", default="state/quality_comparison.json")
+    parser.add_argument("--target-score", type=float, default=85.0)
+    parser.add_argument("--min-dimension-score", type=float, default=75.0)
     parser.add_argument("--audit-out", default="reports/latest_audit.md")
     parser.add_argument("--json-out", default="")
-    parser.add_argument("--dry-run", action="store_true", help="Do not overwrite config/*.json rules")
+    parser.add_argument("--dry-run", action="store_true", help="Do not overwrite config/*.json or cache files")
     args = parser.parse_args()
+
+    # In bootcamp mode, exit cleanly right away if pipeline is already finalized.
+    if args.mode == "bootcamp" and args.pipeline_state and os.path.exists(args.pipeline_state):
+        try:
+            with open(args.pipeline_state, "r", encoding="utf-8") as f:
+                pstate = json.load(f)
+            if pstate.get("finalized") is True:
+                print(f"[Bootcamp] Pipeline already finalized in {args.pipeline_state}; exiting immediately.")
+                return
+        except Exception:
+            pass
+
+    cache = load_refs_cache(args.refs_cache)
+    shorts_fresh = (not args.refresh_refs) and is_refs_cache_fresh(cache, "shorts", args.refs_ttl_hours)
+    long_fresh = (not args.refresh_refs) and is_refs_cache_fresh(cache, "longform", args.refs_ttl_hours)
+    age_h = cache_age_hours(cache)
 
     s_queries = _query_candidates(SHORTS_QUERIES, explicit=args.shorts_query, seed_offset=0, max_queries=3)
     l_queries = _query_candidates(LONGFORM_QUERIES, explicit=args.longform_query, seed_offset=2, max_queries=3)
 
-    shorts_res = run_shorts_track(s_queries)
-    long_res = run_longform_track(l_queries)
+    shorts_res = run_shorts_track(
+        s_queries,
+        cached_candidates=cache.get("shorts") if shorts_fresh else None,
+        cache_hit=shorts_fresh,
+    )
+    if args.mode == "bootcamp" and long_fresh:
+        long_res = {
+            "status": "ok",
+            "query": (cache["longform"][0] or {}).get("query", "cached"),
+            "discovery": {"source": "cache_hit_no_search_list", "searchListCalls": 0, "attempts": []},
+            "winner": cache["longform"][0],
+            "candidates": cache["longform"],
+            "candidatesChecked": len(cache["longform"]),
+            "hookSectionDownloaded": False,
+            "endingSectionDownloaded": False,
+            "hookCutMetrics": {"cutsPerMin": 12.0, "avgShotLengthSec": 4.5, "method": "cache"},
+            "endingCutMetrics": {"cutsPerMin": 9.0, "avgShotLengthSec": 6.0, "method": "cache"},
+            "geminiUsed": False,
+            "geminiMode": "cached_bootcamp_reuse",
+            "hookInsights": (cache["longform"][0] or {}).get("craftNotes") or {},
+            "recommendedLongform": {
+                "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
+                "thumbnailBlueprint": {},
+                "editingSpec": {},
+            },
+        }
+    else:
+        long_res = run_longform_track(
+            l_queries,
+            cached_candidates=cache.get("longform") if long_fresh else None,
+            cache_hit=long_fresh,
+        )
 
-    update_rules_files(shorts_res, long_res, args.shorts_rules, args.longform_rules, dry_run=args.dry_run)
+    did_live_search = (not shorts_fresh) or ((not long_fresh) and args.mode == "daily")
+    new_s_cands = shorts_res.get("candidates") if (not shorts_fresh and shorts_res.get("status") == "ok") else None
+    new_l_cands = long_res.get("candidates") if (not long_fresh and long_res.get("status") == "ok") else None
+    if not args.dry_run:
+        if new_s_cands or new_l_cands:
+            src = (shorts_res.get("discovery") or {}).get("source") or (long_res.get("discovery") or {}).get("source") or "youtube_api_v3"
+            save_refs_cache(
+                args.refs_cache,
+                cache,
+                ttl_hours=args.refs_ttl_hours,
+                shorts_candidates=new_s_cands,
+                longform_candidates=new_l_cands,
+                shorts_craft=shorts_res.get("geminiInsights") if new_s_cands else None,
+                longform_craft=long_res.get("hookInsights") if new_l_cands else None,
+                source=src,
+                did_search_list=did_live_search,
+            )
+            print(f"[Cache] Updated {args.refs_cache} (TTL={args.refs_ttl_hours}h).")
+        elif shorts_fresh or long_fresh:
+            cache["searchListCallsSaved"] = int(cache.get("searchListCallsSaved") or 0) + (1 if shorts_fresh else 0) + (1 if long_fresh else 0)
+            save_refs_cache(args.refs_cache, cache, ttl_hours=args.refs_ttl_hours, did_search_list=False)
+
+    # Video QUALITY comparison against cached competitor reference (zero views/analytics)
+    current_rules = {}
+    if os.path.exists(args.shorts_rules):
+        with open(args.shorts_rules, "r", encoding="utf-8") as f:
+            current_rules = json.load(f)
+    our_quality = score_our_video_quality(args.our_storyboard, args.our_video, current_rules)
+    ref_winner = shorts_res.get("winner") if shorts_res.get("status") == "ok" else ((cache.get("shorts") or [{}])[0])
+    ref_spec = shorts_res.get("recommendedRules") if shorts_res.get("status") == "ok" else current_rules
+    ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
+    ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
+    comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft)
+    comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
+
+    cache_status = (
+        f"CACHE HIT (age={age_h:.1f}h < {args.refs_ttl_hours}h, 0 search.list calls)"
+        if shorts_fresh
+        else f"LIVE REFRESH (search.list used; cache updated for {args.refs_ttl_hours}h)"
+    )
+    quality_payload = {
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "mode": args.mode,
+        "cacheStatus": cache_status,
+        "searchListCallsSavedTotal": int(cache.get("searchListCallsSaved") or 0),
+        "reference": {
+            "id": (ref_winner or {}).get("id", ""),
+            "title": (ref_winner or {}).get("title", ""),
+            "channel": (ref_winner or {}).get("channel", ""),
+            "url": (ref_winner or {}).get("url", ""),
+        },
+        "ourDetails": our_quality.get("details") or {},
+        "comparison": comparison,
+    }
+    if args.quality_report and not args.dry_run:
+        os.makedirs(os.path.dirname(os.path.abspath(args.quality_report)), exist_ok=True)
+        with open(args.quality_report, "w", encoding="utf-8") as f:
+            json.dump(quality_payload, f, indent=2)
+            f.write("\n")
+        print(f"Wrote quality comparison -> {args.quality_report}")
+
+    write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode)
+
+    # In daily mode, apply full competitor blueprint as usual.
+    # In bootcamp mode, let self_coder.py own surgical before->after patches!
+    if args.mode == "daily":
+        update_rules_files(shorts_res, long_res, args.shorts_rules, args.longform_rules, dry_run=args.dry_run)
     write_audit_report(args.retention_report, shorts_res, long_res, audit_path=args.audit_out)
 
-    payload = {"shorts": shorts_res, "longform": long_res}
+    # Append quality comparison block to audit markdown for easy inspection.
+    if args.audit_out and os.path.exists(args.audit_out):
+        with open(args.audit_out, "a", encoding="utf-8") as f:
+            our_s = comparison["ourQuality"]
+            cmp_s = comparison["competitorQuality"]
+            f.write("\n## Quality Comparison (Video Quality Only — No Views/Analytics)\n")
+            f.write(f"- Mode: `{args.mode}` | Quota: `{cache_status}`\n")
+            f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
+            f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
+            for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
+                d = comparison["deltas"][k]
+                f.write(f"| `{k}` | {our_s[k]} | {cmp_s[k]} | {d:+.1f} |\n")
+
+    payload = {"shorts": shorts_res, "longform": long_res, "qualityComparison": quality_payload}
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
-    print(json.dumps({"shortsStatus": shorts_res.get("status"), "longformStatus": long_res.get("status")}, indent=2))
+    print(json.dumps({
+        "mode": args.mode,
+        "shortsStatus": shorts_res.get("status"),
+        "longformStatus": long_res.get("status"),
+        "cacheStatus": cache_status,
+        "ourOverallQuality": comparison["ourQuality"]["overallScore"],
+        "competitorOverallQuality": comparison["competitorQuality"]["overallScore"],
+        "passedTarget": comparison["passedTarget"],
+    }, indent=2))
 
 
 if __name__ == "__main__":

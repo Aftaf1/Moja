@@ -39,7 +39,7 @@ jobs:
         run: |
           python scripts/retention_agent.py --out state/retention_report.json
 
-      - name: Run Agent 2 — Daily Dual-Format Competitor Hunter
+      - name: Run Agent 2 — Daily Dual-Format Competitor Quality Agent
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -49,16 +49,21 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
         run: |
           python scripts/competitor_agent.py \
+            --mode daily \
+            --refs-cache data/competitor_refs.json \
+            --refs-ttl-hours 24 \
+            --pipeline-state data/pipeline_state.json \
+            --quality-report state/quality_comparison.json \
             --shorts-rules config/optimization_rules.json \
             --longform-rules config/longform_rules.json \
             --retention-report state/retention_report.json \
             --audit-out reports/latest_audit.md
 
-      - name: Commit updated rules & diagnostic audit back to main
+      - name: Commit updated rules, competitor cache & diagnostic audit back to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/optimization_rules.json config/longform_rules.json reports/latest_audit.md state/retention_report.json
+          git add config/optimization_rules.json config/longform_rules.json data/competitor_refs.json data/pipeline_state.json state/quality_comparison.json reports/latest_audit.md state/retention_report.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(optimize): update daily Shorts & Long-Form rules + audit [skip ci]"
             git pull --rebase origin main || true
@@ -75,5 +80,8 @@ jobs:
             reports/latest_audit.md
             config/optimization_rules.json
             config/longform_rules.json
+            data/competitor_refs.json
+            data/pipeline_state.json
+            state/quality_comparison.json
             state/retention_report.json
           retention-days: 14
