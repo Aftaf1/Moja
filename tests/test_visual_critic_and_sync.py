@@ -252,5 +252,321 @@ class TestAudioScriptAlignment(unittest.TestCase):
         self.assertEqual(res["captionsCoverage"], 1.0)
 
 
+class TestOverallVideoCritic(unittest.TestCase):
+    def _sample_storyboard(self) -> dict:
+        script = "OpenAI cut API costs by half today for developers. Small teams build faster workflows right now. Would you switch your app today?"
+        words = script.split()
+        return {
+            "backgroundId": "indigo_nebula",
+            "fullScript": script,
+            "groundingRule": "strict",
+            "wordTimings": [{"word": w, "end": round((i + 1) * 0.4, 2)} for i, w in enumerate(words)],
+            "optimizationRules": {
+                "introHookSec": 1.9,
+                "maxMicroFrameHoldSec": 1.6,
+                "cutRhythm": "rapid",
+                "hookIntensity": "ultra",
+                "textWordCountMax": 3,
+                "captionAnimation": "selection_snap",
+                "keywordPopScale": 1.15,
+                "highlightColor": "#facc15",
+                "bgmVolumeDb": -22.0,
+                "duckingDepthDb": -12.0,
+                "sfxDensity": "high",
+                "endingStyle": "comment_bait_split",
+            },
+            "beats": [
+                {"module": "kinetic_headline", "narration": "OpenAI cut API costs today.", "subFrames": [{"startSec": 0, "endSec": 1.6}, {"startSec": 1.6, "endSec": 3.2}]},
+                {"module": "comparison_cards", "narration": "Small teams save money immediately.", "subFrames": [{"startSec": 3.2, "endSec": 4.8}, {"startSec": 4.8, "endSec": 6.4}]},
+                {"module": "workflow_diagram", "narration": "Workflows run faster now.", "subFrames": [{"startSec": 6.4, "endSec": 8.0}, {"startSec": 8.0, "endSec": 9.6}]},
+                {"module": "quote_debate", "narration": "Rivals may respond soon.", "subFrames": [{"startSec": 9.6, "endSec": 11.2}, {"startSec": 11.2, "endSec": 12.8}]},
+                {"module": "closing_split", "narration": "Would you switch today?", "subFrames": [{"startSec": 12.8, "endSec": 14.4}, {"startSec": 14.4, "endSec": 16.0}]},
+            ],
+            "sfxEvents": [{}, {}, {}, {}],
+        }
+
+    def test_full_video_side_by_side_uploads_polls_and_deletes_both_files(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            our_mp4 = p / "our.mp4"
+            ref_mp4 = p / "ref_slice.mp4"
+            our_mp4.write_bytes(b"o" * 30_000)
+            ref_mp4.write_bytes(b"r" * 30_000)
+
+            deleted = []
+            uploads = []
+            get_counts = {}
+
+            class FakeState:
+                def __init__(self, name: str):
+                    self.name = name
+
+            class FakeFile:
+                def __init__(self, name: str, state: str):
+                    self.name = name
+                    self.state = FakeState(state)
+
+            fake_client = mock.MagicMock()
+
+            def fake_upload(file):
+                idx = len(uploads) + 1
+                uploads.append(file)
+                return FakeFile(f"files/vid_{idx}", "PROCESSING")
+
+            def fake_get(name):
+                get_counts[name] = get_counts.get(name, 0) + 1
+                return FakeFile(name, "ACTIVE")
+
+            def fake_delete(name):
+                deleted.append(name)
+
+            captured_contents = []
+
+            def fake_generate(model, contents, config):
+                captured_contents.extend(contents)
+                return types.SimpleNamespace(
+                    text=json.dumps({
+                        "hookClarity": 93,
+                        "visualPacing": 91,
+                        "captionReadability": 94,
+                        "audioMix": 92,
+                        "motionAndTransitions": 90,
+                        "kineticTextTiming": 91,
+                        "overallVibe": 92,
+                        "visualVariety": 90,
+                        "backgroundQuality": 91,
+                        "flatStaticCardDetected": False,
+                        "duplicateLayoutDetected": False,
+                        "genericStockBgDetected": False,
+                        "audioDesyncDetected": False,
+                        "penalties": [],
+                        "concreteFixes": [],
+                        "critiqueSummary": "Snappy transitions, synced kinetic captions, balanced SFX mix.",
+                    })
+                )
+
+            fake_client.files.upload.side_effect = fake_upload
+            fake_client.files.get.side_effect = fake_get
+            fake_client.files.delete.side_effect = fake_delete
+            fake_client.models.generate_content.side_effect = fake_generate
+
+            with (
+                mock.patch.object(competitor_agent, "_get_gemini_client", return_value=fake_client),
+                mock.patch.object(competitor_agent.time, "sleep", return_value=None),
+            ):
+                res, meta = competitor_agent.analyze_side_by_side_videos(
+                    str(our_mp4),
+                    str(ref_mp4),
+                    ref_source="drive_refs(ref.mp4)",
+                    sb=self._sample_storyboard(),
+                    cuts_info={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7},
+                    motion_stats={"meanAbsDiff": 24.0},
+                    audio_beat_info={"hasAudio": True, "audioBeatAligned": True},
+                    poll_timeout_sec=10.0,
+                )
+
+            self.assertEqual(meta["mode"], "gemini_full_video_side_by_side")
+            self.assertTrue(meta["ourVideoSent"])
+            self.assertTrue(meta["refVideoSent"])
+            self.assertEqual(len(uploads), 2)
+            self.assertEqual(set(deleted), {"files/vid_1", "files/vid_2"})
+            self.assertEqual(res["overallVibe"], 92)
+            joined = " ".join(x for x in captured_contents if isinstance(x, str))
+            self.assertIn("FULL RENDERED SHORT MP4", joined)
+            self.assertIn("REFERENCE VIDEO MP4 SLICE", joined)
+            self.assertIn("audioMix", joined)
+            self.assertIn("kineticTextTiming", joined)
+
+    def test_upload_processing_timeout_cleans_up_and_returns_error(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            mp4 = Path(td) / "slow.mp4"
+            mp4.write_bytes(b"v" * 5_000)
+            deleted = []
+
+            class FakeFile:
+                def __init__(self, name: str, state: str):
+                    self.name = name
+                    self.state = types.SimpleNamespace(name=state)
+
+            fake_client = mock.MagicMock()
+            fake_client.files.upload.return_value = FakeFile("files/stuck", "PROCESSING")
+            fake_client.files.get.return_value = FakeFile("files/stuck", "PROCESSING")
+            fake_client.files.delete.side_effect = lambda name: deleted.append(name)
+
+            ticks = iter([0.0, 0.2, 0.6, 1.2, 2.0])
+            with (
+                mock.patch.object(competitor_agent.time, "monotonic", side_effect=lambda: next(ticks)),
+                mock.patch.object(competitor_agent.time, "sleep", return_value=None),
+            ):
+                uploaded, err = competitor_agent._upload_video_file(fake_client, str(mp4), poll_timeout_sec=1.0, poll_interval_sec=0.1)
+
+            self.assertIsNone(uploaded)
+            self.assertIn("file_processing_timeout", err)
+            self.assertEqual(deleted, ["files/stuck"])
+
+    def test_rate_limit_fallback_uses_dense_keyframes_and_caps_below_90(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            our_mp4 = p / "our.mp4"
+            refs_dir = p / "refs"
+            refs_dir.mkdir()
+            ref_mp4 = refs_dir / "drive_ref.mp4"
+            our_mp4.write_bytes(b"o" * 30_000)
+            ref_mp4.write_bytes(b"r" * 30_000)
+
+            our_kfs = []
+            ref_kfs = []
+            for i in range(10):
+                okf = p / f"our_{i+1}.jpg"
+                rkf = p / f"ref_{i+1}.jpg"
+                _make_solid_jpg(okf, (20 * i % 255, 60, 180), stripe=(i % 2 == 0))
+                _make_solid_jpg(rkf, (30, 22 * i % 255, 110), stripe=(i % 2 == 1))
+                our_kfs.append(str(okf))
+                ref_kfs.append(str(rkf))
+
+            def fake_extract(vpath, out_dir, prefix="kf", count=3):
+                return our_kfs[:count] if prefix == "our" else ref_kfs[:count]
+
+            captured_kf_call = {}
+
+            def fake_kf_critic(okfs, rkfs, **kwargs):
+                captured_kf_call["our_count"] = len(okfs)
+                captured_kf_call["ref_count"] = len(rkfs)
+                captured_kf_call["fallback_reason"] = kwargs.get("fallback_reason")
+                captured_kf_call["audio_beat_info"] = kwargs.get("audio_beat_info")
+                return {
+                    "hookClarity": 92,
+                    "visualPacing": 91,
+                    "captionReadability": 93,
+                    "audioMix": 99,
+                    "visualVariety": 90,
+                    "backgroundQuality": 90,
+                    "flatStaticCardDetected": False,
+                    "duplicateLayoutDetected": False,
+                    "genericStockBgDetected": False,
+                    "penalties": [],
+                    "concreteFixes": [],
+                    "critiqueSummary": "Strong dense keyframes across start/middle/end.",
+                }
+
+            sb = self._sample_storyboard()
+            sb_path = p / "sb.json"
+            sb_path.write_text(json.dumps(sb), encoding="utf-8")
+
+            with (
+                mock.patch.object(competitor_agent, "extract_keyframes", side_effect=fake_extract),
+                mock.patch.object(competitor_agent, "trim_video_for_gemini", side_effect=lambda vp, op, **kw: (vp, "")),
+                mock.patch.object(
+                    competitor_agent,
+                    "analyze_side_by_side_videos",
+                    return_value=({}, {"mode": "fallback_needed", "fallbackReason": "our_video_upload_failed:429_rate_limit"}),
+                ),
+                mock.patch.object(competitor_agent, "analyze_side_by_side_keyframes", side_effect=fake_kf_critic),
+                mock.patch.object(competitor_agent, "measure_cuts", return_value={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7, "avgShotLengthSec": 2.25}),
+                mock.patch.object(competitor_agent, "_probe_audio_quality", return_value={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0}),
+            ):
+                critic_out = competitor_agent.run_overall_video_critic(
+                    str(our_mp4),
+                    str(refs_dir),
+                    {"id": "abc"},
+                    str(p),
+                    sb=sb,
+                    cuts_info={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7},
+                    audio_info={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0},
+                )
+                scored = competitor_agent.score_our_video_quality(
+                    str(sb_path),
+                    str(our_mp4),
+                    sb["optimizationRules"],
+                    our_keyframes=critic_out["ourKeyframes"],
+                    ref_keyframes=critic_out["refKeyframes"],
+                    ref_keyframe_source=critic_out["refKeyframeSource"],
+                    side_by_side_res=critic_out["sideBySideRes"],
+                    critic_mode_override=critic_out["criticMode"],
+                    critic_meta=critic_out["criticMeta"],
+                )
+
+            self.assertEqual(critic_out["criticMode"], "gemini_dense_keyframes_fallback")
+            self.assertEqual(captured_kf_call["our_count"], 10)
+            self.assertEqual(captured_kf_call["ref_count"], 10)
+            self.assertIn("429_rate_limit", captured_kf_call["fallback_reason"])
+            self.assertTrue(captured_kf_call["audio_beat_info"]["hasAudio"])
+            # Image-only fallback must NOT inflate audioMix from silent JPEGs and must cap overall below 90.
+            self.assertNotIn("audioMixVision", scored["details"]["overallVideoMetrics"])
+            self.assertLessEqual(scored["scores"]["overallScore"], 89.0)
+            self.assertIn("429_rate_limit", scored["details"]["fallbackReason"])
+
+    def test_audio_desync_and_weak_motion_trigger_hard_penalties(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            our_mp4 = p / "our.mp4"
+            our_mp4.write_bytes(b"o" * 30_000)
+            sb = self._sample_storyboard()
+            sb_path = p / "sb.json"
+            sb_path.write_text(json.dumps(sb), encoding="utf-8")
+            with (
+                mock.patch.object(competitor_agent, "measure_cuts", return_value={"durationSec": 18.0, "cutCount": 7, "cutsPerMin": 23.3, "avgShotLengthSec": 2.4}),
+                mock.patch.object(competitor_agent, "_probe_audio_quality", return_value={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0}),
+            ):
+                scored = competitor_agent.score_our_video_quality(
+                    str(sb_path),
+                    str(our_mp4),
+                    sb["optimizationRules"],
+                    critic_mode_override="gemini_full_video_side_by_side",
+                    critic_meta={"ourVideoSent": True, "refVideoSent": True, "refVideoSource": "drive_refs(r.mp4)"},
+                    side_by_side_res={
+                        "hookClarity": 85,
+                        "visualPacing": 84,
+                        "captionReadability": 86,
+                        "audioMix": 82,
+                        "motionAndTransitions": 58,
+                        "kineticTextTiming": 60,
+                        "overallVibe": 62,
+                        "audioDesyncDetected": True,
+                        "flatStaticCardDetected": False,
+                        "duplicateLayoutDetected": False,
+                        "genericStockBgDetected": False,
+                    },
+                )
+            self.assertLessEqual(scored["scores"]["visualPacing"], 63.0)
+            self.assertLessEqual(scored["scores"]["captionReadability"], 65.0)
+            self.assertLessEqual(scored["scores"]["audioMix"], 68.0)
+            self.assertLessEqual(scored["scores"]["overallScore"], 78.0)
+            self.assertTrue(scored["details"]["audioDesyncDetected"])
+            self.assertIn("vision_audio_desync_detected", scored["details"]["visionPenalties"])
+
+    def test_trim_video_for_gemini_slices_long_reference_to_20s_and_extract_spans_full_video(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            src = p / "long_ref.mp4"
+            dst = p / "slice.mp4"
+            src.write_bytes(b"m" * 30_000)
+
+            ffmpeg_cmds = []
+
+            def fake_run(cmd, **kwargs):
+                ffmpeg_cmds.append(cmd)
+                out_file = Path(cmd[-1])
+                out_file.write_bytes(b"s" * 10_000)
+                return types.SimpleNamespace(returncode=0, stderr="", stdout="")
+
+            with (
+                mock.patch.object(competitor_agent.shutil, "which", return_value="/usr/bin/ffmpeg"),
+                mock.patch.object(competitor_agent, "_probe_audio_quality", return_value={"durationSec": 48.0, "hasAudio": True}),
+                mock.patch.object(competitor_agent.subprocess, "run", side_effect=fake_run),
+            ):
+                sliced, err = competitor_agent.trim_video_for_gemini(str(src), str(dst), max_sec=20.0)
+                kfs = competitor_agent.extract_keyframes(str(src), str(p / "kfs"), prefix="our", count=10)
+
+            self.assertEqual(sliced, str(dst))
+            self.assertEqual(err, "")
+            self.assertIn("-t", ffmpeg_cmds[0])
+            self.assertIn("20.00", ffmpeg_cmds[0])
+            self.assertEqual(len(kfs), 10)
+            timestamps = [float(cmd[cmd.index("-ss") + 1]) for cmd in ffmpeg_cmds[1:]]
+            self.assertLess(timestamps[0], 3.0)
+            self.assertGreater(timestamps[-1], 44.0)
+
+
 if __name__ == "__main__":
     unittest.main()

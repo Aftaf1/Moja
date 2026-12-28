@@ -33,10 +33,15 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 
 LOCKED_COMPONENTS = ["Presenter2D", "OriginalTTSVoice"]
+MAX_GEMINI_VIDEO_BYTES = 20 * 1024 * 1024
+MAX_REF_SLICE_SEC = 20.0
+DENSE_KEYFRAME_COUNT = 10
+GEMINI_FILE_WAIT_TIMEOUT_SEC = 90.0
 
 SHORTS_QUERIES = [
     "ai tools explained #shorts",
@@ -641,6 +646,65 @@ def _get_gemini_client():
         return None
 
 
+def _safe_delete_gemini_file(client, uploaded) -> None:
+    if client is None or uploaded is None:
+        return
+    name = getattr(uploaded, "name", "")
+    if not name:
+        return
+    try:
+        client.files.delete(name=name)
+    except Exception:
+        pass
+
+
+def _upload_video_file(
+    client,
+    file_path: str,
+    *,
+    max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+    poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
+    poll_interval_sec: float = 2.0,
+) -> tuple:
+    """Upload a video file via Gemini File API, poll until ACTIVE, and return (uploaded, error_reason)."""
+    if not client:
+        return None, "missing_client"
+    if not file_path or not os.path.exists(file_path):
+        return None, f"missing_file:{file_path}"
+    try:
+        size = os.path.getsize(file_path)
+    except OSError as exc:
+        return None, f"stat_failed:{exc}"
+    if size <= 0:
+        return None, "empty_file"
+    if max_bytes and size > max_bytes:
+        return None, f"file_too_large:{size}>{max_bytes}"
+
+    uploaded = None
+    try:
+        uploaded = client.files.upload(file=file_path)
+        deadline = time.monotonic() + max(0.5, float(poll_timeout_sec))
+        while True:
+            state_obj = getattr(uploaded, "state", None)
+            state_name = str(getattr(state_obj, "name", state_obj) or "").upper()
+            if state_name and state_name != "PROCESSING":
+                if state_name == "FAILED":
+                    _safe_delete_gemini_file(client, uploaded)
+                    return None, "file_processing_failed"
+                break
+            if not state_name:
+                break
+            if time.monotonic() >= deadline:
+                _safe_delete_gemini_file(client, uploaded)
+                return None, f"file_processing_timeout:{int(poll_timeout_sec)}s"
+            time.sleep(min(float(poll_interval_sec), max(0.05, deadline - time.monotonic())))
+            uploaded = client.files.get(name=uploaded.name)
+        return uploaded, ""
+    except Exception as exc:
+        _safe_delete_gemini_file(client, uploaded)
+        return None, f"{type(exc).__name__}:{str(exc)[:180]}"
+
+
 def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") -> dict:
     """Analyze a small /tmp video clip or thumbnail via gemini-3.5-flash-lite when API key exists."""
     global _LAST_GEMINI_ERROR
@@ -653,11 +717,11 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
         return {}
     uploaded = None
     try:
+        from google.genai import types
+
         if mime_type.startswith("image/"):
             with open(file_path, "rb") as f:
                 data = f.read()
-            from google.genai import types
-
             resp = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
                 contents=[types.Part.from_bytes(data=data, mime_type=mime_type), prompt],
@@ -665,15 +729,11 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
             )
             return json.loads(resp.text or "{}")
 
-        uploaded = client.files.upload(file=file_path)
-        import time
-
-        for _ in range(20):
-            if getattr(uploaded.state, "name", "") != "PROCESSING":
-                break
-            time.sleep(2)
-            uploaded = client.files.get(name=uploaded.name)
-        from google.genai import types
+        uploaded, up_err = _upload_video_file(client, file_path)
+        if not uploaded:
+            _LAST_GEMINI_ERROR = up_err
+            print(f"WARN: gemini-3.5-flash-lite video upload skipped ({_LAST_GEMINI_ERROR})")
+            return {}
 
         resp = client.models.generate_content(
             model="gemini-3.5-flash-lite",
@@ -686,11 +746,7 @@ def analyze_media_with_gemini(prompt: str, file_path: str, mime_type: str = "") 
         print(f"WARN: gemini-3.5-flash-lite analysis skipped ({_LAST_GEMINI_ERROR})")
         return {}
     finally:
-        if uploaded is not None:
-            try:
-                client.files.delete(name=uploaded.name)
-            except Exception:
-                pass
+        _safe_delete_gemini_file(client, uploaded)
 
 
 def download_thumbnail(video_id: str, fallback_url: str, out_path: str) -> str:
@@ -1112,7 +1168,7 @@ def _probe_audio_quality(video_path: str) -> dict:
 
 
 def extract_keyframes(video_path: str, out_dir: str, prefix: str = "kf", count: int = 3) -> list:
-    """Extract evenly spaced real JPEG keyframes (max width 480px) from an MP4 video."""
+    """Extract evenly spaced real JPEG keyframes (max width 480px) spanning start/middle/end of an MP4 video."""
     if not video_path or not os.path.exists(video_path):
         return []
     os.makedirs(out_dir, exist_ok=True)
@@ -1123,10 +1179,19 @@ def extract_keyframes(video_path: str, out_dir: str, prefix: str = "kf", count: 
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return []
-    fractions = [0.15, 0.50, 0.82] if count == 3 else ([0.25, 0.72] if count == 2 else [min(0.88, max(0.1, (i + 0.5) / count)) for i in range(max(1, count))])
+    count = max(1, int(count))
+    if count == 3:
+        fractions = [0.15, 0.50, 0.82]
+    elif count == 2:
+        fractions = [0.25, 0.72]
+    elif count == 1:
+        fractions = [0.50]
+    else:
+        step = (0.95 - 0.04) / (count - 1)
+        fractions = [round(0.04 + i * step, 4) for i in range(count)]
     paths = []
     for idx, frac in enumerate(fractions[:count], start=1):
-        ts = round(max(0.1, min(max(0.2, dur - 0.15), dur * frac)), 2)
+        ts = round(max(0.05, min(max(0.1, dur - 0.12), dur * frac)), 2)
         out_jpg = os.path.join(out_dir, f"{prefix}_{idx}.jpg")
         try:
             subprocess.run(
@@ -1262,6 +1327,336 @@ def collect_reference_keyframes(
     return [], "none"
 
 
+def trim_video_for_gemini(
+    video_path: str,
+    out_path: str,
+    *,
+    max_sec: float = MAX_REF_SLICE_SEC,
+    max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+    copy_if_within_limit: bool = True,
+) -> tuple:
+    """Prepare a video MP4 for Gemini File API (optionally trimming reference clips to <= ~20s and keeping <= max_bytes)."""
+    if not video_path or not os.path.exists(video_path):
+        return "", "missing_file"
+    try:
+        size = os.path.getsize(video_path)
+    except OSError as exc:
+        return "", f"stat_failed:{exc}"
+    if size < 1000:
+        return "", "empty_or_too_small"
+
+    audio_info = _probe_audio_quality(video_path)
+    dur = float(audio_info.get("durationSec") or 0.0)
+    within_dur = (max_sec is None) or (0.0 < dur <= float(max_sec) + 0.5)
+    within_size = (not max_bytes) or (size <= int(max_bytes))
+
+    if within_dur and within_size:
+        if not copy_if_within_limit or os.path.abspath(video_path) == os.path.abspath(out_path):
+            return video_path, ""
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+            shutil.copy2(video_path, out_path)
+            return out_path, ""
+        except Exception as exc:
+            return "", f"copy_failed:{exc}"
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        if within_size and max_sec is None:
+            return video_path, ""
+        return "", "ffmpeg_missing"
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    audio_args = ["-c:a", "aac", "-b:a", "64k"] if audio_info.get("hasAudio") else ["-an"]
+    attempts = [
+        ("min(540,iw)", "28", audio_args),
+        ("min(360,iw)", "33", ["-c:a", "aac", "-b:a", "48k"] if audio_info.get("hasAudio") else ["-an"]),
+    ]
+    last_err = "encode_failed"
+    for scale_w, crf, a_args in attempts:
+        cmd = [ffmpeg, "-y", "-nostats", "-loglevel", "error", "-i", video_path]
+        if max_sec is not None:
+            cmd.extend(["-t", f"{float(max_sec):.2f}"])
+        cmd.extend([
+            "-vf", f"scale='{scale_w}':-2",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", crf,
+            *a_args, "-movflags", "+faststart", out_path,
+        ])
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+            if proc.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) >= 5000:
+                out_size = os.path.getsize(out_path)
+                if not max_bytes or out_size <= int(max_bytes):
+                    return out_path, ""
+                last_err = f"compressed_still_too_large:{out_size}>{max_bytes}"
+            else:
+                last_err = f"ffmpeg_rc={proc.returncode}:{_stderr_tail(proc.stderr, 120)}"
+        except Exception as exc:
+            last_err = f"ffmpeg_err:{type(exc).__name__}:{str(exc)[:120]}"
+    if os.path.exists(out_path):
+        try:
+            os.remove(out_path)
+        except OSError:
+            pass
+    return "", last_err
+
+
+def collect_reference_video_slice(
+    refs_dir: str,
+    preextracted_ref_video: str,
+    out_dir: str,
+    *,
+    max_sec: float = MAX_REF_SLICE_SEC,
+    max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+) -> tuple:
+    """Return (slice_mp4_path, source_label, error_reason) prioritizing Drive/local MP4s then competitor clip."""
+    if refs_dir and os.path.isdir(refs_dir):
+        mp4s = sorted(
+            os.path.join(refs_dir, name)
+            for name in os.listdir(refs_dir)
+            if name.lower().endswith(".mp4")
+            and os.path.isfile(os.path.join(refs_dir, name))
+            and os.path.getsize(os.path.join(refs_dir, name)) >= 20_000
+        )
+        if mp4s:
+            dest = os.path.join(out_dir, "ref_drive_slice.mp4")
+            sliced, err = trim_video_for_gemini(
+                mp4s[0], dest, max_sec=max_sec, max_bytes=max_bytes, copy_if_within_limit=True
+            )
+            if sliced:
+                return sliced, f"drive_refs({os.path.basename(mp4s[0])})", ""
+            return "", f"drive_refs({os.path.basename(mp4s[0])})", err
+    if preextracted_ref_video and os.path.exists(preextracted_ref_video):
+        dest = os.path.join(out_dir, "ref_comp_eval_slice.mp4")
+        sliced, err = trim_video_for_gemini(
+            preextracted_ref_video, dest, max_sec=max_sec, max_bytes=max_bytes, copy_if_within_limit=False
+        )
+        if sliced:
+            return sliced, "competitor_video_clip", ""
+        return "", "competitor_video_clip", err
+    return "", "none", "no_reference_mp4"
+
+
+def compute_audio_beat_alignment(sb: dict, audio_info: dict, cuts_info: dict) -> dict:
+    """Deterministic audio/beat sync check (audio presence, duration match, word coverage, and cut-to-beat ratio)."""
+    sb = sb or {}
+    audio_info = audio_info or {}
+    cuts_info = cuts_info or {}
+    beats = sb.get("beats") or []
+    full_words = str(sb.get("fullScript") or "").split()
+    word_timings = sb.get("wordTimings") or []
+
+    audio_dur = float(audio_info.get("durationSec") or cuts_info.get("durationSec") or 0.0)
+    expected_dur = 0.0
+    if word_timings and isinstance(word_timings[-1], dict):
+        expected_dur = float(word_timings[-1].get("end") or 0.0)
+    elif beats:
+        last_sf = (beats[-1].get("subFrames") or []) if isinstance(beats[-1], dict) else []
+        if last_sf and isinstance(last_sf[-1], dict):
+            expected_dur = float(last_sf[-1].get("endSec") or 0.0)
+        else:
+            expected_dur = float(beats[-1].get("endSec") or 0.0) if isinstance(beats[-1], dict) else 0.0
+    if expected_dur <= 0.0:
+        expected_dur = float(sb.get("targetDurationSec") or sb.get("durationSeconds") or 0.0)
+
+    duration_delta = round(abs(audio_dur - expected_dur), 2) if (audio_dur > 0 and expected_dur > 0) else None
+    word_cov = round(min(1.0, len(word_timings) / len(full_words)), 3) if (word_timings and full_words) else None
+    expected_transitions = max(0, len(beats) - 1)
+    detected_cuts = int(cuts_info.get("cutCount") or 0) if cuts_info else None
+    beat_sync_ratio = (
+        round(min(1.0, detected_cuts / expected_transitions), 2)
+        if (detected_cuts is not None and expected_transitions > 0)
+        else None
+    )
+    has_audio = bool(audio_info.get("hasAudio")) if audio_info.get("videoPresent") else None
+    aligned = True
+    if has_audio is False:
+        aligned = False
+    if duration_delta is not None and duration_delta > 3.0:
+        aligned = False
+    if word_cov is not None and word_cov < 0.85:
+        aligned = False
+    return {
+        "hasAudio": has_audio,
+        "audioDurationSec": round(audio_dur, 2) if audio_dur > 0 else None,
+        "expectedDurationSec": round(expected_dur, 2) if expected_dur > 0 else None,
+        "durationDeltaSec": duration_delta,
+        "wordCoverageRatio": word_cov,
+        "beatTransitionCount": expected_transitions,
+        "detectedCutCount": detected_cuts,
+        "beatCutSyncRatio": beat_sync_ratio,
+        "sfxEventCount": len(sb.get("sfxEvents") or []),
+        "audioBeatAligned": aligned,
+    }
+
+
+def _build_overall_critic_prompt(
+    *,
+    mode_label: str,
+    ref_source: str,
+    sb: dict,
+    cuts_info: dict,
+    motion_stats: dict,
+    audio_beat_info: dict,
+    fallback_reason: str = "",
+) -> str:
+    fb_line = f"Fallback reason (File API unavailable): {fallback_reason}\n" if fallback_reason else ""
+    return (
+        "You are a strict Senior Short-Form Video Critic auditing a rendered AI-news Short "
+        f"({mode_label}) against a real reference video.\n"
+        "DO NOT rubber-stamp generic templates. Evaluate the OVERALL video feel: actual motion & transitions, "
+        "kinetic text timing, caption hierarchy & readability, audio mix (voice clarity, BGM ducking, SFX hits, sync), "
+        "hook stopping power (0-2s), scene variety, background engagement, and pacing.\n"
+        "IGNORE total video length/duration and view counts.\n"
+        "Penalize HARSHLY (score below 70 on affected dimensions) if you see:\n"
+        "- Flat, static cards with little visual motion, depth, or real transitions\n"
+        "- Duplicated visual layouts across consecutive beats\n"
+        "- Generic, empty, or unengaging stock backgrounds\n"
+        "- Weak caption hierarchy, cramped text, late/desynced kinetic text, or low readability\n"
+        "- Audio desync, dead air, clipping, missing/overpowering SFX, or flat monotone feel\n"
+        f"{fb_line}"
+        f"Reference source: {ref_source}\n"
+        f"Storyboard modules: {[b.get('module') for b in ((sb or {}).get('beats') or [])]}\n"
+        f"Measured video cuts: {json.dumps(cuts_info or {})}\n"
+        f"Measured frame motion stats: {json.dumps(motion_stats or {})}\n"
+        f"Deterministic audio/beat alignment: {json.dumps(audio_beat_info or {})}\n"
+        "Return ONLY valid JSON:\n"
+        '{"hookClarity": int, "visualPacing": int, "captionReadability": int, "audioMix": int, '
+        '"motionAndTransitions": int, "kineticTextTiming": int, "overallVibe": int, '
+        '"visualVariety": int, "backgroundQuality": int, '
+        '"flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, '
+        '"genericStockBgDetected": bool, "audioDesyncDetected": bool, '
+        '"penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+    )
+
+
+def analyze_side_by_side_videos(
+    our_video_path: str,
+    ref_video_path: str = "",
+    *,
+    ref_kfs: list = None,
+    ref_source: str = "none",
+    sb: dict = None,
+    cuts_info: dict = None,
+    motion_stats: dict = None,
+    audio_beat_info: dict = None,
+    max_video_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+    poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
+) -> tuple:
+    """Upload the full rendered MP4 (and trimmed <=20s reference MP4 slice) to Gemini File API for overall video critique."""
+    global _LAST_GEMINI_ERROR
+    _LAST_GEMINI_ERROR = ""
+    meta = {
+        "mode": "fallback_needed",
+        "ourVideoSent": False,
+        "refVideoSent": False,
+        "refKeyframesSent": 0,
+        "fallbackReason": "",
+        "ourVideoBytes": 0,
+        "refVideoBytes": 0,
+    }
+    if not our_video_path or not os.path.exists(our_video_path):
+        meta["mode"] = "skipped_no_video"
+        meta["fallbackReason"] = "missing_rendered_mp4"
+        return {}, meta
+    client = _get_gemini_client()
+    if not client:
+        meta["mode"] = "skipped_no_client"
+        meta["fallbackReason"] = "gemini_client_unavailable"
+        return {}, meta
+
+    uploaded_our = None
+    uploaded_ref = None
+    try:
+        from google.genai import types
+
+        meta["ourVideoBytes"] = os.path.getsize(our_video_path)
+        uploaded_our, our_err = _upload_video_file(
+            client,
+            our_video_path,
+            max_bytes=max_video_bytes,
+            poll_timeout_sec=poll_timeout_sec,
+        )
+        if not uploaded_our:
+            meta["fallbackReason"] = f"our_video_upload_failed:{our_err}"
+            _LAST_GEMINI_ERROR = meta["fallbackReason"]
+            print(f"WARN: Gemini File API upload failed for rendered MP4 ({meta['fallbackReason']}); will fall back to dense keyframes.")
+            return {}, meta
+        meta["ourVideoSent"] = True
+
+        ref_note = ""
+        if ref_video_path and os.path.exists(ref_video_path):
+            meta["refVideoBytes"] = os.path.getsize(ref_video_path)
+            uploaded_ref, ref_err = _upload_video_file(
+                client,
+                ref_video_path,
+                max_bytes=max_video_bytes,
+                poll_timeout_sec=poll_timeout_sec,
+            )
+            if uploaded_ref:
+                meta["refVideoSent"] = True
+            else:
+                low_err = (ref_err or "").lower()
+                if any(tok in low_err for tok in ("429", "rate", "quota", "timeout", "deadline")):
+                    meta["fallbackReason"] = f"ref_video_upload_failed:{ref_err}"
+                    _LAST_GEMINI_ERROR = meta["fallbackReason"]
+                    print(f"WARN: Gemini File API transient limit on reference MP4 ({meta['fallbackReason']}); falling back to dense keyframes.")
+                    return {}, meta
+                ref_note = f"ref_video_upload_skipped:{ref_err}"
+
+        valid_ref_kfs = [] if meta["refVideoSent"] else [p for p in (ref_kfs or []) if p and os.path.exists(p)][:DENSE_KEYFRAME_COUNT]
+        mode = "gemini_full_video_side_by_side" if meta["refVideoSent"] else "gemini_full_video_vs_ref_keyframes"
+        mode_label = (
+            "FULL RENDERED MP4 vs. REFERENCE MP4 SLICE (<=20s) via Gemini File API"
+            if meta["refVideoSent"]
+            else "FULL RENDERED MP4 via Gemini File API vs. reference keyframes"
+        )
+        parts = [
+            _build_overall_critic_prompt(
+                mode_label=mode_label,
+                ref_source=ref_source,
+                sb=sb or {},
+                cuts_info=cuts_info or {},
+                motion_stats=motion_stats or {},
+                audio_beat_info=audio_beat_info or {},
+            ),
+            "=== FULL RENDERED SHORT MP4 (EVALUATE MOTION, TRANSITIONS, KINETIC TEXT TIMING, AUDIO MIX & OVERALL VIBE) ===",
+            uploaded_our,
+        ]
+        if uploaded_ref is not None:
+            parts.append("=== REFERENCE VIDEO MP4 SLICE (COMPARE STYLE, MOTION, PACING, AUDIO ENERGY & VIBE — IGNORE TOTAL LENGTH) ===")
+            parts.append(uploaded_ref)
+        else:
+            for idx, rp in enumerate(valid_ref_kfs, start=1):
+                parts.append(f"=== REFERENCE VIDEO KEYFRAME {idx}/{len(valid_ref_kfs)} ===")
+                with open(rp, "rb") as f:
+                    parts.append(types.Part.from_bytes(data=f.read(), mime_type="image/jpeg"))
+            meta["refKeyframesSent"] = len(valid_ref_kfs)
+
+        resp = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=parts,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+        parsed = json.loads(resp.text or "{}")
+        if not isinstance(parsed, dict) or not parsed:
+            meta["fallbackReason"] = "gemini_empty_json"
+            return {}, meta
+        meta["mode"] = mode
+        if ref_note:
+            meta["fallbackReason"] = ref_note
+        return parsed, meta
+    except Exception as exc:
+        err_msg = f"{type(exc).__name__}:{str(exc)[:180]}"
+        _LAST_GEMINI_ERROR = err_msg
+        meta["fallbackReason"] = f"gemini_video_eval_failed:{err_msg}"
+        print(f"WARN: full-video Gemini critic skipped ({meta['fallbackReason']}); will fall back to dense keyframes.")
+        return {}, meta
+    finally:
+        _safe_delete_gemini_file(client, uploaded_our)
+        _safe_delete_gemini_file(client, uploaded_ref)
+
+
 def analyze_side_by_side_keyframes(
     our_kfs: list,
     ref_kfs: list,
@@ -1270,37 +1665,32 @@ def analyze_side_by_side_keyframes(
     sb: dict,
     cuts_info: dict,
     motion_stats: dict,
+    audio_beat_info: dict = None,
+    fallback_reason: str = "",
+    max_frames: int = 12,
 ) -> dict:
-    """Pass 2-3 real rendered keyframes alongside 2-3 real reference keyframes to Gemini Vision."""
+    """Pass dense rendered keyframes (8-12 spanning start/middle/end) alongside reference keyframes to Gemini Vision."""
     global _LAST_GEMINI_ERROR
     _LAST_GEMINI_ERROR = ""
     client = _get_gemini_client()
-    valid_our = [p for p in (our_kfs or []) if p and os.path.exists(p)][:3]
-    valid_ref = [p for p in (ref_kfs or []) if p and os.path.exists(p)][:3]
+    cap = max(1, int(max_frames))
+    valid_our = [p for p in (our_kfs or []) if p and os.path.exists(p)][:cap]
+    valid_ref = [p for p in (ref_kfs or []) if p and os.path.exists(p)][:cap]
     if not client or not valid_our or not valid_ref:
         return {}
     try:
         from google.genai import types
 
         parts = [
-            "You are a strict Senior Short-Form Visual Critic auditing a rendered AI-news Short "
-            "SIDE-BY-SIDE against real reference video keyframes.\n"
-            "DO NOT rubber-stamp generic templates. Compare ONLY visual style, framing, caption layout, "
-            "scene variety, background engagement, and pacing — IGNORE total video length/duration and view counts.\n"
-            "Penalize HARSHLY (score below 70 on affected dimensions) if you see:\n"
-            "- Flat, static cards with little visual motion or depth\n"
-            "- Duplicated visual layouts across consecutive frames/beats\n"
-            "- Generic, empty, or unengaging stock backgrounds\n"
-            "- Weak caption hierarchy, cramped text, or low readability\n"
-            f"Reference source: {ref_source}\n"
-            f"Storyboard modules: {[b.get('module') for b in (sb.get('beats') or [])]}\n"
-            f"Measured video cuts: {json.dumps(cuts_info)}\n"
-            f"Measured frame motion stats: {json.dumps(motion_stats)}\n"
-            "Return ONLY valid JSON:\n"
-            '{"hookClarity": int, "visualPacing": int, "captionReadability": int, '
-            '"visualVariety": int, "backgroundQuality": int, '
-            '"flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, "genericStockBgDetected": bool, '
-            '"penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+            _build_overall_critic_prompt(
+                mode_label=f"SIDE-BY-SIDE DENSE KEYFRAMES ({len(valid_our)} rendered vs {len(valid_ref)} ref spanning start/middle/end)",
+                ref_source=ref_source,
+                sb=sb,
+                cuts_info=cuts_info,
+                motion_stats=motion_stats,
+                audio_beat_info=audio_beat_info or {},
+                fallback_reason=fallback_reason,
+            )
         ]
         for idx, kp in enumerate(valid_our, start=1):
             parts.append(f"=== RENDERED SHORT KEYFRAME {idx}/{len(valid_our)} ===")
@@ -1324,6 +1714,130 @@ def analyze_side_by_side_keyframes(
         return {}
 
 
+def run_overall_video_critic(
+    our_video_path: str,
+    refs_dir: str,
+    ref_winner: dict,
+    out_dir: str,
+    *,
+    preextracted_ref_video: str = "",
+    preextracted_ref_kfs: list = None,
+    sb: dict = None,
+    cuts_info: dict = None,
+    audio_info: dict = None,
+    dense_frame_count: int = DENSE_KEYFRAME_COUNT,
+    max_video_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+    max_ref_slice_sec: float = MAX_REF_SLICE_SEC,
+    poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
+) -> dict:
+    """Evaluate overall Short quality via Gemini File API (full MP4 + <=20s ref slice), falling back cleanly to 8-12 dense keyframes."""
+    our_present = bool(our_video_path and os.path.exists(our_video_path))
+    our_kfs = (
+        extract_keyframes(our_video_path, out_dir, prefix="our", count=dense_frame_count)
+        if our_present
+        else []
+    )
+    ref_kfs, ref_kf_source = collect_reference_keyframes(
+        refs_dir,
+        ref_winner,
+        out_dir,
+        preextracted_kfs=preextracted_ref_kfs or [],
+        max_frames=dense_frame_count,
+    )
+    motion_stats = compute_frame_motion_stats(our_kfs)
+    eff_audio = audio_info if audio_info is not None else (_probe_audio_quality(our_video_path) if our_present else {})
+    audio_beat_info = compute_audio_beat_alignment(sb or {}, eff_audio, cuts_info or {})
+
+    ref_slice_path, ref_video_source, ref_slice_err = collect_reference_video_slice(
+        refs_dir,
+        preextracted_ref_video,
+        out_dir,
+        max_sec=max_ref_slice_sec,
+        max_bytes=max_video_bytes,
+    )
+
+    sbs_res = {}
+    critic_mode = "deterministic_frame_diff_fallback" if our_present else "storyboard_only"
+    critic_meta = {
+        "mode": critic_mode,
+        "ourVideoSent": False,
+        "refVideoSent": False,
+        "refVideoSource": ref_video_source,
+        "refKeyframesSent": 0,
+        "fallbackReason": ref_slice_err if (our_present and not ref_slice_path) else "",
+        "audioBeatAlignment": audio_beat_info,
+    }
+
+    if our_present:
+        our_upload_path, our_prep_err = trim_video_for_gemini(
+            our_video_path,
+            os.path.join(out_dir, "our_upload.mp4"),
+            max_sec=None,
+            max_bytes=max_video_bytes,
+            copy_if_within_limit=False,
+        )
+        if our_upload_path:
+            video_res, v_meta = analyze_side_by_side_videos(
+                our_upload_path,
+                ref_slice_path,
+                ref_kfs=ref_kfs,
+                ref_source=ref_video_source if ref_slice_path else ref_kf_source,
+                sb=sb or {},
+                cuts_info=cuts_info or {},
+                motion_stats=motion_stats,
+                audio_beat_info=audio_beat_info,
+                max_video_bytes=max_video_bytes,
+                poll_timeout_sec=poll_timeout_sec,
+            )
+            critic_meta.update(v_meta)
+            critic_meta["refVideoSource"] = ref_video_source
+            critic_meta["audioBeatAlignment"] = audio_beat_info
+            if video_res:
+                sbs_res = video_res
+                critic_mode = v_meta["mode"]
+        else:
+            critic_meta["fallbackReason"] = f"our_video_prep_failed:{our_prep_err}"
+
+        # Graceful fallback: denser frame sample (8-12 keyframes spanning start/middle/end) + deterministic metrics
+        if not sbs_res:
+            fb_reason = critic_meta.get("fallbackReason") or _LAST_GEMINI_ERROR or "file_api_unavailable"
+            critic_meta["fallbackReason"] = fb_reason
+            if our_kfs and ref_kfs:
+                kf_res = analyze_side_by_side_keyframes(
+                    our_kfs,
+                    ref_kfs,
+                    ref_source=ref_kf_source,
+                    sb=sb or {},
+                    cuts_info=cuts_info or {},
+                    motion_stats=motion_stats,
+                    audio_beat_info=audio_beat_info,
+                    fallback_reason=fb_reason,
+                    max_frames=dense_frame_count,
+                )
+                if kf_res:
+                    sbs_res = kf_res
+                    critic_mode = "gemini_dense_keyframes_fallback"
+                    critic_meta["mode"] = critic_mode
+                    critic_meta["refKeyframesSent"] = len(ref_kfs[:dense_frame_count])
+                else:
+                    critic_mode = "deterministic_frame_diff_fallback"
+                    critic_meta["mode"] = critic_mode
+            else:
+                critic_mode = "deterministic_frame_diff_fallback"
+                critic_meta["mode"] = critic_mode
+
+    return {
+        "sideBySideRes": sbs_res,
+        "criticMode": critic_mode,
+        "criticMeta": critic_meta,
+        "ourKeyframes": our_kfs,
+        "refKeyframes": ref_kfs,
+        "refKeyframeSource": ref_video_source if critic_meta.get("refVideoSent") else ref_kf_source,
+        "motionStats": motion_stats,
+        "audioBeatAlignment": audio_beat_info,
+    }
+
+
 def score_our_video_quality(
     storyboard_path: str,
     video_path: str,
@@ -1333,6 +1847,8 @@ def score_our_video_quality(
     ref_keyframes: list = None,
     ref_keyframe_source: str = "none",
     side_by_side_res: dict = None,
+    critic_mode_override: str = "",
+    critic_meta: dict = None,
 ) -> dict:
     """Evaluate MojaWire's rendered video QUALITY across 5 dimensions with strict anti-generic rubric (zero views/analytics)."""
     sb = {}
@@ -1554,16 +2070,30 @@ def score_our_video_quality(
         script_q += 3.0
     script_q = _clamp_score(script_q)
 
-    # Blend real side-by-side Gemini Vision keyframe scores (60% Vision / 40% deterministic) when available!
+    # Blend real Gemini overall-video / dense-keyframe critique (60% Vision / 40% deterministic) when available!
     sbs = side_by_side_res if isinstance(side_by_side_res, dict) else {}
+    cmeta = critic_meta if isinstance(critic_meta, dict) else {}
     flat_static_flag = bool(motion_stats.get("staticSlideshowDetected")) or bool(sbs.get("flatStaticCardDetected"))
     dup_layout_flag = duplicate_layout_detected or bool(sbs.get("duplicateLayoutDetected"))
     generic_bg_flag = generic_stock_bg or bool(sbs.get("genericStockBgDetected"))
+    audio_desync_flag = bool(sbs.get("audioDesyncDetected"))
 
     side_by_side_used = bool(sbs)
-    side_by_side_mode = "gemini_side_by_side_keyframes" if side_by_side_used else ("deterministic_frame_diff_fallback" if video_present else "storyboard_only")
+    if critic_mode_override:
+        side_by_side_mode = str(critic_mode_override)
+    elif side_by_side_used:
+        side_by_side_mode = "gemini_side_by_side_keyframes"
+    else:
+        side_by_side_mode = "deterministic_frame_diff_fallback" if video_present else "storyboard_only"
     critique_summary = str(sbs.get("critiqueSummary") or "").strip()
+    audio_beat_info = (
+        cmeta.get("audioBeatAlignment")
+        if isinstance(cmeta.get("audioBeatAlignment"), dict)
+        else compute_audio_beat_alignment(sb, audio_info, video_cuts)
+    )
+    is_full_video_eval = side_by_side_mode.startswith("gemini_full_video")
 
+    overall_video_metrics = {}
     if side_by_side_used:
         if isinstance(sbs.get("hookClarity"), (int, float)):
             hook_q = _clamp_score(0.60 * float(sbs["hookClarity"]) + 0.40 * hook_q)
@@ -1571,10 +2101,33 @@ def score_our_video_quality(
             pacing_q = _clamp_score(0.60 * float(sbs["visualPacing"]) + 0.40 * pacing_q)
         if isinstance(sbs.get("captionReadability"), (int, float)):
             cap_q = _clamp_score(0.60 * float(sbs["captionReadability"]) + 0.40 * cap_q)
+        if is_full_video_eval and isinstance(sbs.get("audioMix"), (int, float)):
+            audio_q = _clamp_score(0.55 * float(sbs["audioMix"]) + 0.45 * audio_q)
+            overall_video_metrics["audioMixVision"] = round(float(sbs["audioMix"]), 1)
+        if isinstance(sbs.get("motionAndTransitions"), (int, float)):
+            mt = float(sbs["motionAndTransitions"])
+            overall_video_metrics["motionAndTransitions"] = round(mt, 1)
+            if mt < 70.0:
+                pacing_q = _clamp_score(min(pacing_q, mt + 5.0))
+        if isinstance(sbs.get("kineticTextTiming"), (int, float)):
+            kt = float(sbs["kineticTextTiming"])
+            overall_video_metrics["kineticTextTiming"] = round(kt, 1)
+            if kt < 70.0:
+                cap_q = _clamp_score(min(cap_q, kt + 5.0))
+        if isinstance(sbs.get("overallVibe"), (int, float)):
+            ov = float(sbs["overallVibe"])
+            overall_video_metrics["overallVibe"] = round(ov, 1)
+            if ov < 70.0:
+                pacing_q = _clamp_score(min(pacing_q, ov + 6.0))
         if isinstance(sbs.get("visualVariety"), (int, float)) and float(sbs["visualVariety"]) < 70.0:
             pacing_q = _clamp_score(min(pacing_q, float(sbs["visualVariety"]) + 5.0))
         if isinstance(sbs.get("backgroundQuality"), (int, float)) and float(sbs["backgroundQuality"]) < 68.0:
             pacing_q = _clamp_score(min(pacing_q, float(sbs["backgroundQuality"]) + 6.0))
+        if audio_desync_flag:
+            overall_video_metrics["audioDesyncDetected"] = True
+            audio_q = min(audio_q, 68.0)
+            if not any("audio_desync" in x for x in penalties):
+                penalties.append("vision_audio_desync_detected")
         for p in sbs.get("penalties") or []:
             ps = str(p).strip()
             if ps and ps not in penalties:
@@ -1590,11 +2143,12 @@ def score_our_video_quality(
         if sbs.get("genericStockBgDetected") and not any("generic_stock_bg" in x for x in penalties):
             penalties.append("vision_generic_stock_bg_detected")
 
-    # Anti-rubber-stamp caps: NEVER award 90+/100 to flat static, duplicated, or generic template renders!
+    # Anti-rubber-stamp caps: NEVER award 90+/100 to flat static, duplicated, desynced, or generic template renders!
     hard_visual_fail = (
         flat_static_flag
         or dup_layout_flag
         or generic_bg_flag
+        or audio_desync_flag
         or (video_present and vid_dur >= 10.0 and cuts_pm == 0.0)
     )
     if hard_visual_fail:
@@ -1611,8 +2165,11 @@ def score_our_video_quality(
     if hard_visual_fail:
         overall = min(overall, 78.0)
     elif video_present and not side_by_side_used:
-        # Without real keyframe Vision comparison, never rubber-stamp 90+/100 on a rendered MP4.
+        # Without Gemini critique, never rubber-stamp 90+/100 on a rendered MP4.
         overall = min(overall, 82.0)
+    elif video_present and side_by_side_mode == "gemini_dense_keyframes_fallback":
+        # Image-only fallback cannot inspect actual motion/audio directly — cap below 90.
+        overall = min(overall, 89.0)
     scores["overallScore"] = round(overall, 1)
 
     return {
@@ -1628,9 +2185,15 @@ def score_our_video_quality(
             "targetDurationSec": dur_plan.get("targetDurationSec") or sb.get("targetDurationSec"),
             "targetWordRange": target_word_range,
             "audioProbe": audio_info,
+            "audioBeatAlignment": audio_beat_info,
             "videoCuts": video_cuts,
             "sideBySideUsed": side_by_side_used,
             "sideBySideMode": side_by_side_mode,
+            "ourVideoUploaded": bool(cmeta.get("ourVideoSent")),
+            "refVideoUploaded": bool(cmeta.get("refVideoSent")),
+            "refVideoSource": str(cmeta.get("refVideoSource") or "none"),
+            "fallbackReason": str(cmeta.get("fallbackReason") or ""),
+            "overallVideoMetrics": overall_video_metrics,
             "ourKeyframesCount": len([p for p in (our_keyframes or []) if p and os.path.exists(p)]),
             "refKeyframesCount": len([p for p in (ref_keyframes or []) if p and os.path.exists(p)]),
             "refKeyframeSource": ref_keyframe_source,
@@ -1638,6 +2201,7 @@ def score_our_video_quality(
             "flatStaticCardDetected": flat_static_flag,
             "duplicateLayoutDetected": dup_layout_flag,
             "genericStockBgDetected": generic_bg_flag,
+            "audioDesyncDetected": audio_desync_flag,
             "visionPenalties": penalties,
             "concreteFixes": concrete_fixes,
             "critiqueSummary": critique_summary,
@@ -1822,11 +2386,13 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         if drive_status
         else f"local refs=`{comparison.get('driveRefsCount', 0)}`"
     )
+    fb_note = f" | fallback=`{od.get('fallbackReason')}`" if od.get("fallbackReason") else ""
+    align_info = od.get("audioBeatAlignment") or {}
     lines = [
         f"## MojaWire Quality Comparison (`mode={mode}`)",
         f"- **Reference Basis:** `{comparison.get('referenceBasis', 'competitor_cache_only')}` | **Drive Refs:** {drive_str}",
         "- **Reference Scope:** visual style, framing, caption layout, audio mix & pacing **only** (total length is chosen dynamically per story: 25-45s typical, max 60s)",
-        f"- **Side-by-Side Keyframe Critic:** `{od.get('sideBySideMode', 'n/a')}` (rendered=`{od.get('ourKeyframesCount', 0)}`, ref=`{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`)",
+        f"- **Overall Video Critic:** `{od.get('sideBySideMode', 'n/a')}` (our_mp4=`{od.get('ourVideoUploaded', False)}`, ref_mp4=`{od.get('refVideoUploaded', False)}` from `{od.get('refVideoSource', 'none')}`, keyframes=`{od.get('ourKeyframesCount', 0)}/{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`, audio_beat_aligned=`{align_info.get('audioBeatAligned', 'n/a')}`){fb_note}",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
@@ -1877,7 +2443,17 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
             if downloaded
             else {"avgShotLengthSec": 2.1, "cutsPerMin": 26.0, "method": "fallback"}
         )
-        ref_kfs = extract_keyframes(clip_path, ref_kf_out_dir, prefix="ref_comp", count=3) if (downloaded and ref_kf_out_dir) else []
+        ref_kfs = extract_keyframes(clip_path, ref_kf_out_dir, prefix="ref_comp", count=DENSE_KEYFRAME_COUNT) if (downloaded and ref_kf_out_dir) else []
+        ref_video_slice = ""
+        if downloaded and ref_kf_out_dir:
+            ref_slice_dest = os.path.join(ref_kf_out_dir, "ref_comp_slice.mp4")
+            ref_video_slice, _ = trim_video_for_gemini(
+                clip_path,
+                ref_slice_dest,
+                max_sec=MAX_REF_SLICE_SEC,
+                max_bytes=MAX_GEMINI_VIDEO_BYTES,
+                copy_if_within_limit=True,
+            )
 
         thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
         download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
@@ -1931,6 +2507,7 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
             "downloaded": downloaded,
             "downloadError": dl_error,
             "refKeyframes": ref_kfs,
+            "refVideoPath": ref_video_slice,
             "cutMetrics": cuts_info,
             "geminiUsed": bool(gemini_info),
             "geminiMode": gemini_mode,
@@ -2451,15 +3028,8 @@ def main():
         ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
         ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
 
-        # Extract 2-3 real keyframes from rendered Short AND 2-3 real keyframes from Drive/competitor reference
-        our_kfs = extract_keyframes(args.our_video, kf_tmp_dir, prefix="our", count=3) if (args.our_video and os.path.exists(args.our_video)) else []
-        ref_kfs, ref_kf_source = collect_reference_keyframes(
-            args.refs_dir,
-            ref_winner,
-            kf_tmp_dir,
-            preextracted_kfs=shorts_res.get("refKeyframes") or [],
-            max_frames=3,
-        )
+        # Overall video critique: pass full rendered MP4 + <=20s ref MP4 slice via Gemini File API,
+        # falling back gracefully to 8-12 dense keyframes + deterministic motion/cut/audio-beat metrics.
         sb_obj = {}
         if args.our_storyboard and os.path.exists(args.our_storyboard):
             try:
@@ -2468,18 +3038,29 @@ def main():
             except Exception:
                 sb_obj = {}
         pre_cuts = measure_cuts(args.our_video) if (args.our_video and os.path.exists(args.our_video)) else {}
-        pre_motion = compute_frame_motion_stats(our_kfs)
-        sbs_res = analyze_side_by_side_keyframes(
-            our_kfs,
-            ref_kfs,
-            ref_source=ref_kf_source,
+        pre_audio = _probe_audio_quality(args.our_video) if (args.our_video and os.path.exists(args.our_video)) else {}
+        critic_out = run_overall_video_critic(
+            args.our_video,
+            args.refs_dir,
+            ref_winner,
+            kf_tmp_dir,
+            preextracted_ref_video=shorts_res.get("refVideoPath") or "",
+            preextracted_ref_kfs=shorts_res.get("refKeyframes") or [],
             sb=sb_obj,
             cuts_info=pre_cuts,
-            motion_stats=pre_motion,
+            audio_info=pre_audio,
+            dense_frame_count=DENSE_KEYFRAME_COUNT,
         )
+        our_kfs = critic_out["ourKeyframes"]
+        ref_kfs = critic_out["refKeyframes"]
+        ref_kf_source = critic_out["refKeyframeSource"]
+        sbs_res = critic_out["sideBySideRes"]
+        critic_meta = critic_out["criticMeta"]
         print(
-            f"[VisualCritic] our_kfs={len(our_kfs)} ref_kfs={len(ref_kfs)} "
-            f"ref_source={ref_kf_source} sbs_gemini={bool(sbs_res)}"
+            f"[VisualCritic] mode={critic_out['criticMode']} "
+            f"our_mp4={critic_meta.get('ourVideoSent')} ref_mp4={critic_meta.get('refVideoSent')} "
+            f"our_kfs={len(our_kfs)} ref_kfs={len(ref_kfs)} ref_source={ref_kf_source} "
+            f"fallback={critic_meta.get('fallbackReason') or 'none'}"
         )
 
         our_quality = score_our_video_quality(
@@ -2490,6 +3071,8 @@ def main():
             ref_keyframes=ref_kfs,
             ref_keyframe_source=ref_kf_source,
             side_by_side_res=sbs_res,
+            critic_mode_override=critic_out["criticMode"],
+            critic_meta=critic_meta,
         )
         comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft, local_refs=local_refs)
         comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
@@ -2535,9 +3118,15 @@ def main():
                 our_s = comparison["ourQuality"]
                 cmp_s = comparison["competitorQuality"]
                 od = our_quality.get("details") or {}
+                fb_str = f" | fallback=`{od.get('fallbackReason')}`" if od.get("fallbackReason") else ""
                 f.write("\n## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)\n")
                 f.write(f"- Mode: `{args.mode}` | Quota: `{cache_status}`\n")
-                f.write(f"- Side-by-Side Keyframes: `{od.get('sideBySideMode', 'n/a')}` (our=`{od.get('ourKeyframesCount', 0)}`, ref=`{od.get('refKeyframesCount', 0)}`, source=`{od.get('refKeyframeSource', 'none')}`)\n")
+                f.write(
+                    f"- Overall Video Critic: `{od.get('sideBySideMode', 'n/a')}` "
+                    f"(our_mp4=`{od.get('ourVideoUploaded', False)}`, ref_mp4=`{od.get('refVideoUploaded', False)}`, "
+                    f"our_kfs=`{od.get('ourKeyframesCount', 0)}`, ref_kfs=`{od.get('refKeyframesCount', 0)}`, "
+                    f"source=`{od.get('refKeyframeSource', 'none')}`){fb_str}\n"
+                )
                 f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
                 f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
                 for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
