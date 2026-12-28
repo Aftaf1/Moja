@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "finalized": true,
-  "mode": "daily",
+  "finalized": false,
+  "mode": "bootcamp",
   "iteration": 1,
-  "consecutivePasses": 1,
+  "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
   "minDimensionScore": 75.0,
