@@ -1,33 +1,48 @@
 {
-  "generatedAt": "2026-12-28T19:47:08Z",
+  "generatedAt": "2026-12-28T20:36:08Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=16.9h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 18,
+  "cacheStatus": "CACHE HIT (age=17.7h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 20,
   "driveRefs": {
     "dir": "assets/references",
-    "count": 3,
+    "count": 8,
     "files": [
       "Screenrecording_20261221_163019.mp4",
       "Screenrecording_20261221_163538.mp4",
-      "Screenrecording_20261221_171448.mp4"
+      "Screenrecording_20261221_171448.mp4",
+      "Screenrecording_20261228_150638.mp4",
+      "Screenrecording_20261228_150840.mp4",
+      "Screenrecording_20261228_150925.mp4",
+      "Screenrecording_20261228_151121.mp4",
+      "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-28T19:42:12Z",
+      "checkedAt": "2026-12-28T20:31:04Z",
       "status": "synced",
-      "syncedCount": 3,
+      "syncedCount": 8,
       "skippedCount": 0,
-      "totalLocalCount": 3,
+      "totalLocalCount": 8,
       "syncedFiles": [
         "Screenrecording_20261221_163019.mp4",
         "Screenrecording_20261221_163538.mp4",
-        "Screenrecording_20261221_171448.mp4"
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
       ],
       "files": [
         "Screenrecording_20261221_163019.mp4",
         "Screenrecording_20261221_163538.mp4",
-        "Screenrecording_20261221_171448.mp4"
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
       ],
-      "error": "FileURLRetrievalError: Failed to retrieve file url:\n\n\tCannot retrieve the public link of the file. You may need to change\n\tthe permission to 'Anyone with the link', or have had many accesses.\n\tCheck FAQ in https://github.com/wkentaro/gdown?tab=readme-ov-file#faq.\n\nYou may still be able to access the file from the browser:\n\n\thttps://drive.google.com/uc?id=1ujZVz2Dm0QoMSoThAzOzSqSs1LaESJc5\n\nbut Gdown can't. Please check connections and permissions."
+      "error": ""
     }
   },
   "reference": {
@@ -46,35 +61,37 @@
       "videoUploaded": true,
       "keyframesCount": 10,
       "fallbackReason": "",
-      "score": 62.2,
+      "score": 54.8,
       "rubric": {
-        "visualStyle": 65.0,
+        "visualStyle": 50.0,
         "framing": 75.0,
-        "depth3D": 40.0,
-        "captionHierarchy": 70.0,
-        "polish": 60.0
+        "depth3D": 30.0,
+        "captionHierarchy": 65.0,
+        "polish": 55.0
       },
       "flags": {
-        "flatStaticCardDetected": false,
+        "flatStaticCardDetected": true,
         "duplicateLayoutDetected": true,
         "genericStockBgDetected": true
       },
       "penalties": [
-        "Repeated static avatar layout at bottom of screen throughout the entire short",
-        "Generic gradient backdrop lacks immersive 3D depth compared to the Drive reference",
-        "Lack of true 3D spatial depth or parallax storytelling",
+        "Flat 2D static cards used throughout instead of immersive 3D spatial depth seen in reference",
+        "Repetitive bottom avatar element remains identical across all frames with zero environmental interaction",
+        "Generic dark striped gradient background lacks the rich 3D city/isometric asset layering of the drive reference",
+        "Lack of scene variety and dynamic camera movement",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Replace static anchor avatar with dynamic B-roll, 3D elements, or varied camera angles per beat",
-        "Incorporate a rich 3D environment or textured background matching the high aesthetic craft of the Drive reference",
-        "Ensure layout diversity across modules rather than reusing identical container card placements"
+        "Replace flat UI cards with 3D isometric containers, floating badges, and depth-layered UI components",
+        "Introduce dynamic camera moves, parallax layers, and rich 3D assets matching the visual richness of the reference video",
+        "Remove the static bottom avatar cutout or integrate it into a 3D newscast anchor desk setup with depth",
+        "Vary the layout across modular beats instead of reusing the identical card structure"
       ],
-      "critiqueSummary": "The rendered short relies too heavily on a persistent, static avatar layout at the bottom and a generic gradient background, falling short of the immersive 3D depth and environmental storytelling seen in the Drive reference. While typography and pacing are adequate, the lack of visual variety across beats hurts overall polish."
+      "critiqueSummary": "The rendered short falls significantly short of the drive reference's high-end 3D spatial aesthetic. While the caption tracking and voiceover pacing are functional, the video relies heavily on flat 2D cards, a static bottom character sprite, and a simplistic striped background. To match the reference, the video needs immersive 3D geometry, parallax layering, and sophisticated spatial UI design."
     },
     "liveViralCompetitor": {
       "status": "scored",
-      "mode": "gemini_dense_keyframes_fallback",
+      "mode": "gemini_full_video_vs_ref_keyframes",
       "source": "competitor_youtube_frames",
       "topicQuery": "ai workflow #shorts",
       "winner": {
@@ -88,12 +105,12 @@
       "sliceSecMax": 20,
       "videoUploaded": false,
       "keyframesCount": 2,
-      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-      "score": 52.5,
+      "fallbackReason": "",
+      "score": 56.0,
       "rubric": {
         "hookClarity2s": 65.0,
         "pacingCutRhythm": 40.0,
-        "audioEnergy": null,
+        "audioEnergy": 70.0,
         "retentionFeel": 50.0
       },
       "flags": {
@@ -101,24 +118,24 @@
         "audioDesyncDetected": false
       },
       "penalties": [
-        "Zero hard cuts across 18 seconds results in a static slideshow feel",
-        "Hook phrasing 'Wait - Anthropic is stealing' drags slightly past the 2s mark without an immediate visual payoff",
-        "Repetitive animated character avatar remains static with minimal visual variation between keyframes",
+        "Zero hard cuts in an 18.5s video results in a stagnant, slideshow-like experience compared to fast-paced viral competitors.",
+        "Lack of camera angle changes, zooms, or asset swaps creates visual fatigue on a single static avatar background.",
+        "Hook delivery lacks aggressive visual punctuation in the first 2 seconds.",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Introduce dynamic camera zooms and hard cuts every 1.5 to 2 seconds to match viral competitor pacing",
-        "Add a high-impact SFX punch and screen shake on the first frame to instantly stop the scroll",
-        "Vary the avatar animations or swap out static template cards for active screen recordings and B-roll"
+        "Introduce dynamic camera punch-ins every 2-3 seconds or on key beat transitions.",
+        "Break up the single continuous shot into at least 4-6 distinct cuts matching the 18 SFX events.",
+        "Add more kinetic overlay variety during the timeline scrubber and comparison card modules."
       ],
-      "critiqueSummary": "The rendered Short suffers from a complete lack of camera cuts (0 cuts across 18 seconds), leading to a static, slideshow-like viewing experience that fails to match the high-kinetic energy of viral benchmarks. While audio elements and SFX counts are present, the lack of visual momentum severely hurts viewer retention."
+      "critiqueSummary": "The Short suffers from a complete lack of hard cuts (0 cuts across 18.5 seconds), making it feel like a static slideshow overlaid with a talking head avatar. While audio-word coverage and SFX counts are high, the visual execution fails to match the dynamic, high-cut-rate momentum of viral competitors."
     }
   },
   "ourDetails": {
     "storyboardPresent": true,
     "hookWords": 9,
     "hookVerdict": 49,
-    "avgSubFrameHoldSec": 1.64,
+    "avgSubFrameHoldSec": 1.69,
     "subFrameCount": 11,
     "totalScriptWords": 50,
     "avgSentenceWords": 10.0,
@@ -131,15 +148,15 @@
       "videoPresent": true,
       "hasAudio": true,
       "sampleRate": 48000,
-      "meanVolumeDb": -19.3,
-      "maxVolumeDb": -4.3,
-      "durationSec": 18.1
+      "meanVolumeDb": -19.5,
+      "maxVolumeDb": -4.1,
+      "durationSec": 18.581
     },
     "audioBeatAlignment": {
       "hasAudio": true,
-      "audioDurationSec": 18.1,
-      "expectedDurationSec": 17.49,
-      "durationDeltaSec": 0.61,
+      "audioDurationSec": 18.58,
+      "expectedDurationSec": 17.98,
+      "durationDeltaSec": 0.6,
       "wordCoverageRatio": 0.98,
       "beatTransitionCount": 4,
       "detectedCutCount": 0,
@@ -148,10 +165,10 @@
       "audioBeatAligned": true
     },
     "videoCuts": {
-      "durationSec": 18.1,
+      "durationSec": 18.58,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 18.1,
+      "avgShotLengthSec": 18.58,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     },
@@ -162,11 +179,12 @@
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "viral:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+    "fallbackReason": "",
     "overallVideoMetrics": {
-      "motionAndTransitions": 45.0,
-      "kineticTextTiming": 60.0,
-      "overallVibe": 55.0
+      "audioMixVision": 70.0,
+      "motionAndTransitions": 40.0,
+      "kineticTextTiming": 70.0,
+      "overallVibe": 52.5
     },
     "dualBenchmarks": {
       "driveReference": {
@@ -177,35 +195,37 @@
         "videoUploaded": true,
         "keyframesCount": 10,
         "fallbackReason": "",
-        "score": 62.2,
+        "score": 54.8,
         "rubric": {
-          "visualStyle": 65.0,
+          "visualStyle": 50.0,
           "framing": 75.0,
-          "depth3D": 40.0,
-          "captionHierarchy": 70.0,
-          "polish": 60.0
+          "depth3D": 30.0,
+          "captionHierarchy": 65.0,
+          "polish": 55.0
         },
         "flags": {
-          "flatStaticCardDetected": false,
+          "flatStaticCardDetected": true,
           "duplicateLayoutDetected": true,
           "genericStockBgDetected": true
         },
         "penalties": [
-          "Repeated static avatar layout at bottom of screen throughout the entire short",
-          "Generic gradient backdrop lacks immersive 3D depth compared to the Drive reference",
-          "Lack of true 3D spatial depth or parallax storytelling",
+          "Flat 2D static cards used throughout instead of immersive 3D spatial depth seen in reference",
+          "Repetitive bottom avatar element remains identical across all frames with zero environmental interaction",
+          "Generic dark striped gradient background lacks the rich 3D city/isometric asset layering of the drive reference",
+          "Lack of scene variety and dynamic camera movement",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Replace static anchor avatar with dynamic B-roll, 3D elements, or varied camera angles per beat",
-          "Incorporate a rich 3D environment or textured background matching the high aesthetic craft of the Drive reference",
-          "Ensure layout diversity across modules rather than reusing identical container card placements"
+          "Replace flat UI cards with 3D isometric containers, floating badges, and depth-layered UI components",
+          "Introduce dynamic camera moves, parallax layers, and rich 3D assets matching the visual richness of the reference video",
+          "Remove the static bottom avatar cutout or integrate it into a 3D newscast anchor desk setup with depth",
+          "Vary the layout across modular beats instead of reusing the identical card structure"
         ],
-        "critiqueSummary": "The rendered short relies too heavily on a persistent, static avatar layout at the bottom and a generic gradient background, falling short of the immersive 3D depth and environmental storytelling seen in the Drive reference. While typography and pacing are adequate, the lack of visual variety across beats hurts overall polish."
+        "critiqueSummary": "The rendered short falls significantly short of the drive reference's high-end 3D spatial aesthetic. While the caption tracking and voiceover pacing are functional, the video relies heavily on flat 2D cards, a static bottom character sprite, and a simplistic striped background. To match the reference, the video needs immersive 3D geometry, parallax layering, and sophisticated spatial UI design."
       },
       "liveViralCompetitor": {
         "status": "scored",
-        "mode": "gemini_dense_keyframes_fallback",
+        "mode": "gemini_full_video_vs_ref_keyframes",
         "source": "competitor_youtube_frames",
         "topicQuery": "ai workflow #shorts",
         "winner": {
@@ -219,12 +239,12 @@
         "sliceSecMax": 20,
         "videoUploaded": false,
         "keyframesCount": 2,
-        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-        "score": 52.5,
+        "fallbackReason": "",
+        "score": 56.0,
         "rubric": {
           "hookClarity2s": 65.0,
           "pacingCutRhythm": 40.0,
-          "audioEnergy": null,
+          "audioEnergy": 70.0,
           "retentionFeel": 50.0
         },
         "flags": {
@@ -232,17 +252,17 @@
           "audioDesyncDetected": false
         },
         "penalties": [
-          "Zero hard cuts across 18 seconds results in a static slideshow feel",
-          "Hook phrasing 'Wait - Anthropic is stealing' drags slightly past the 2s mark without an immediate visual payoff",
-          "Repetitive animated character avatar remains static with minimal visual variation between keyframes",
+          "Zero hard cuts in an 18.5s video results in a stagnant, slideshow-like experience compared to fast-paced viral competitors.",
+          "Lack of camera angle changes, zooms, or asset swaps creates visual fatigue on a single static avatar background.",
+          "Hook delivery lacks aggressive visual punctuation in the first 2 seconds.",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Introduce dynamic camera zooms and hard cuts every 1.5 to 2 seconds to match viral competitor pacing",
-          "Add a high-impact SFX punch and screen shake on the first frame to instantly stop the scroll",
-          "Vary the avatar animations or swap out static template cards for active screen recordings and B-roll"
+          "Introduce dynamic camera punch-ins every 2-3 seconds or on key beat transitions.",
+          "Break up the single continuous shot into at least 4-6 distinct cuts matching the 18 SFX events.",
+          "Add more kinetic overlay variety during the timeline scrubber and comparison card modules."
         ],
-        "critiqueSummary": "The rendered Short suffers from a complete lack of camera cuts (0 cuts across 18 seconds), leading to a static, slideshow-like viewing experience that fails to match the high-kinetic energy of viral benchmarks. While audio elements and SFX counts are present, the lack of visual momentum severely hurts viewer retention."
+        "critiqueSummary": "The Short suffers from a complete lack of hard cuts (0 cuts across 18.5 seconds), making it feel like a static slideshow overlaid with a talking head avatar. While audio-word coverage and SFX counts are high, the visual execution fails to match the dynamic, high-cut-rate momentum of viral competitors."
       }
     },
     "ourKeyframesCount": 10,
@@ -250,10 +270,10 @@
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
       "frameCount": 10,
-      "meanAbsDiff": 17.85,
-      "histogramDiff": 0.116,
-      "avgContrastStd": 44.5,
-      "avgEdgeDensity": 15.1,
+      "meanAbsDiff": 17.88,
+      "histogramDiff": 0.109,
+      "avgContrastStd": 44.8,
+      "avgEdgeDensity": 15.5,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
@@ -264,63 +284,66 @@
     "audioDesyncDetected": false,
     "visionPenalties": [
       "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Repeated static avatar layout at bottom of screen throughout the entire short",
-      "[drive] Generic gradient backdrop lacks immersive 3D depth compared to the Drive reference",
-      "[drive] Lack of true 3D spatial depth or parallax storytelling",
-      "[viral] Zero hard cuts across 18 seconds results in a static slideshow feel",
-      "[viral] Hook phrasing 'Wait - Anthropic is stealing' drags slightly past the 2s mark without an immediate visual payoff",
-      "[viral] Repetitive animated character avatar remains static with minimal visual variation between keyframes",
+      "[drive] Flat 2D static cards used throughout instead of immersive 3D spatial depth seen in reference",
+      "[drive] Repetitive bottom avatar element remains identical across all frames with zero environmental interaction",
+      "[drive] Generic dark striped gradient background lacks the rich 3D city/isometric asset layering of the drive reference",
+      "[drive] Lack of scene variety and dynamic camera movement",
+      "[viral] Zero hard cuts in an 18.5s video results in a stagnant, slideshow-like experience compared to fast-paced viral competitors.",
+      "[viral] Lack of camera angle changes, zooms, or asset swaps creates visual fatigue on a single static avatar background.",
+      "[viral] Hook delivery lacks aggressive visual punctuation in the first 2 seconds.",
       "vision_flat_static_card_detected",
       "vision_duplicate_layout_detected",
       "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
       "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace static anchor avatar with dynamic B-roll, 3D elements, or varied camera angles per beat",
-      "[drive] Incorporate a rich 3D environment or textured background matching the high aesthetic craft of the Drive reference",
-      "[drive] Ensure layout diversity across modules rather than reusing identical container card placements",
-      "[viral] Introduce dynamic camera zooms and hard cuts every 1.5 to 2 seconds to match viral competitor pacing",
-      "[viral] Add a high-impact SFX punch and screen shake on the first frame to instantly stop the scroll",
-      "[viral] Vary the avatar animations or swap out static template cards for active screen recordings and B-roll"
+      "[drive] Replace flat UI cards with 3D isometric containers, floating badges, and depth-layered UI components",
+      "[drive] Introduce dynamic camera moves, parallax layers, and rich 3D assets matching the visual richness of the reference video",
+      "[drive] Remove the static bottom avatar cutout or integrate it into a 3D newscast anchor desk setup with depth",
+      "[drive] Vary the layout across modular beats instead of reusing the identical card structure",
+      "[viral] Introduce dynamic camera punch-ins every 2-3 seconds or on key beat transitions.",
+      "[viral] Break up the single continuous shot into at least 4-6 distinct cuts matching the 18 SFX events.",
+      "[viral] Add more kinetic overlay variety during the timeline scrubber and comparison card modules."
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short relies too heavily on a persistent, static avatar layout at the bottom and a generic gradient background, falling short of the immersive 3D depth and environmental storytelling seen in the Drive reference. While typography and pacing are adequate, the lack of visual variety across beats hurts overall polish. | Viral (gemini_dense_keyframes_fallback): The rendered Short suffers from a complete lack of camera cuts (0 cuts across 18 seconds), leading to a static, slideshow-like viewing experience that fails to match the high-kinetic energy of viral benchmarks. While audio elements and SFX counts are present, the lack of visual momentum severely hurts viewer retention."
+    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short falls significantly short of the drive reference's high-end 3D spatial aesthetic. While the caption tracking and voiceover pacing are functional, the video relies heavily on flat 2D cards, a static bottom character sprite, and a simplistic striped background. To match the reference, the video needs immersive 3D geometry, parallax layering, and sophisticated spatial UI design. | Viral (gemini_full_video_vs_ref_keyframes): The Short suffers from a complete lack of hard cuts (0 cuts across 18.5 seconds), making it feel like a static slideshow overlaid with a talking head avatar. While audio-word coverage and SFX counts are high, the visual execution fails to match the dynamic, high-cut-rate momentum of viral competitors."
   },
   "comparison": {
     "ourQuality": {
       "hookClarity": 74.2,
-      "visualPacing": 50.0,
-      "captionReadability": 65.0,
-      "audioMix": 98.0,
+      "visualPacing": 45.0,
+      "captionReadability": 78.1,
+      "audioMix": 82.6,
       "scriptTightness": 94.0,
-      "overallScore": 74.8
+      "overallScore": 73.7
     },
     "competitorQuality": {
-      "hookClarity": 84.4,
-      "visualPacing": 81.6,
-      "captionReadability": 86.4,
-      "audioMix": 87.2,
-      "scriptTightness": 85.8,
-      "overallScore": 84.8
+      "hookClarity": 87.2,
+      "visualPacing": 82.8,
+      "captionReadability": 88.4,
+      "audioMix": 88.0,
+      "scriptTightness": 87.0,
+      "overallScore": 86.5
     },
     "deltas": {
-      "hookClarity": -10.2,
-      "visualPacing": -31.6,
-      "captionReadability": -21.4,
-      "audioMix": 10.8,
-      "scriptTightness": 8.2,
-      "overallScore": -10.0
+      "hookClarity": -13.0,
+      "visualPacing": -37.8,
+      "captionReadability": -10.3,
+      "audioMix": -5.4,
+      "scriptTightness": 7.0,
+      "overallScore": -12.8
     },
     "weakDimensions": [
       "hookClarity",
       "visualPacing",
-      "captionReadability"
+      "captionReadability",
+      "audioMix"
     ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
     "passedTarget": false,
     "metricBasis": "style_framing_captions_pacing_no_length_no_views",
     "durationIgnoredForBenchmark": true,
-    "referenceBasis": "drive_refs(3)+competitor_cache",
+    "referenceBasis": "drive_refs(8)+competitor_cache",
     "benchmarkScope": [
       "visual_style",
       "framing",
@@ -328,6 +351,6 @@
       "pacing",
       "audio_mix"
     ],
-    "driveRefsCount": 3
+    "driveRefsCount": 8
   }
 }

@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 9,
+  "iteration": 10,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -53,28 +53,48 @@
       "amber_hardware"
     ]
   },
-  "drive_refs_synced": 3,
+  "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 74.8,
-  "lastCompetitorScore": 84.8,
-  "lastQualityGap": -10.0,
-  "lastRunAt": "2026-12-28T19:47:29Z",
+  "lastOverallScore": 73.7,
+  "lastCompetitorScore": 86.5,
+  "lastQualityGap": -12.8,
+  "lastRunAt": "2026-12-28T20:36:18Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
       "key": "introHookSec",
-      "before": 1.85,
-      "after": 1.7
+      "before": 1.7,
+      "after": 1.8
     },
     {
       "key": "maxMicroFrameHoldSec",
-      "before": 1.7,
-      "after": 1.5
+      "before": 1.5,
+      "after": 1.4
     },
     {
       "key": "fontStyle",
-      "before": "space_grotesk",
-      "after": "inter_bold"
+      "before": "inter_bold",
+      "after": "space_grotesk"
+    },
+    {
+      "key": "bgmVolumeDb",
+      "before": -22.0,
+      "after": -23.0
+    },
+    {
+      "key": "duckingDepthDb",
+      "before": -12.0,
+      "after": -13.5
+    },
+    {
+      "key": "sfxDensity",
+      "before": "medium",
+      "after": "high"
+    },
+    {
+      "key": "sfxPack",
+      "before": "crisp_minimal",
+      "after": "cinematic_impact"
     }
   ],
   "history": [
@@ -228,9 +248,30 @@
         "visualPacing",
         "captionReadability"
       ]
+    },
+    {
+      "iteration": 10,
+      "timestamp": "2026-12-28T20:36:18Z",
+      "runType": "local_bootcamp",
+      "ourScore": 73.7,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.5,
+      "visualPassed": false,
+      "journalismScore": 3.89,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 7,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing",
+        "captionReadability",
+        "audioMix"
+      ]
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 3.29,
+  "lastJournalismScore": 3.89,
   "lastJournalismPassed": false
 }

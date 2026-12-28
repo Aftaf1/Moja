@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-28 19:47 UTC
+# MojaWire Daily Optimization Audit — 2026-12-28 20:36 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -14,43 +14,43 @@
 - Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Creator sitting at desk pointing forward, high-contrast framing, clean modern home office setup with window blinds and indoor plants", "diagramChoreography": "Step-by-step numbered pop-ups illustrating quick AI video creation workflow", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast black container box with white text and vibrant red key numbers", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Fast fluid whip cut matching high energy tutorial pace", "keyTakeaway": "Master quick AI video creation workflows with a 7-step blueprint for rapid content scaling."}`
+- Craft Notes: `{"visualMetaphors": "Split-tone professional lighting paired with a clean office backdrop, dynamic hand gestures emphasizing step-by-step guidance, and clear high-contrast instructional headers.", "diagramChoreography": "Step-by-step numbered breakdown revealing sequentially with clean slide-whip motion and glowing highlights.", "cutMotionRhythm": "punchy", "typographyAndColors": "Clean bold sans-serif headers with crisp white text and urgent red accent fills for key numerical figures.", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Dynamic whip pans and sharp flash cuts timed to dialogue beats and step reveals.", "keyTakeaway": "Master AI video generation in minutes using simple step-by-step instructions and ready-to-use prompts."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.52,
+  "splitRatio": 0.55,
   "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#111111",
-  "accentPrimary": "#ff0000",
-  "accentSecondary": "#ffffff",
+  "dominantBg": "#0d1117",
+  "accentPrimary": "#ff3333",
+  "accentSecondary": "#00ffcc",
   "glowIntensity": 0.8,
-  "vignetteOpacity": 0.4,
+  "vignetteOpacity": 0.5,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "punchy",
   "zoomIntensity": "medium",
-  "panDirection": "center",
-  "cameraShakeOnImpact": false,
+  "panDirection": "alternating",
+  "cameraShakeOnImpact": true,
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
-  "particleBurstOnTransition": false,
+  "particleBurstOnTransition": true,
   "fontStyle": "inter_bold",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ff0000",
+  "highlightColor": "#ff3333",
   "badgeStyle": "pill",
   "textWordCountMax": 4,
   "keywordPopScale": 1.15,
-  "bgmMood": "optimistic_tech",
+  "bgmMood": "urgent_news",
   "bgmVolumeDb": -20.0,
-  "sfxDensity": "medium",
-  "sfxPack": "crisp_minimal",
+  "sfxDensity": "high",
+  "sfxPack": "cinematic_impact",
   "duckingDepthDb": -12.0,
-  "hookIntensity": "high",
+  "hookIntensity": "ultra",
   "introHookSec": 2.5,
-  "chapterBeatSec": 4.5,
+  "chapterBeatSec": 5.0,
   "endingStyle": "comment_bait_split"
 }
 ```
@@ -72,22 +72,22 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=16.9h < 24.0h, 0 search.list calls)`
-- Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`viral:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=17.7h < 24.0h, 0 search.list calls)`
+- Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`)
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **62.2/100** | style `65` | framing `75` | 3D depth `40` | captions `70` | polish `60` | `none` |
-| **2. Live Viral / Competitor** (<=20s) | [7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI) (`ai workflow #shorts`) | `gemini_dense_keyframes_fallback` | **52.5/100** | 2s hook `65` | pacing `40` | audio energy `n/a` | retention `50` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
+| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **54.8/100** | style `50` | framing `75` | 3D depth `30` | captions `65` | polish `55` | `none` |
+| **2. Live Viral / Competitor** (<=20s) | [7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI) (`ai workflow #shorts`) | `gemini_full_video_vs_ref_keyframes` | **56.0/100** | 2s hook `65` | pacing `40` | audio energy `70` | retention `50` | `none` |
 
 ### Combined Quality Matrix
 - Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 74.2 | 84.4 | -10.2 |
-| `visualPacing` | 50.0 | 81.6 | -31.6 |
-| `captionReadability` | 65.0 | 86.4 | -21.4 |
-| `audioMix` | 98.0 | 87.2 | +10.8 |
-| `scriptTightness` | 94.0 | 85.8 | +8.2 |
-| `overallScore` | 74.8 | 84.8 | -10.0 |
+| `hookClarity` | 74.2 | 87.2 | -13.0 |
+| `visualPacing` | 45.0 | 82.8 | -37.8 |
+| `captionReadability` | 78.1 | 88.4 | -10.3 |
+| `audioMix` | 82.6 | 88.0 | -5.4 |
+| `scriptTightness` | 94.0 | 87.0 | +7.0 |
+| `overallScore` | 73.7 | 86.5 | -12.8 |

@@ -10,7 +10,7 @@
   "accentSecondary": "#3b82f6",
   "glowIntensity": 0.8,
   "vignetteOpacity": 0.45,
-  "maxMicroFrameHoldSec": 1.5,
+  "maxMicroFrameHoldSec": 1.4,
   "cutRhythm": "rapid",
   "zoomIntensity": "high",
   "panDirection": "alternating",
@@ -19,19 +19,19 @@
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": true,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
   "highlightColor": "#facc15",
   "badgeStyle": "pill",
   "textWordCountMax": 3,
   "keywordPopScale": 1.15,
   "bgmMood": "optimistic_tech",
-  "bgmVolumeDb": -22.0,
-  "sfxDensity": "medium",
-  "sfxPack": "crisp_minimal",
-  "duckingDepthDb": -12.0,
+  "bgmVolumeDb": -23.0,
+  "sfxDensity": "high",
+  "sfxPack": "cinematic_impact",
+  "duckingDepthDb": -13.5,
   "hookIntensity": "ultra",
-  "introHookSec": 1.7,
+  "introHookSec": 1.8,
   "chapterBeatSec": 3.8,
   "endingStyle": "comment_bait_split",
   "durationPolicy": {
@@ -190,6 +190,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-28T19:47:29Z",
+  "updatedAt": "2026-12-28T20:36:18Z",
   "visualChangeSec": 2.1
 }
