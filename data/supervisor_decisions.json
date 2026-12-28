@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "decisions": [],
+  "safetyGuards": {
+    "ref_videos_synthesized_min": 1,
+    "min_journalism_score_floor": 9.0,
+    "lockedFiles": [
+      ".github/workflows/",
+      "remotion/src/components/Presenter.tsx",
+      "generate_audio.py",
+      "generate_longform_audio.py",
+      "data/posted_stories.json",
+      ".env"
+    ],
+    "regressionAutoRevert": true
+  },
+  "updatedAt": "2026-12-28T00:00:00Z"
+}

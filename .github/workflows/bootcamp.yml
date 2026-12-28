@@ -146,6 +146,20 @@ jobs:
             --target-score 85 \
             --min-dimension-score 75
 
+      - name: Run Editor-in-Chief Journalism Critic (0-10 rubric + visual critic)
+        if: steps.gate.outputs.finalized != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --playbook data/editorial_playbook.json \
+            --visual-critic-report state/quality_comparison.json \
+            --update-playbook \
+            --out state/editor_chief_report.json
+
       - name: Upload failed bootcamp render for preview (no YouTube clutter)
         if: steps.gate.outputs.finalized != 'true' && steps.self_coder.outputs.passed != 'true'
         uses: actions/upload-artifact@v4
@@ -155,12 +169,29 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-      - name: Commit updated competitor cache, pipeline state & tuned rules
-        if: steps.gate.outputs.finalized != 'true'
+      - name: Run Meta-Supervisor / Founder Agent (5-line Executive Summary)
+        if: always() && steps.gate.outputs.finalized != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/supervisor.py \
+            --decisions data/supervisor_decisions.json \
+            --pipeline-state data/pipeline_state.json \
+            --editor-report state/editor_chief_report.json \
+            --vision-report state/quality_comparison.json \
+            --retention-report state/retention_report.json \
+            --refs-cache data/competitor_refs.json \
+            --news news_data.json \
+            --storyboard storyboard.json \
+            --drive-sync-status state/drive_sync_status.json
+
+      - name: Commit updated competitor cache, pipeline state, editorial playbook & supervisor decisions
+        if: always() && steps.gate.outputs.finalized != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/competitor_refs.json data/pipeline_state.json config/optimization_rules.json state/quality_comparison.json reports/latest_audit.md
+          git add data/competitor_refs.json data/pipeline_state.json data/editorial_playbook.json data/supervisor_decisions.json config/optimization_rules.json state/quality_comparison.json state/editor_chief_report.json reports/latest_audit.md
           if ! git diff --cached --quiet; then
             git commit -m "chore(bootcamp): update best_score, refs cache & pipeline state [skip ci]"
             git pull --rebase origin main || true

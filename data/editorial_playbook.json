@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts). Every line must make complete sense on first listen to someone with zero coding background.",
+  "minJournalismScore": 9.0,
+  "requireVisualCriticPass": true,
+  "rubricWeights": {
+    "contextDepth": 0.25,
+    "clarityForNonExperts": 0.20,
+    "noRepetition": 0.20,
+    "cleanMetadata": 0.15,
+    "toneMatchedCta": 0.20
+  },
+  "storytellingArc": [
+    "Hook (<=10 words): concrete fact or stake from the article, zero hype intros",
+    "Cause: who did what and why it triggered this news (from article body/comments)",
+    "Effect: explain every technical term in everyday plain English",
+    "Impact: what normal users or builders should know, watch, or do",
+    "Tone-matched CTA: match question to security/negative vs launch vs funding vs debate"
+  ],
+  "plainEnglishGlossary": {
+    "trojan": "hidden harmful software disguised as a normal app",
+    "malware": "harmful software meant to break in or steal data",
+    "backdoor": "secret hidden entry that skips normal security checks",
+    "zero-day": "brand-new security flaw with no fix ready yet",
+    "exploit": "trick that takes advantage of a software flaw",
+    "vulnerability": "weak spot in software that attackers can abuse",
+    "rate limit": "cap that blocks you after too many requests",
+    "open-weight": "free to download and run yourself",
+    "inference": "running the AI to get an answer",
+    "api": "connection that lets one app talk to another",
+    "sdk": "ready-made toolkit for building apps",
+    "cli": "text-command tool instead of buttons",
+    "llm": "large AI text model",
+    "latency": "wait time before an app responds",
+    "benchmark": "standardized speed or accuracy test",
+    "hallucination": "AI making up a wrong answer confidently",
+    "daemon": "helper program running quietly in the background",
+    "oauth": "sign-in permission system between apps",
+    "phishing": "fake message trying to trick you into sharing passwords"
+  },
+  "toneCtaRules": {
+    "security_negative": {
+      "triggers": [
+        "trojan", "malware", "hack", "hacked", "breach", "exploit", "backdoor",
+        "vulnerability", "zero-day", "phishing", "scam", "outage", "crashed",
+        "went down", "offline", "locked out", "banned", "suspended", "lawsuit",
+        "sued", "leak", "leaked", "security flaw"
+      ],
+      "forbiddenCtaPhrases": [
+        "try it", "try now", "buy it", "buy at", "would you try",
+        "get ahead early", "download now", "check it out", "worth buying"
+      ],
+      "preferredPattern": "Would you keep using {subject} after this, or switch away? (STAY vs SWITCH / KEEP vs UNINSTALL)"
+    },
+    "funding_business": {
+      "preferredPattern": "Does {subject} justify the valuation, or is it overpriced? (WORTH IT vs TOO HIGH)"
+    },
+    "positive_launch": {
+      "preferredPattern": "Would you adopt {subject} now, or wait for real-world tests? (TRY NOW vs WAIT)"
+    },
+    "debate_policy": {
+      "preferredPattern": "Should rules tighten around {subject}, or stay open? (TIGHTEN vs STAY OPEN)"
+    }
+  },
+  "bannedCardSubstrings": [
+    "comments",
+    "replies",
+    "upvotes",
+    "points",
+    "pts",
+    "in short,",
+    "reported by",
+    "twitter.com",
+    "x.com",
+    "news.ycombinator.com",
+    "reddit.com"
+  ],
+  "learnedLessons": [
+    "Never let a hollow headline-only item (e.g. 'Anthropic engineer confirms putting a trojan in Claude Desktop' with '267 comments' and 'twitter.com') pass to render or upload.",
+    "Always explain security/coding jargon like 'trojan', 'backdoor', or 'API' in plain everyday English on first mention.",
+    "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits."
+  ],
+  "updatedAt": "2026-12-28T00:00:00Z"
+}

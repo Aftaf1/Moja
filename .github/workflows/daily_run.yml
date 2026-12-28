@@ -31,10 +31,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Install Python deps (TTS + YouTube upload)
+      - name: Install Python deps (TTS + Gemini + YouTube upload)
         run: |
           pip install --upgrade pip
-          pip install edge-tts google-api-python-client google-auth-httplib2 google-auth-oauthlib
+          pip install edge-tts google-genai google-api-python-client google-auth-httplib2 google-auth-oauthlib
 
       - name: Fetch daily AI & tech news from RSS feeds
         run: |
@@ -56,6 +56,21 @@ jobs:
       - name: Pre-render hook quality gate
         run: |
           python tools/hookscore.py --storyboard storyboard.json --mode short --fail-under 45
+
+      - name: Editor-in-Chief Journalism Critic Gate (pre-render >= 9.0/10)
+        id: editor_pre
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --playbook data/editorial_playbook.json \
+            --out state/editor_chief_report.json \
+            --skip-visual-check \
+            --update-playbook \
+            --fail-on-reject
 
       - name: Synthesize locked neural voiceover, synced SFX & ambient bed
         run: |
@@ -79,6 +94,20 @@ jobs:
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
+      - name: Editor-in-Chief + Visual Critic Final Publish Gate
+        id: editor_gate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --playbook data/editorial_playbook.json \
+            --visual-critic-report state/quality_comparison.json \
+            --out state/editor_chief_report.json \
+            --fail-on-reject
+
       - name: Persist anti-repeat background & weekly story archive
         continue-on-error: true
         run: |
@@ -100,9 +129,11 @@ jobs:
             storyboard.json
             metadata.json
             state/last_render.json
+            state/editor_chief_report.json
           retention-days: 7
 
-      - name: Upload AI-labeled Short to YouTube (always uses best polished config)
+      - name: Upload AI-labeled Short to YouTube (only when Editor + Visual Critic approve)
+        if: steps.editor_gate.outputs.publish_approved == 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -111,7 +142,7 @@ jobs:
           python upload.py --run-mode daily --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_stories.json
 
       - name: Commit & push posted story history
-        if: success()
+        if: success() && steps.editor_gate.outputs.publish_approved == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -131,11 +162,13 @@ jobs:
           import json, os
           ps = json.load(open("data/pipeline_state.json")) if os.path.exists("data/pipeline_state.json") else {}
           meta = json.load(open("metadata.json")) if os.path.exists("metadata.json") else {}
+          ec = json.load(open("state/editor_chief_report.json")) if os.path.exists("state/editor_chief_report.json") else {}
           finalized = bool(ps.get("finalized", False))
           lines = [
               "## MojaWire Daily Publish Summary",
               f"- **Run Type:** `daily publish` (never held by `finalized: false`)",
               f"- **Best Score Used:** `{ps.get('best_score')}` (from iteration `#{ps.get('best_iteration')}`, `best_config` keys=`{len(ps.get('best_config') or {})}`)",
+              f"- **Editor-in-Chief:** `{ec.get('overallScore', 'n/a')}/10` (approved=`{ec.get('publishApproved', 'n/a')}`)",
               f"- **Uploaded Story:** `{meta.get('title', 'N/A')}`",
               f"- **Source URL:** {meta.get('sourceUrl', 'N/A')}",
               f"- **Drive References Synced (last bootcamp):** `{ps.get('drive_refs_synced', 0)}`",
@@ -147,3 +180,32 @@ jobs:
                   f.write("\n".join(lines) + "\n\n")
           print("\n".join(lines))
           EOF
+
+      - name: Run Meta-Supervisor / Founder Agent (5-line Executive Summary)
+        if: always()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/supervisor.py \
+            --decisions data/supervisor_decisions.json \
+            --pipeline-state data/pipeline_state.json \
+            --editor-report state/editor_chief_report.json \
+            --vision-report state/quality_comparison.json \
+            --retention-report state/retention_report.json \
+            --refs-cache data/competitor_refs.json \
+            --news news_data.json \
+            --storyboard storyboard.json
+
+      - name: Persist editorial playbook, editor report & supervisor decisions
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/editorial_playbook.json data/supervisor_decisions.json state/editor_chief_report.json config/optimization_rules.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(supervisor): log editorial & supervisor review [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main || true
+          fi

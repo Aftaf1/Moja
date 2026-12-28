@@ -1,0 +1,627 @@
+#!/usr/bin/env python3
+"""Editor-in-Chief Agent (`agents/editor_chief.py`) — Journalism & Comprehension Critic.
+
+Grades every Short script BEFORE rendering on a strict 0-10 Journalism Rubric modeled
+on top human tech/AI explainers (clear, conversational, plain-English, Vox/MKBHD/Verge):
+  1. Context Depth        (0-10): real article body / HN comments / facts, not just headline+domain
+  2. Clarity / Non-Expert (0-10): technical terms explained in plain everyday English
+  3. No Repetition        (0-10): zero repeated headlines across voiceover beats or card steps
+  4. Clean Metadata       (0-10): zero raw counts ("267 comments") or bare domains ("twitter.com") on cards
+  5. Tone-Matched CTA     (0-10): never "TRY IT vs WAIT" on negative/security/trojan/outage stories
+
+Uses the strongest available Gemini model (`GEMINI_API_KEY` / `GOOGLE_API_KEY`) paired
+with deterministic hard-fail gates so a hollow script can NEVER slip through even if
+Gemini is optimistic or unavailable. Maintains `data/editorial_playbook.json`.
+
+Blocks rendering and publishing unless:
+  - Journalism overall score >= 9.0/10 (and zero hard-fail violations), AND
+  - Existing visual critic passes (`state/quality_comparison.json`, when checked).
+"""
+
+import argparse
+from datetime import datetime, timezone
+import difflib
+import json
+import os
+import re
+import sys
+
+DEFAULT_PLAYBOOK_PATH = "data/editorial_playbook.json"
+DEFAULT_OUT_PATH = "state/editor_chief_report.json"
+DEFAULT_VISUAL_CRITIC_PATH = "state/quality_comparison.json"
+
+MIN_JOURNALISM_FLOOR = 9.0
+
+STRONGEST_GEMINI_MODELS = (
+    "gemini-2.5-pro",
+    "gemini-3.5-pro",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+)
+
+RAW_COUNT_RE = re.compile(
+    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    re.IGNORECASE,
+)
+BARE_DOMAIN_RE = re.compile(
+    r"\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|co|news|app|tv|me)\b",
+    re.IGNORECASE,
+)
+EXPLAINER_CUES = (
+    "meaning ",
+    "which means",
+    "in plain english",
+    "basically",
+    "think of it",
+    "hides inside",
+    "pretends to be",
+    "disguised as",
+    "secret entry",
+    "secret way",
+    "harmful",
+    "steal",
+    "malicious",
+    "lets apps",
+    "lets you",
+    "runs on your",
+    "wait time",
+    "caps how",
+    "free to download",
+    "makes up",
+    "weak spot",
+    "fake message",
+    "quietly in the background",
+    "takes advantage of",
+    "flaw that",
+)
+
+DEFAULT_PLAYBOOK = {
+    "version": 1,
+    "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts).",
+    "minJournalismScore": 9.0,
+    "requireVisualCriticPass": True,
+    "rubricWeights": {
+        "contextDepth": 0.25,
+        "clarityForNonExperts": 0.20,
+        "noRepetition": 0.20,
+        "cleanMetadata": 0.15,
+        "toneMatchedCta": 0.20,
+    },
+    "plainEnglishGlossary": {
+        "trojan": "hidden harmful software disguised as a normal app",
+        "malware": "harmful software meant to break in or steal data",
+        "backdoor": "secret hidden entry that skips normal security checks",
+        "zero-day": "brand-new security flaw with no fix ready yet",
+        "exploit": "trick that takes advantage of a software flaw",
+        "vulnerability": "weak spot in software that attackers can abuse",
+        "rate limit": "cap that blocks you after too many requests",
+        "open-weight": "free to download and run yourself",
+        "inference": "running the AI to get an answer",
+        "api": "connection that lets one app talk to another",
+        "sdk": "ready-made toolkit for building apps",
+        "cli": "text-command tool instead of buttons",
+        "llm": "large AI text model",
+        "latency": "wait time before an app responds",
+        "benchmark": "standardized speed or accuracy test",
+        "hallucination": "AI making up a wrong answer confidently",
+    },
+    "toneCtaRules": {
+        "security_negative": {
+            "triggers": [
+                "trojan", "malware", "hack", "hacked", "breach", "exploit", "backdoor",
+                "vulnerability", "zero-day", "phishing", "scam", "outage", "crashed",
+                "went down", "offline", "locked out", "banned", "suspended", "lawsuit",
+                "sued", "leak", "leaked", "security flaw",
+            ],
+            "forbiddenCtaPhrases": [
+                "try it", "try now", "buy it", "buy at", "would you try",
+                "get ahead early", "download now", "check it out", "worth buying",
+            ],
+        }
+    },
+    "learnedLessons": [],
+}
+
+RUBRIC_KEYS = ("contextDepth", "clarityForNonExperts", "noRepetition", "cleanMetadata", "toneMatchedCta")
+STOPWORDS = {
+    "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of",
+    "with", "by", "from", "as", "is", "are", "was", "were", "be", "this", "that",
+    "it", "its", "over", "about", "after", "before", "in", "short", "just",
+}
+
+
+def _load_json(path: str, default):
+    if path and os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return default
+
+
+def _save_json(path: str, payload):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2)
+        f.write("\n")
+
+
+def load_playbook(path: str = DEFAULT_PLAYBOOK_PATH) -> dict:
+    pb = _load_json(path, {})
+    if not isinstance(pb, dict) or not pb.get("rubricWeights"):
+        pb = json.loads(json.dumps(DEFAULT_PLAYBOOK))
+    pb["minJournalismScore"] = max(MIN_JOURNALISM_FLOOR, float(pb.get("minJournalismScore", MIN_JOURNALISM_FLOOR)))
+    return pb
+
+
+def update_playbook_lessons(path: str, playbook: dict, new_issues: list) -> dict:
+    """Persist new recurring editorial lessons without ever weakening minJournalismScore."""
+    pb = dict(playbook)
+    pb["minJournalismScore"] = max(MIN_JOURNALISM_FLOOR, float(pb.get("minJournalismScore", MIN_JOURNALISM_FLOOR)))
+    lessons = list(pb.get("learnedLessons") or [])
+    for issue in new_issues[:3]:
+        txt = str(issue).strip()
+        if txt and txt not in lessons:
+            lessons.append(txt)
+    pb["learnedLessons"] = lessons[-20:]
+    pb["updatedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _save_json(path, pb)
+    return pb
+
+
+def _norm_text(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (s or "").lower())).strip()
+
+
+def _content_tokens(s: str) -> set:
+    return {t for t in _norm_text(s).split() if len(t) > 2 and t not in STOPWORDS}
+
+
+def _pair_similarity(a: str, b: str) -> float:
+    na, nb = _norm_text(a), _norm_text(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    ratio = difflib.SequenceMatcher(None, na, nb).ratio()
+    ta, tb = _content_tokens(a), _content_tokens(b)
+    if ta and tb:
+        jac = len(ta & tb) / float(len(ta | tb))
+        contain = len(ta & tb) / float(min(len(ta), len(tb)))
+        return max(ratio, jac, 0.9 * contain if min(len(ta), len(tb)) >= 4 else 0.0)
+    return ratio
+
+
+def _call_strongest_gemini(prompt: str) -> tuple:
+    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
+    if not api_key:
+        return {}, "", "no_api_key"
+    try:
+        from google import genai
+    except ImportError as exc:
+        return {}, "", f"import_error:{exc}"
+
+    override = (os.environ.get("EDITOR_CHIEF_MODEL") or "").strip()
+    candidates = ([override] if override else []) + [m for m in STRONGEST_GEMINI_MODELS if m != override]
+    client = genai.Client(api_key=api_key)
+    last_err = ""
+    for model_name in candidates:
+        try:
+            resp = client.models.generate_content(model=model_name, contents=prompt)
+            raw = (getattr(resp, "text", "") or "").strip()
+            if raw.startswith("```"):
+                raw = re.sub(r"^```[A-Za-z0-9_-]*\n?", "", raw)
+                raw = re.sub(r"\n?```\s*$", "", raw)
+            obj = json.loads(raw)
+            if isinstance(obj, dict):
+                return obj, model_name, ""
+        except Exception as exc:
+            last_err = f"{model_name}:{type(exc).__name__}:{exc}"
+            continue
+    return {}, "", last_err[:300]
+
+
+def _extract_card_texts(storyboard: dict) -> list:
+    """Collect visible breakdown card step text (excluding dedicated attribution chips labeled SOURCE)."""
+    texts = []
+    for beat in storyboard.get("beats") or []:
+        mod = beat.get("module") or ""
+        data = beat.get("data") or {}
+        if mod == "workflow_diagram":
+            for n in data.get("nodes") or []:
+                texts.append((f"workflow#{n.get('num')}", f"{n.get('label', '')} {n.get('sub', '')}".strip()))
+        elif mod == "timeline_scrubber":
+            for ev in data.get("events") or []:
+                lbl = str(ev.get("label") or "").strip()
+                desc = str(ev.get("desc") or "").strip()
+                if lbl.upper() != "SOURCE":
+                    texts.append((f"timeline#{ev.get('tag')}", f"{lbl}: {desc}".strip(": ")))
+        elif mod == "pillar_chart":
+            for st in data.get("steps") or []:
+                lbl = str(st.get("label") or "").strip()
+                desc = str(st.get("desc") or "").strip()
+                if lbl.upper() != "SOURCE":
+                    texts.append((f"pillar#{st.get('num')}", f"{lbl}: {desc}".strip(": ")))
+        elif mod == "comparison_cards":
+            comp = data.get("comparison") or {}
+            for side in ("left", "right"):
+                lbl = str(comp.get(f"{side}Label") or "").strip()
+                val = str(comp.get(f"{side}Value") or "").strip()
+                if lbl.upper() != "SOURCE":
+                    texts.append((f"comp_{side}", f"{lbl}: {val}".strip(": ")))
+            for m in data.get("metrics") or []:
+                lbl = str(m.get("label") or "").strip()
+                val = str(m.get("value") or "").strip()
+                if lbl.upper() != "SOURCE":
+                    texts.append((f"metric_{lbl}", f"{lbl}: {val}".strip(": ")))
+        elif mod == "terminal_diff":
+            for ln in data.get("lines") or []:
+                txt = str(ln.get("text") or "").strip()
+                if txt and not txt.startswith("$ inspect "):
+                    texts.append(("terminal", txt))
+        elif mod == "closing_split":
+            texts.append(("cta_sideA", f"{data.get('sideALabel', '')} {data.get('sideASub', '')}".strip()))
+            texts.append(("cta_sideB", f"{data.get('sideBLabel', '')} {data.get('sideBSub', '')}".strip()))
+    # Also support simplified storyboard payloads carrying top-level `steps` or `cards`
+    for idx, st in enumerate(storyboard.get("steps") or []):
+        if isinstance(st, dict):
+            lbl = str(st.get("label") or "").strip()
+            desc = str(st.get("desc") or "").strip()
+            if lbl.upper() != "SOURCE":
+                texts.append((f"step#{idx+1}", f"{lbl}: {desc}".strip(": ")))
+        elif isinstance(st, str):
+            texts.append((f"step#{idx+1}", st))
+    return [(tag, t) for tag, t in texts if t]
+
+
+def _classify_story_tone(blob: str, playbook: dict) -> str:
+    low = (blob or "").lower()
+    sec_triggers = ((playbook.get("toneCtaRules") or {}).get("security_negative") or {}).get("triggers") or []
+    if any(re.search(rf"\b{re.escape(t.lower())}\b", low) for t in sec_triggers):
+        return "security_negative"
+    if any(k in low for k in ("valuation", "raised", "raises", "funding", "series ", "ipo")):
+        return "funding_business"
+    if any(k in low for k in ("lawsuit", "regulation", "policy", "ethics", "debate", "copyright")):
+        return "debate_policy"
+    return "positive_launch"
+
+
+def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
+    """Deterministic 0-10 journalism rubric & hard-fail gates (always enforced)."""
+    lead = (news or {}).get("lead") or storyboard.get("lead") or {}
+    headline = str(lead.get("headline") or "").strip()
+    raw_summary = str(lead.get("summary") or "").strip()
+    comments_text = str(lead.get("commentsText") or lead.get("hnComments") or "").strip()
+    sents = [s for s in (lead.get("summarySentences") or []) if isinstance(s, str) and len(s.strip()) >= 18]
+    if not sents and raw_summary:
+        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_summary) if len(s.strip()) >= 18]
+
+    beats = storyboard.get("beats") or []
+    beat_narrations = [str(b.get("narration") or "").strip() for b in beats if str(b.get("narration") or "").strip()]
+    full_script = str(storyboard.get("fullScript") or " ".join(beat_narrations)).strip()
+    card_texts = _extract_card_texts(storyboard)
+
+    issues = []
+    hard_fails = []
+
+    # 1. CONTEXT DEPTH (0-10)
+    hl_tokens = _content_tokens(headline)
+    ctx_blob = " ".join([raw_summary, comments_text] + sents)
+    # Strip raw comment counts & URLs/domains before measuring real context depth
+    ctx_clean = re.sub(r"https?://\S+", " ", ctx_blob)
+    ctx_clean = RAW_COUNT_RE.sub(" ", ctx_clean)
+    ctx_clean = BARE_DOMAIN_RE.sub(" ", ctx_clean)
+    ctx_tokens = _content_tokens(ctx_clean)
+    novel_ctx_tokens = ctx_tokens - hl_tokens
+    summary_mirrors_hl = _pair_similarity(headline, raw_summary) >= 0.78 if (headline and raw_summary) else True
+
+    if (not raw_summary and not comments_text) or summary_mirrors_hl or len(novel_ctx_tokens) < 8:
+        context_score = 2.0
+        hard_fails.append("context_depth: hollow source — writer only had headline/comments/domain without real article body or thread context.")
+        issues.append("Fetch full article text or substantive HN comment excerpts before scripting.")
+    elif len(novel_ctx_tokens) < 18 or len(sents) < 2:
+        context_score = 6.2
+        issues.append(f"Context is thin ({len(novel_ctx_tokens)} new content words beyond headline, {len(sents)} sentence(s)).")
+    elif len(novel_ctx_tokens) < 30:
+        context_score = 8.4
+    else:
+        context_score = 9.5
+
+    # 2. CLARITY FOR NON-EXPERTS (0-10)
+    glossary = playbook.get("plainEnglishGlossary") or {}
+    low_script = full_script.lower()
+    unexplained_jargon = []
+    for term in glossary:
+        if re.search(rf"\b{re.escape(term.lower())}\b", low_script):
+            # Look for glossary keywords or plain-English explainer cues in the script
+            gloss_words = [w for w in _content_tokens(glossary[term]) if len(w) >= 4]
+            explained = any(cue in low_script for cue in EXPLAINER_CUES) or sum(1 for w in gloss_words if w in low_script) >= 2
+            if not explained:
+                unexplained_jargon.append(term)
+    script_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", full_script) if s.strip()]
+    avg_sw = (sum(len(s.split()) for s in script_sents) / len(script_sents)) if script_sents else 0.0
+    clarity_score = 9.6
+    if unexplained_jargon:
+        clarity_score -= min(5.0, 2.6 * len(unexplained_jargon))
+        issues.append(f"Unexplained technical jargon for non-coders: {', '.join(unexplained_jargon)}.")
+        if len(unexplained_jargon) >= 1 and any(t in ("trojan", "malware", "backdoor", "zero-day", "exploit") for t in unexplained_jargon):
+            clarity_score = min(clarity_score, 4.5)
+    if avg_sw > 18:
+        clarity_score -= 1.8
+        issues.append(f"Sentences too dense for spoken Shorts (avg {avg_sw:.1f} words/sentence).")
+    if len(full_script.split()) < 35:
+        clarity_score -= 2.0
+        issues.append("Script is too sparse to explain what happened clearly.")
+    clarity_score = max(0.0, min(10.0, round(clarity_score, 1)))
+
+    # 3. NO REPETITION (0-10)
+    rep_hits = []
+    for i in range(len(beat_narrations)):
+        for j in range(i + 1, len(beat_narrations)):
+            sim = _pair_similarity(beat_narrations[i], beat_narrations[j])
+            if sim >= 0.70:
+                rep_hits.append(f"Beat {i+1} repeats Beat {j+1} (sim={sim:.2f})")
+    if headline:
+        hl_echo_beats = sum(1 for bn in beat_narrations if _pair_similarity(headline, bn) >= 0.76)
+        if hl_echo_beats >= 2:
+            rep_hits.append(f"Headline echoed verbatim across {hl_echo_beats} beats")
+    if "in short," in low_script:
+        rep_hits.append("Filler echo phrase 'In short,' repeats the headline")
+    # Check duplicate breakdown card steps
+    step_only = [(t, txt) for t, txt in card_texts if not t.startswith("cta_")]
+    for i in range(len(step_only)):
+        for j in range(i + 1, len(step_only)):
+            sim = _pair_similarity(step_only[i][1], step_only[j][1])
+            if sim >= 0.85 and len(_norm_text(step_only[i][1])) >= 10:
+                rep_hits.append(f"Card {step_only[i][0]} duplicates {step_only[j][0]}")
+    if rep_hits:
+        repetition_score = max(1.0, round(9.6 - 2.8 * len(rep_hits), 1))
+        hard_fails.append(f"no_repetition: {'; '.join(rep_hits[:3])}")
+        issues.append("Eliminate repeated headlines across beats and breakdown cards.")
+    else:
+        repetition_score = 9.5
+
+    # 4. CLEAN METADATA (0-10)
+    meta_violations = []
+    for tag, txt in card_texts:
+        m_cnt = RAW_COUNT_RE.search(txt)
+        m_dom = BARE_DOMAIN_RE.search(txt)
+        if m_cnt:
+            meta_violations.append(f"{tag} contains raw count '{m_cnt.group(0)}'")
+        if m_dom:
+            meta_violations.append(f"{tag} contains bare domain '{m_dom.group(0)}'")
+    # Also flag bare domain / comment-count filler inside voiceover beats (beats 1-4)
+    for idx, bn in enumerate(beat_narrations):
+        m_cnt = RAW_COUNT_RE.search(bn)
+        m_dom = BARE_DOMAIN_RE.search(bn)
+        if m_cnt:
+            meta_violations.append(f"beat{idx+1} voiceover cites raw count '{m_cnt.group(0)}'")
+        if m_dom:
+            meta_violations.append(f"beat{idx+1} voiceover cites bare domain '{m_dom.group(0)}'")
+
+    if meta_violations:
+        clean_score = max(1.0, round(4.0 - 1.0 * len(meta_violations), 1))
+        hard_fails.append(f"clean_metadata: {'; '.join(meta_violations[:4])}")
+        issues.append("Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration.")
+    else:
+        clean_score = 9.6
+
+    # 5. TONE-MATCHED CTA (0-10)
+    tone = _classify_story_tone(f"{headline} {raw_summary} {full_script}", playbook)
+    cta_beat = beat_narrations[-1] if beat_narrations else ""
+    cta_data = (beats[-1].get("data") or {}) if beats else {}
+    cta_blob = " ".join([
+        cta_beat,
+        str(cta_data.get("question") or ""),
+        str(cta_data.get("sideALabel") or ""),
+        str(cta_data.get("sideASub") or ""),
+        str(cta_data.get("sideBLabel") or ""),
+        str(cta_data.get("sideBSub") or ""),
+    ]).lower()
+
+    cta_score = 9.5
+    if tone == "security_negative":
+        forbidden = ((playbook.get("toneCtaRules") or {}).get("security_negative") or {}).get("forbiddenCtaPhrases") or []
+        bad_hits = [p for p in forbidden if p.lower() in cta_blob]
+        if bad_hits:
+            cta_score = 1.5
+            hard_fails.append(f"tone_matched_cta: negative/security story uses inappropriate CTA ({', '.join(bad_hits)})")
+            issues.append("Replace hype 'TRY IT vs WAIT' CTA with a security-appropriate question (e.g., 'KEEP vs UNINSTALL' or 'TRUST vs SWITCH').")
+    elif not cta_beat.strip():
+        cta_score = 5.0
+        issues.append("Missing closing CTA question.")
+
+    scores = {
+        "contextDepth": round(context_score, 1),
+        "clarityForNonExperts": round(clarity_score, 1),
+        "noRepetition": round(repetition_score, 1),
+        "cleanMetadata": round(clean_score, 1),
+        "toneMatchedCta": round(cta_score, 1),
+    }
+    weights = playbook.get("rubricWeights") or DEFAULT_PLAYBOOK["rubricWeights"]
+    overall = sum(scores[k] * float(weights.get(k, 0.2)) for k in RUBRIC_KEYS)
+    if hard_fails:
+        overall = min(overall, 6.4)
+    return {
+        "scores": scores,
+        "overallScore": round(overall, 2),
+        "tone": tone,
+        "hardFails": hard_fails,
+        "issues": issues,
+        "diagnostics": {
+            "novelContextWords": len(novel_ctx_tokens),
+            "summaryMirrorsHeadline": summary_mirrors_hl,
+            "unexplainedJargon": unexplained_jargon,
+            "avgSentenceWords": round(avg_sw, 1),
+            "cardStepsChecked": len(card_texts),
+        },
+    }
+
+
+def evaluate_script(
+    storyboard: dict,
+    news: dict = None,
+    playbook_path: str = DEFAULT_PLAYBOOK_PATH,
+    visual_critic_path: str = DEFAULT_VISUAL_CRITIC_PATH,
+    require_visual_critic: bool = True,
+    update_playbook: bool = False,
+) -> dict:
+    playbook = load_playbook(playbook_path)
+    min_score = max(MIN_JOURNALISM_FLOOR, float(playbook.get("minJournalismScore", MIN_JOURNALISM_FLOOR)))
+    det = deterministic_grade(storyboard, news or {}, playbook)
+
+    # Layer strongest Gemini model critique when API key is configured
+    prompt = (
+        f"Role: {playbook.get('persona', '')}\n"
+        "Grade this YouTube Short tech/AI news script on a strict 0-10 Journalism Rubric.\n"
+        "Penalize harshly if context is hollow (headline+comments only), jargon is unexplained, "
+        "headlines repeat across beats/cards, cards show raw counts/domains, or CTA mismatches story tone.\n"
+        f"Story Lead: {json.dumps((news or {}).get('lead') or storyboard.get('lead') or {})}\n"
+        f"Storyboard Beats: {json.dumps(storyboard.get('beats') or [])}\n"
+        f"Full Script: {json.dumps(storyboard.get('fullScript') or '')}\n"
+        f"Deterministic Pre-Audit: {json.dumps(det)}\n"
+        'Return ONLY JSON: {"contextDepth": float, "clarityForNonExperts": float, "noRepetition": float, '
+        '"cleanMetadata": float, "toneMatchedCta": float, "verdictNote": string, "suggestedRewrite": string, "lessons": [string]}'
+    )
+    g_res, model_used, g_err = _call_strongest_gemini(prompt)
+
+    final_scores = dict(det["scores"])
+    issues = list(det["issues"])
+    verdict_note = ""
+    suggested_rewrite = ""
+    if g_res:
+        for k in RUBRIC_KEYS:
+            gv = g_res.get(k)
+            if isinstance(gv, (int, float)):
+                # Never allow Gemini to inflate a score above a deterministic hard-fail cap!
+                capped = min(det["scores"][k], float(gv)) if det["scores"][k] <= 5.0 else (0.55 * float(gv) + 0.45 * det["scores"][k])
+                final_scores[k] = round(max(0.0, min(10.0, capped)), 1)
+        verdict_note = str(g_res.get("verdictNote") or "")
+        suggested_rewrite = str(g_res.get("suggestedRewrite") or "")
+        for lesson in g_res.get("lessons") or []:
+            if lesson and str(lesson) not in issues:
+                issues.append(str(lesson))
+
+    weights = playbook.get("rubricWeights") or DEFAULT_PLAYBOOK["rubricWeights"]
+    overall = sum(final_scores[k] * float(weights.get(k, 0.2)) for k in RUBRIC_KEYS)
+    if det["hardFails"]:
+        overall = min(overall, 6.4)
+    overall = round(overall, 2)
+
+    journalism_passed = (overall >= min_score) and (len(det["hardFails"]) == 0)
+
+    # Existing visual critic check
+    visual_passed = True
+    visual_status = "skipped"
+    if require_visual_critic:
+        vc = _load_json(visual_critic_path, {})
+        if vc and isinstance(vc.get("comparison"), dict):
+            visual_passed = bool(vc["comparison"].get("passedTarget", False))
+            visual_status = "passed" if visual_passed else "failed"
+        else:
+            visual_passed = False
+            visual_status = "missing_report"
+
+    publish_approved = journalism_passed and (visual_passed if require_visual_critic else True)
+
+    if update_playbook and issues:
+        update_playbook_lessons(playbook_path, playbook, issues)
+
+    return {
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "agent": "editor_chief",
+        "modelUsed": model_used or "deterministic_rubric",
+        "geminiError": g_err,
+        "tone": det["tone"],
+        "minJournalismScore": min_score,
+        "overallScore": overall,
+        "rubricScores": final_scores,
+        "hardFails": det["hardFails"],
+        "issues": issues,
+        "diagnostics": det["diagnostics"],
+        "verdictNote": verdict_note or ("Approved for human-level journalism bar." if journalism_passed else "Blocked: script fails Journalism Rubric."),
+        "suggestedRewrite": suggested_rewrite,
+        "journalismPassed": journalism_passed,
+        "requireVisualCritic": require_visual_critic,
+        "visualCriticStatus": visual_status,
+        "visualCriticPassed": visual_passed,
+        "publishApproved": publish_approved,
+    }
+
+
+def _append_summary(report: dict):
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    sc = report["rubricScores"]
+    lines = [
+        "### Editor-in-Chief Journalism Critic",
+        f"- **Score:** `{report['overallScore']}/10` (min `{report['minJournalismScore']}/10`) | **Model:** `{report['modelUsed']}` | **Tone:** `{report['tone']}`",
+        f"- **Journalism:** `{'PASS' if report['journalismPassed'] else 'BLOCKED'}` | **Visual Critic:** `{report['visualCriticStatus']}` | **Publish:** **{'APPROVED' if report['publishApproved'] else 'BLOCKED'}**",
+        f"- **Rubric:** context `{sc['contextDepth']}` | clarity `{sc['clarityForNonExperts']}` | no-rep `{sc['noRepetition']}` | metadata `{sc['cleanMetadata']}` | CTA `{sc['toneMatchedCta']}`",
+    ]
+    for hf in report.get("hardFails") or []:
+        lines.append(f"  - HARD FAIL: {hf}")
+    try:
+        with open(summary_path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n\n")
+    except Exception:
+        pass
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Editor-in-Chief Journalism & Comprehension Critic (0-10 rubric).")
+    parser.add_argument("--storyboard", default="storyboard.json")
+    parser.add_argument("--news", default="news_data.json")
+    parser.add_argument("--playbook", default=DEFAULT_PLAYBOOK_PATH)
+    parser.add_argument("--visual-critic-report", default=DEFAULT_VISUAL_CRITIC_PATH)
+    parser.add_argument("--skip-visual-check", action="store_true", help="Pre-render script-only check.")
+    parser.add_argument("--update-playbook", action="store_true")
+    parser.add_argument("--out", default=DEFAULT_OUT_PATH)
+    parser.add_argument("--fail-on-reject", action="store_true", help="Exit code 2 if script/visual gate fails.")
+    args = parser.parse_args()
+
+    sb = _load_json(args.storyboard, {})
+    news = _load_json(args.news, {})
+    if not sb:
+        print(f"[editor_chief] ERROR: storyboard missing or empty: {args.storyboard}")
+        return 2 if args.fail_on_reject else 0
+
+    report = evaluate_script(
+        storyboard=sb,
+        news=news,
+        playbook_path=args.playbook,
+        visual_critic_path=args.visual_critic_report,
+        require_visual_critic=not args.skip_visual_check,
+        update_playbook=args.update_playbook,
+    )
+    _save_json(args.out, report)
+    _append_summary(report)
+
+    gh_out = os.environ.get("GITHUB_OUTPUT")
+    if gh_out:
+        try:
+            with open(gh_out, "a", encoding="utf-8") as f:
+                f.write(f"journalism_passed={str(report['journalismPassed']).lower()}\n")
+                f.write(f"publish_approved={str(report['publishApproved']).lower()}\n")
+                f.write(f"journalism_score={report['overallScore']}\n")
+        except Exception:
+            pass
+
+    print(json.dumps({
+        "overallScore": report["overallScore"],
+        "journalismPassed": report["journalismPassed"],
+        "visualCriticStatus": report["visualCriticStatus"],
+        "publishApproved": report["publishApproved"],
+        "hardFails": report["hardFails"],
+        "modelUsed": report["modelUsed"],
+    }, indent=2))
+
+    if args.fail_on_reject and not report["publishApproved"]:
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
