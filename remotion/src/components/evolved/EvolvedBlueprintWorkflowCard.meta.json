@@ -1,0 +1,20 @@
+{
+  "componentName": "EvolvedBlueprintWorkflowCard",
+  "slug": "evolved-blueprint-workflow-c",
+  "kind": "layout",
+  "summary": "High-contrast editorial blueprint card featuring node expansion animation and fiery metric accents inspired by viral AI shorts.",
+  "inspirationTrack": "shorts",
+  "model": "gemini-3.5-flash-lite",
+  "generatedAt": "2026-12-28T03:51:32.489973+00:00",
+  "sourceAudit": "reports/latest_audit.md",
+  "winners": [
+    "**[7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI)** \u2014 Sriram Benur (`56s`)",
+    "**[How to Use Gemini for business](https://www.youtube.com/watch?v=yP1itqkFJEY)** \u2014 Kevin Stratvert (`532s`)"
+  ],
+  "lockedUntouched": [
+    "Presenter2D",
+    "Presenter.tsx",
+    "OriginalTTSVoice",
+    "en-US-AndrewMultilingualNeural"
+  ]
+}
