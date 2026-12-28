@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-28T14:54:15Z",
+  "generatedAt": "2026-12-28T15:48:03Z",
   "agent": "editor_chief",
   "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "positive_launch",
   "minJournalismScore": 9.0,
-  "overallScore": 5.57,
+  "overallScore": 5.75,
   "rubricScores": {
-    "contextDepth": 5.9,
-    "clarityForNonExperts": 6.5,
+    "contextDepth": 6.8,
+    "clarityForNonExperts": 7.1,
     "noRepetition": 3.0,
-    "cleanMetadata": 8.2,
+    "cleanMetadata": 7.1,
     "toneMatchedCta": 4.8
   },
   "hardFails": [
@@ -18,9 +18,9 @@
   ],
   "issues": [
     "Eliminate repeated headlines across beats and breakdown cards.",
-    "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
-    "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
-    "Vary UI card labels and metrics across beats so visual elements don't repeatedly show the same headline."
+    "Never treat essay titles or post headlines as product names in calls-to-action.",
+    "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
+    "Ensure UI cards feature distinct analytical steps rather than repeating the same headline across multiple beats."
   ],
   "diagnostics": {
     "novelContextWords": 136,
@@ -29,8 +29,8 @@
     "avgSentenceWords": 11.4,
     "cardStepsChecked": 8
   },
-  "verdictNote": "Critical tone and context failure: the script treats a viral Hacker News confession about AI-driven engineer burnout ('I'm Exhausted') as if it were a new software product launch, asking viewers 'Would you try Exhausted based on this update?' Beyond this severe hallucination, the script merely reads the first few verbatim lines of the essay without explaining why developers are burnt out, while visual cards repeatedly duplicate headlines across beats.",
-  "suggestedRewrite": "A veteran developer's post just hit the top of Hacker News, and it's striking a huge nerve: AI speed is causing total burnout. After 15 years writing code, they say instant AI answers have destroyed team collaboration and left tech workers feeling isolated. Instead of taking breaks, developers feel constant pressure to ship apps 24/7. Is AI making work lonelier for you too, or is this just the price of progress?",
+  "verdictNote": "Major failure. The script mistakenly treats a viral personal blog post about developer burnout ('I'm Exhausted') as if it were a new software product launch, asking viewers if they'd 'try Exhausted'. Furthermore, it lazily parrots the first three sentences of the post verbatim without explaining the real story\u2014how AI speed and isolation are burning out tech workers.",
+  "suggestedRewrite": "A 15-year software veteran just posted a viral warning that struck a nerve across tech: AI coding tools are creating an unprecedented wave of developer burnout. Instead of spending hours spitballing solutions with teammates, devs get instant AI answers in seconds. But that instant speed builds constant pressure to ship faster, destroying downtime and human connection. Are you feeling AI burnout in your work, or is this just the cost of progress?",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "passed",

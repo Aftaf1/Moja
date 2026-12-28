@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-28 14:53 UTC
+# MojaWire Daily Optimization Audit — 2026-12-28 15:44 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -14,18 +14,18 @@
 - Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Clean desk office setup with high-contrast text banner for immediate value delivery", "diagramChoreography": "Step-by-step roadmap unfolding dynamically via screen split inserts", "cutMotionRhythm": "punchy", "typographyAndColors": "High-contrast sans-serif black on white top banner with bold red accent for duration emphasis", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Fast fluid cuts matched to verbal delivery steps", "keyTakeaway": "Master AI video generation pipeline in under a minute with structured steps and free blueprint"}`
+- Craft Notes: `{"visualMetaphors": "Sequential steps mapped out with high-tech visual prompts and workspace setup", "diagramChoreography": "Clear step-by-step numbering breaking down AI generation tools onto the screen", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast black and red text framing over a clean, professional office setup", "hookStyle": "Learn to Create AI Videos in 55 Seconds with 7 Simple Steps", "transitionStyleNote": "Fast cuts matched to dialogue pacing with sharp zoom pulses on keyword highlights", "keyTakeaway": "Master AI video generation in 7 simple steps using accessible workflows and prompts"}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.52,
+  "splitRatio": 0.55,
   "hostPosition": "center_bottom",
-  "backgroundPreset": "subtle_particles",
-  "dominantBg": "#121214",
-  "accentPrimary": "#ff3b30",
-  "accentSecondary": "#0a84ff",
-  "glowIntensity": 0.6,
+  "backgroundPreset": "ambient_glow_mesh",
+  "dominantBg": "#121212",
+  "accentPrimary": "#ff0000",
+  "accentSecondary": "#ffffff",
+  "glowIntensity": 0.8,
   "vignetteOpacity": 0.4,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
@@ -36,21 +36,21 @@
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
-  "particleBurstOnTransition": false,
-  "fontStyle": "inter_bold",
+  "particleBurstOnTransition": true,
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ff3b30",
-  "badgeStyle": "neon_bar",
+  "highlightColor": "#ff0000",
+  "badgeStyle": "pill",
   "textWordCountMax": 4,
   "keywordPopScale": 1.15,
   "bgmMood": "optimistic_tech",
-  "bgmVolumeDb": -22.0,
+  "bgmVolumeDb": -20.0,
   "sfxDensity": "medium",
   "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
-  "hookIntensity": "ultra",
+  "hookIntensity": "high",
   "introHookSec": 2.5,
-  "chapterBeatSec": 4.5,
+  "chapterBeatSec": 5.0,
   "endingStyle": "comment_bait_split"
 }
 ```
@@ -72,13 +72,13 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Video Quality Only — No Views/Analytics)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=12.0h < 24.0h, 0 search.list calls)`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=12.9h < 24.0h, 0 search.list calls)`
 - Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `True`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 87.0 | 95.0 | -8.0 |
-| `visualPacing` | 99.0 | 92.0 | +7.0 |
+| `hookClarity` | 87.0 | 92.0 | -5.0 |
+| `visualPacing` | 99.0 | 88.0 | +11.0 |
 | `captionReadability` | 91.0 | 90.0 | +1.0 |
-| `audioMix` | 98.0 | 88.0 | +10.0 |
-| `scriptTightness` | 100.0 | 94.0 | +6.0 |
-| `overallScore` | 94.6 | 92.2 | +2.4 |
+| `audioMix` | 98.0 | 85.0 | +13.0 |
+| `scriptTightness` | 100.0 | 90.0 | +10.0 |
+| `overallScore` | 94.6 | 89.3 | +5.3 |

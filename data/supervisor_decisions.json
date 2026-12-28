@@ -1,7 +1,7 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 1,
+  "consecutive_bottleneck_count": 2,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -54,6 +54,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=5.57/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261228T154806Z-3",
+      "timestamp": "2026-12-28T15:48:06Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 2,
+      "runsSinceLastEdit": null,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief rejected script (score 5.75/10) due to timeline card headline duplication and misinterpreting viral blog post 'I'm Exhausted' as a product launch.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Eliminate repeated headlines across beats and breakdown cards."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "noop_already_set",
+      "scoreBefore": 74.2,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.75/10 (hardFails=1)"
     }
   ],
   "safetyGuards": {
@@ -72,5 +99,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T14:54:17Z"
+  "updatedAt": "2026-12-28T15:48:06Z"
 }

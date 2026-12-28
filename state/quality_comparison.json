@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-28T14:53:04Z",
+  "generatedAt": "2026-12-28T15:44:56Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=12.0h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 6,
+  "cacheStatus": "CACHE HIT (age=12.9h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 8,
   "driveRefs": {
     "dir": "assets/references",
     "count": 0,
     "files": [],
     "syncStatus": {
-      "checkedAt": "2026-12-28T14:49:46Z",
+      "checkedAt": "2026-12-28T15:41:50Z",
       "status": "failed_fallback",
       "syncedCount": 0,
       "skippedCount": 0,
@@ -59,20 +59,20 @@
       "overallScore": 94.6
     },
     "competitorQuality": {
-      "hookClarity": 95.0,
-      "visualPacing": 92.0,
+      "hookClarity": 92.0,
+      "visualPacing": 88.0,
       "captionReadability": 90.0,
-      "audioMix": 88.0,
-      "scriptTightness": 94.0,
-      "overallScore": 92.2
+      "audioMix": 85.0,
+      "scriptTightness": 90.0,
+      "overallScore": 89.3
     },
     "deltas": {
-      "hookClarity": -8.0,
-      "visualPacing": 7.0,
+      "hookClarity": -5.0,
+      "visualPacing": 11.0,
       "captionReadability": 1.0,
-      "audioMix": 10.0,
-      "scriptTightness": 6.0,
-      "overallScore": 2.4
+      "audioMix": 13.0,
+      "scriptTightness": 10.0,
+      "overallScore": 5.3
     },
     "weakDimensions": [],
     "targetScore": 85.0,
