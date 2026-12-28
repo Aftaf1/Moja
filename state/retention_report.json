@@ -7,6 +7,23 @@
   "channelTitle": "MojaWire",
   "videos": [
     {
+      "videoId": "EhY2Tc3_4zU",
+      "title": "This Week's AI Reset: 7 AI Shifts Explained (2026)",
+      "format": "longform",
+      "durationSec": 521,
+      "views": 3,
+      "likes": 0,
+      "comments": 0,
+      "averageViewDuration": null,
+      "averageViewPercentage": null,
+      "retention": {
+        "status": "low_views",
+        "cliffs": [],
+        "rewatchPeaks": []
+      },
+      "note": "Low view count (3 < 50); skipping noisy retention adjustments."
+    },
+    {
       "videoId": "bwV1vjJcRTw",
       "title": "This $99 phone has a vibe-codable OS #Shorts",
       "format": "short",
@@ -62,7 +79,7 @@
       "title": "This $99 phone has a vibe-codable OS #Shorts",
       "format": "short",
       "durationSec": 21,
-      "views": 6,
+      "views": 7,
       "likes": 0,
       "comments": 0,
       "averageViewDuration": null,
@@ -72,7 +89,7 @@
         "cliffs": [],
         "rewatchPeaks": []
       },
-      "note": "Low view count (6 < 50); skipping noisy retention adjustments."
+      "note": "Low view count (7 < 50); skipping noisy retention adjustments."
     },
     {
       "videoId": "uVTft-m_kVQ",
@@ -126,7 +143,7 @@
       "note": "Low view count (0 < 50); skipping noisy retention adjustments."
     }
   ],
-  "generatedAt": "2026-12-27T02:46:47.374389+00:00",
+  "generatedAt": "2026-12-28T02:50:17.475283+00:00",
   "recommendations": {
     "shortsRulePatch": {},
     "longformRulePatch": {},
