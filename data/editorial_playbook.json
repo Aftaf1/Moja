@@ -117,7 +117,8 @@
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration.",
     "Never trim narration sentences mid-clause (e.g., leaving fragments like 'and more' or 'services built'); every audio beat must form a complete, grammatically sound thought.",
-    "Match the Call To Action directly to the story's core dilemma\u2014an article about startup strategy requires a strategic founder question, not a generic consumer 'Would you try OpenAI' prompt."
+    "Match the Call To Action directly to the story's core dilemma\u2014an article about startup strategy requires a strategic founder question, not a generic consumer 'Would you try OpenAI' prompt.",
+    "Unexplained technical jargon for non-coders: trojan."
   ],
-  "updatedAt": "2026-12-28T21:40:23Z"
+  "updatedAt": "2026-12-28T22:39:15Z"
 }

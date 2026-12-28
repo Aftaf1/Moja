@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 11,
+  "iteration": 12,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -55,16 +55,21 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 78.0,
-  "lastCompetitorScore": 86.6,
-  "lastQualityGap": -8.6,
-  "lastRunAt": "2026-12-28T21:40:24Z",
+  "lastOverallScore": 70.9,
+  "lastCompetitorScore": 83.8,
+  "lastQualityGap": -12.9,
+  "lastRunAt": "2026-12-28T22:39:15Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
+      "key": "fontStyle",
+      "before": "space_grotesk",
+      "after": "inter_bold"
+    },
+    {
       "key": "sfxPack",
-      "before": "cinematic_impact",
-      "after": "crisp_minimal"
+      "before": "crisp_minimal",
+      "after": "cinematic_impact"
     }
   ],
   "history": [
@@ -259,9 +264,30 @@
         "visualPacing",
         "audioMix"
       ]
+    },
+    {
+      "iteration": 12,
+      "timestamp": "2026-12-28T22:39:15Z",
+      "runType": "local_bootcamp",
+      "ourScore": 70.9,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 83.8,
+      "visualPassed": false,
+      "journalismScore": 3.07,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 2,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing",
+        "captionReadability",
+        "audioMix"
+      ]
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 5.8,
+  "lastJournalismScore": 3.07,
   "lastJournalismPassed": false
 }
