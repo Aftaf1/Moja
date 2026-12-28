@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "editor_chief:none",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -27,6 +27,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.18/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261228T145417Z-2",
+      "timestamp": "2026-12-28T14:54:17Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": null,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter hallucinated a personal essay on developer burnout as a software product launch and duplicated card labels across beats, causing Editor-in-Chief rejection (5.57/10).",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Eliminate repeated headlines across beats and differentiate personal essays from software product launches."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 73.2,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.57/10 (hardFails=1)"
     }
   ],
   "safetyGuards": {
@@ -45,5 +72,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T14:00:43Z"
+  "updatedAt": "2026-12-28T14:54:17Z"
 }

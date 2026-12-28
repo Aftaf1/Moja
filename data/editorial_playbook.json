@@ -107,7 +107,9 @@
     "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits.",
     "Eliminate repeated headlines across beats and breakdown cards.",
     "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
-    "Eliminate raw Hacker News points, comment counts, and domain names from card elements."
+    "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
+    "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
+    "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim."
   ],
-  "updatedAt": "2026-12-28T14:00:40Z"
+  "updatedAt": "2026-12-28T14:54:15Z"
 }

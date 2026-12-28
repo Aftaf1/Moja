@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-28T14:00:26Z",
+  "generatedAt": "2026-12-28T14:53:04Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=11.2h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 4,
+  "cacheStatus": "CACHE HIT (age=12.0h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 6,
   "driveRefs": {
     "dir": "assets/references",
     "count": 0,
     "files": [],
     "syncStatus": {
-      "checkedAt": "2026-12-28T13:57:31Z",
+      "checkedAt": "2026-12-28T14:49:46Z",
       "status": "failed_fallback",
       "syncedCount": 0,
       "skippedCount": 0,
@@ -38,13 +38,13 @@
       "sampleRate": 48000,
       "meanVolumeDb": -19.1,
       "maxVolumeDb": -4.2,
-      "durationSec": 16.6
+      "durationSec": 16.64
     },
     "videoCuts": {
-      "durationSec": 16.6,
+      "durationSec": 16.64,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 16.6,
+      "avgShotLengthSec": 16.64,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     }

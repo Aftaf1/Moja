@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-28T14:00:40Z",
+  "generatedAt": "2026-12-28T14:54:15Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash-lite",
+  "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "positive_launch",
   "minJournalismScore": 9.0,
-  "overallScore": 6.18,
+  "overallScore": 5.57,
   "rubricScores": {
-    "contextDepth": 7.9,
-    "clarityForNonExperts": 8.2,
-    "noRepetition": 1.0,
-    "cleanMetadata": 7.1,
-    "toneMatchedCta": 6.5
+    "contextDepth": 5.9,
+    "clarityForNonExperts": 6.5,
+    "noRepetition": 3.0,
+    "cleanMetadata": 8.2,
+    "toneMatchedCta": 4.8
   },
   "hardFails": [
     "no_repetition: Card comp_left duplicates timeline#01; Card metric_KEY POINT duplicates timeline#03"
   ],
   "issues": [
     "Eliminate repeated headlines across beats and breakdown cards.",
-    "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
-    "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
-    "Ensure card headlines and breakdown steps introduce unique narrative progression instead of looping the exact same phrase over and over."
+    "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
+    "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
+    "Vary UI card labels and metrics across beats so visual elements don't repeatedly show the same headline."
   ],
   "diagnostics": {
     "novelContextWords": 136,
@@ -29,8 +29,8 @@
     "avgSentenceWords": 11.4,
     "cardStepsChecked": 8
   },
-  "verdictNote": "Failed hard due to severe repetition, treating a deeply human personal essay about software burnout as if it were a commercial software product launch (\"Would you try Exhausted...\"), and surfacing raw Hacker News metrics and domains on screen.",
-  "suggestedRewrite": "Wait \u2014 a veteran software engineer just published a viral reality check titled \"I'm Exhausted.\" Here's why developers are feeling burnt out. After fifteen years in tech, he says AI is changing how we work overnight. There are no rules, no order, and everyone is suddenly expected to ship apps at a blinding pace. But the scariest part? It's bleeding into our personal lives, making us consult AI for recipes, family decisions, and even emotional advice. Are we moving too fast, or is this just the new normal? Let me know in the comments.",
+  "verdictNote": "Critical tone and context failure: the script treats a viral Hacker News confession about AI-driven engineer burnout ('I'm Exhausted') as if it were a new software product launch, asking viewers 'Would you try Exhausted based on this update?' Beyond this severe hallucination, the script merely reads the first few verbatim lines of the essay without explaining why developers are burnt out, while visual cards repeatedly duplicate headlines across beats.",
+  "suggestedRewrite": "A veteran developer's post just hit the top of Hacker News, and it's striking a huge nerve: AI speed is causing total burnout. After 15 years writing code, they say instant AI answers have destroyed team collaboration and left tech workers feeling isolated. Instead of taking breaks, developers feel constant pressure to ship apps 24/7. Is AI making work lonelier for you too, or is this just the price of progress?",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "passed",
