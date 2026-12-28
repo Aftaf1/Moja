@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-28 17:44 UTC
+# MojaWire Daily Optimization Audit — 2026-12-28 18:24 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -11,22 +11,22 @@
 - Discovery: `cache_hit_no_search_list` | query: `ai workflow #shorts` | `6` candidates ranked | viewFloor: `0+` | anchor: `ai`
 - Winner: **[7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI)** — Sriram Benur (`56s`)
 - Stats: `943,809` views | `11,440` likes | `82` comments | engagement score `1,122,048.5`
-- Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookie`)
+- Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Clean desk setup, tech presenter pointing forward, contrasting text header box over clean window background", "diagramChoreography": "Sequential layout revealing 7 simple steps one by one", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast black and red on white banner for hook, paired with clean dark text for body", "hookStyle": "Learn to Create AI Videos in 55 Seconds with a clear instructional step framework", "transitionStyleNote": "Fast fluid cuts synchronized with energetic audio beats", "keyTakeaway": "Master AI video generation in 7 simple, actionable steps with ready-to-use prompts."}`
+- Craft Notes: `{"visualMetaphors": "step by step UI walkthrough for AI video generation tools", "diagramChoreography": "7 distinct step cards sliding in sequentially with directional arrows", "cutMotionRhythm": "punchy", "typographyAndColors": "Clean high-contrast black and white text with stark red highlight accents", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Fast whip-pans and snap-zooms matching spoken cadence", "keyTakeaway": "Follow these 7 simple steps to master automated AI video generation quickly."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.52,
+  "splitRatio": 0.55,
   "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#121212",
-  "accentPrimary": "#ff3b30",
-  "accentSecondary": "#0a84ff",
+  "dominantBg": "#111111",
+  "accentPrimary": "#ff0000",
+  "accentSecondary": "#ffffff",
   "glowIntensity": 0.8,
-  "vignetteOpacity": 0.4,
+  "vignetteOpacity": 0.5,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "punchy",
@@ -39,18 +39,18 @@
   "particleBurstOnTransition": true,
   "fontStyle": "inter_bold",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ff3b30",
+  "highlightColor": "#ff0000",
   "badgeStyle": "pill",
   "textWordCountMax": 4,
   "keywordPopScale": 1.15,
   "bgmMood": "optimistic_tech",
-  "bgmVolumeDb": -20.0,
-  "sfxDensity": "medium",
+  "bgmVolumeDb": -22.0,
+  "sfxDensity": "high",
   "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
   "hookIntensity": "high",
   "introHookSec": 2.5,
-  "chapterBeatSec": 5.0,
+  "chapterBeatSec": 4.5,
   "endingStyle": "comment_bait_split"
 }
 ```
@@ -71,14 +71,15 @@
 ```
 - Discovery Attempts & Rejection Reasons:
 
-## Quality Comparison (Video Quality Only — No Views/Analytics)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=14.9h < 24.0h, 0 search.list calls)`
-- Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `True`
+## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=15.6h < 24.0h, 0 search.list calls)`
+- Side-by-Side Keyframes: `gemini_side_by_side_keyframes` (our=`3`, ref=`3`, source=`drive_refs(Screenrecording_20261221_163019.mp4)`)
+- Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 89.0 | 88.0 | +1.0 |
-| `visualPacing` | 99.0 | 87.0 | +12.0 |
-| `captionReadability` | 91.0 | 87.0 | +4.0 |
-| `audioMix` | 98.0 | 86.0 | +12.0 |
+| `hookClarity` | 84.2 | 87.2 | -3.0 |
+| `visualPacing` | 50.0 | 83.6 | -33.6 |
+| `captionReadability` | 73.8 | 87.6 | -13.8 |
+| `audioMix` | 98.0 | 88.0 | +10.0 |
 | `scriptTightness` | 94.0 | 87.0 | +7.0 |
-| `overallScore` | 93.9 | 87.1 | +6.8 |
+| `overallScore` | 78.0 | 86.6 | -8.6 |

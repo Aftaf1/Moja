@@ -10,20 +10,20 @@
   "accentSecondary": "#3b82f6",
   "glowIntensity": 0.8,
   "vignetteOpacity": 0.45,
-  "maxMicroFrameHoldSec": 2.1,
-  "cutRhythm": "punchy",
-  "zoomIntensity": "medium",
+  "maxMicroFrameHoldSec": 1.9,
+  "cutRhythm": "rapid",
+  "zoomIntensity": "high",
   "panDirection": "alternating",
   "cameraShakeOnImpact": true,
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": true,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ef4444",
+  "highlightColor": "#facc15",
   "badgeStyle": "pill",
-  "textWordCountMax": 4,
+  "textWordCountMax": 3,
   "keywordPopScale": 1.15,
   "bgmMood": "optimistic_tech",
   "bgmVolumeDb": -22.0,
@@ -31,15 +31,23 @@
   "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
   "hookIntensity": "ultra",
-  "introHookSec": 2.5,
-  "chapterBeatSec": 5.0,
+  "introHookSec": 1.85,
+  "chapterBeatSec": 3.8,
   "endingStyle": "comment_bait_split",
   "durationPolicy": {
     "mode": "dynamic_per_story",
-    "typicalRangeSec": [25, 45],
+    "typicalRangeSec": [
+      25,
+      45
+    ],
     "hardMaxSec": 60,
     "ignoreReferenceDuration": true,
-    "referenceScope": ["visual_style", "framing", "caption_layout", "pacing"]
+    "referenceScope": [
+      "visual_style",
+      "framing",
+      "caption_layout",
+      "pacing"
+    ]
   },
   "preferredBackgroundPool": [
     "indigo_nebula",
@@ -182,6 +190,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-28T02:50:31Z",
+  "updatedAt": "2026-12-28T18:24:57Z",
   "visualChangeSec": 2.1
 }

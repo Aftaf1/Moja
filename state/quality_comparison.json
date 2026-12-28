@@ -1,21 +1,48 @@
 {
-  "generatedAt": "2026-12-28T17:44:21Z",
+  "generatedAt": "2026-12-28T18:24:25Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=14.9h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 12,
+  "cacheStatus": "CACHE HIT (age=15.6h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 14,
   "driveRefs": {
     "dir": "assets/references",
-    "count": 0,
-    "files": [],
+    "count": 8,
+    "files": [
+      "Screenrecording_20261221_163019.mp4",
+      "Screenrecording_20261221_163538.mp4",
+      "Screenrecording_20261221_171448.mp4",
+      "Screenrecording_20261228_150638.mp4",
+      "Screenrecording_20261228_150840.mp4",
+      "Screenrecording_20261228_150925.mp4",
+      "Screenrecording_20261228_151121.mp4",
+      "Screenrecording_20261228_151220.mp4"
+    ],
     "syncStatus": {
-      "checkedAt": "2026-12-28T17:40:58Z",
-      "status": "failed_fallback",
-      "syncedCount": 0,
+      "checkedAt": "2026-12-28T18:20:25Z",
+      "status": "synced",
+      "syncedCount": 8,
       "skippedCount": 0,
-      "totalLocalCount": 0,
-      "syncedFiles": [],
-      "files": [],
-      "error": "TypeError: download_folder() got an unexpected keyword argument 'remaining_ok'"
+      "totalLocalCount": 8,
+      "syncedFiles": [
+        "Screenrecording_20261221_163019.mp4",
+        "Screenrecording_20261221_163538.mp4",
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
+      ],
+      "files": [
+        "Screenrecording_20261221_163019.mp4",
+        "Screenrecording_20261221_163538.mp4",
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
+      ],
+      "error": ""
     }
   },
   "reference": {
@@ -41,51 +68,89 @@
       "videoPresent": true,
       "hasAudio": true,
       "sampleRate": 48000,
-      "meanVolumeDb": -19.3,
-      "maxVolumeDb": -4.4,
-      "durationSec": 18.133333
+      "meanVolumeDb": -19.4,
+      "maxVolumeDb": -4.5,
+      "durationSec": 18.166667
     },
     "videoCuts": {
-      "durationSec": 18.13,
+      "durationSec": 18.17,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 18.13,
+      "avgShotLengthSec": 18.17,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
-    }
+    },
+    "sideBySideUsed": true,
+    "sideBySideMode": "gemini_side_by_side_keyframes",
+    "ourKeyframesCount": 3,
+    "refKeyframesCount": 3,
+    "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
+    "frameMotionStats": {
+      "frameCount": 3,
+      "meanAbsDiff": 14.82,
+      "histogramDiff": 0.106,
+      "avgContrastStd": 43.4,
+      "avgEdgeDensity": 15.4,
+      "staticSlideshowDetected": false,
+      "lowVisualVarietyDetected": false,
+      "lowContrastDetected": false
+    },
+    "flatStaticCardDetected": true,
+    "duplicateLayoutDetected": true,
+    "genericStockBgDetected": true,
+    "visionPenalties": [
+      "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
+      "Severe lack of visual variety across consecutive frames (identical layout structure with only text changes)",
+      "Generic, static gradient/stripe background lacking depth and engagement compared to the 3D rendered reference video",
+      "Overlapping caption elements causing readability strain and cramped hierarchy",
+      "vision_flat_static_card_detected",
+      "vision_duplicate_layout_detected",
+      "vision_generic_stock_bg_detected"
+    ],
+    "concreteFixes": [
+      "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
+      "Incorporate 3D environment assets, dynamic camera moves, or varied object interactions matching the depth of the reference video",
+      "Vary the layout structure between beats instead of keeping the identical card positioning and avatar placement",
+      "Refine caption contrast and placement to ensure text elements do not clash with central UI boxes or avatar graphics"
+    ],
+    "critiqueSummary": "The rendered short suffers from repetitive layout structures and a flat, static background that lacks the high-end 3D visual engagement seen in the reference keyframes. While the hook is clear, the lack of visual variety and stagnant card design severely hurts retention."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 89.0,
-      "visualPacing": 99.0,
-      "captionReadability": 91.0,
+      "hookClarity": 84.2,
+      "visualPacing": 50.0,
+      "captionReadability": 73.8,
       "audioMix": 98.0,
       "scriptTightness": 94.0,
-      "overallScore": 93.9
+      "overallScore": 78.0
     },
     "competitorQuality": {
-      "hookClarity": 88.0,
-      "visualPacing": 87.0,
-      "captionReadability": 87.0,
-      "audioMix": 86.0,
+      "hookClarity": 87.2,
+      "visualPacing": 83.6,
+      "captionReadability": 87.6,
+      "audioMix": 88.0,
       "scriptTightness": 87.0,
-      "overallScore": 87.1
+      "overallScore": 86.6
     },
     "deltas": {
-      "hookClarity": 1.0,
-      "visualPacing": 12.0,
-      "captionReadability": 4.0,
-      "audioMix": 12.0,
+      "hookClarity": -3.0,
+      "visualPacing": -33.6,
+      "captionReadability": -13.8,
+      "audioMix": 10.0,
       "scriptTightness": 7.0,
-      "overallScore": 6.8
+      "overallScore": -8.6
     },
-    "weakDimensions": [],
+    "weakDimensions": [
+      "hookClarity",
+      "visualPacing",
+      "captionReadability"
+    ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
-    "passedTarget": true,
+    "passedTarget": false,
     "metricBasis": "style_framing_captions_pacing_no_length_no_views",
     "durationIgnoredForBenchmark": true,
-    "referenceBasis": "competitor_cache_only",
+    "referenceBasis": "drive_refs(8)+competitor_cache",
     "benchmarkScope": [
       "visual_style",
       "framing",
@@ -93,6 +158,6 @@
       "pacing",
       "audio_mix"
     ],
-    "driveRefsCount": 0
+    "driveRefsCount": 8
   }
 }

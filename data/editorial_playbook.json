@@ -113,7 +113,9 @@
     "Never treat essay titles or post headlines as product names in calls-to-action.",
     "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
     "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
-    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense."
+    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
+    "Fetch full article text or substantive HN comment excerpts before scripting.",
+    "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration."
   ],
-  "updatedAt": "2026-12-28T16:46:39Z"
+  "updatedAt": "2026-12-28T18:24:57Z"
 }
