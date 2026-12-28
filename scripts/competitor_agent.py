@@ -1111,8 +1111,230 @@ def _probe_audio_quality(video_path: str) -> dict:
     return info
 
 
-def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) -> dict:
-    """Evaluate MojaWire's rendered video QUALITY across 5 dimensions (zero views/analytics)."""
+def extract_keyframes(video_path: str, out_dir: str, prefix: str = "kf", count: int = 3) -> list:
+    """Extract evenly spaced real JPEG keyframes (max width 480px) from an MP4 video."""
+    if not video_path or not os.path.exists(video_path):
+        return []
+    os.makedirs(out_dir, exist_ok=True)
+    audio_info = _probe_audio_quality(video_path)
+    dur = float(audio_info.get("durationSec") or 0.0)
+    if dur <= 0.5:
+        return []
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return []
+    fractions = [0.15, 0.50, 0.82] if count == 3 else ([0.25, 0.72] if count == 2 else [min(0.88, max(0.1, (i + 0.5) / count)) for i in range(max(1, count))])
+    paths = []
+    for idx, frac in enumerate(fractions[:count], start=1):
+        ts = round(max(0.1, min(max(0.2, dur - 0.15), dur * frac)), 2)
+        out_jpg = os.path.join(out_dir, f"{prefix}_{idx}.jpg")
+        try:
+            subprocess.run(
+                [
+                    ffmpeg, "-y", "-nostats", "-loglevel", "error",
+                    "-ss", f"{ts:.2f}", "-i", video_path,
+                    "-frames:v", "1", "-vf", "scale='min(480,iw)':-2",
+                    "-q:v", "4", out_jpg,
+                ],
+                timeout=20,
+                check=False,
+            )
+            if os.path.exists(out_jpg) and os.path.getsize(out_jpg) >= 1500:
+                paths.append(out_jpg)
+        except Exception:
+            continue
+    return paths
+
+
+def compute_frame_motion_stats(keyframes: list) -> dict:
+    """Deterministic Pillow check catching flat static slideshows, low contrast, and low scene variety."""
+    out = {
+        "frameCount": len(keyframes or []),
+        "meanAbsDiff": None,
+        "histogramDiff": None,
+        "avgContrastStd": None,
+        "avgEdgeDensity": None,
+        "staticSlideshowDetected": False,
+        "lowVisualVarietyDetected": False,
+        "lowContrastDetected": False,
+    }
+    valid = [p for p in (keyframes or []) if p and os.path.exists(p)]
+    if not valid:
+        return out
+    try:
+        import numpy as np
+        from PIL import Image, ImageFilter, ImageStat
+
+        arrs, hists, contrasts, edges = [], [], [], []
+        for p in valid:
+            img = Image.open(p).convert("RGB").resize((160, 284))
+            arr = np.asarray(img, dtype=np.float32)
+            arrs.append(arr)
+            gray = img.convert("L")
+            contrasts.append(float(ImageStat.Stat(gray).stddev[0]))
+            edge_img = gray.filter(ImageFilter.FIND_EDGES)
+            edges.append(float(ImageStat.Stat(edge_img).mean[0]))
+            h = np.asarray(gray.histogram(), dtype=np.float32)
+            h_sum = float(h.sum()) or 1.0
+            hists.append(h / h_sum)
+
+        out["avgContrastStd"] = round(sum(contrasts) / len(contrasts), 1)
+        out["avgEdgeDensity"] = round(sum(edges) / len(edges), 1)
+        if out["avgContrastStd"] < 28.0:
+            out["lowContrastDetected"] = True
+
+        if len(arrs) >= 2:
+            diffs = [float(np.mean(np.abs(arrs[i] - arrs[i + 1]))) for i in range(len(arrs) - 1)]
+            h_diffs = [float(np.sum(np.abs(hists[i] - hists[i + 1]))) / 2.0 for i in range(len(hists) - 1)]
+            out["meanAbsDiff"] = round(sum(diffs) / len(diffs), 2)
+            out["histogramDiff"] = round(sum(h_diffs) / len(h_diffs), 3)
+            if out["meanAbsDiff"] < 6.0:
+                out["staticSlideshowDetected"] = True
+            if out["meanAbsDiff"] < 14.0 and out["histogramDiff"] < 0.08:
+                out["lowVisualVarietyDetected"] = True
+    except Exception as exc:
+        out["error"] = f"{type(exc).__name__}:{exc}"
+    return out
+
+
+def download_youtube_keyframes(video_id: str, out_dir: str, fallback_thumb: str = "", count: int = 3) -> list:
+    """Fetch up to 3 public real frames (1.jpg/2.jpg/3.jpg or thumbnail) from YouTube without yt-dlp."""
+    if not video_id and not fallback_thumb:
+        return []
+    os.makedirs(out_dir, exist_ok=True)
+    urls = []
+    if video_id:
+        urls.extend([
+            f"https://i.ytimg.com/vi/{video_id}/1.jpg",
+            f"https://i.ytimg.com/vi/{video_id}/2.jpg",
+            f"https://i.ytimg.com/vi/{video_id}/3.jpg",
+        ])
+    paths = []
+    seen_bytes = set()
+    for idx, url in enumerate(urls, start=1):
+        out_jpg = os.path.join(out_dir, f"ref_yt_{idx}.jpg")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = resp.read()
+                if len(raw) >= 3000 and hash(raw[:512]) not in seen_bytes:
+                    seen_bytes.add(hash(raw[:512]))
+                    with open(out_jpg, "wb") as f:
+                        f.write(raw)
+                    paths.append(out_jpg)
+        except Exception:
+            continue
+        if len(paths) >= count:
+            break
+    if len(paths) < 2 and (video_id or fallback_thumb):
+        thumb_path = os.path.join(out_dir, "ref_yt_thumb.jpg")
+        if download_thumbnail(video_id, fallback_thumb, thumb_path):
+            paths.insert(0, thumb_path)
+    return paths[:count]
+
+
+def collect_reference_keyframes(
+    refs_dir: str,
+    winner: dict,
+    out_dir: str,
+    preextracted_kfs: list = None,
+    max_frames: int = 3,
+) -> tuple:
+    """Collect 2-3 real reference keyframes prioritizing Drive/local MP4s, then competitor clip, then YT frames."""
+    if refs_dir and os.path.isdir(refs_dir):
+        mp4s = sorted(
+            os.path.join(refs_dir, name)
+            for name in os.listdir(refs_dir)
+            if name.lower().endswith(".mp4") and os.path.isfile(os.path.join(refs_dir, name))
+            and os.path.getsize(os.path.join(refs_dir, name)) >= 20_000
+        )
+        if mp4s:
+            drive_kfs = extract_keyframes(mp4s[0], out_dir, prefix="ref_drive", count=max_frames)
+            if drive_kfs:
+                return drive_kfs, f"drive_refs({os.path.basename(mp4s[0])})"
+    valid_pre = [p for p in (preextracted_kfs or []) if p and os.path.exists(p)]
+    if valid_pre:
+        return valid_pre[:max_frames], "competitor_video_clip"
+    w = winner or {}
+    yt_kfs = download_youtube_keyframes(str(w.get("id") or ""), out_dir, str(w.get("thumbnail") or ""), count=max_frames)
+    if yt_kfs:
+        return yt_kfs, "competitor_youtube_frames"
+    return [], "none"
+
+
+def analyze_side_by_side_keyframes(
+    our_kfs: list,
+    ref_kfs: list,
+    *,
+    ref_source: str,
+    sb: dict,
+    cuts_info: dict,
+    motion_stats: dict,
+) -> dict:
+    """Pass 2-3 real rendered keyframes alongside 2-3 real reference keyframes to Gemini Vision."""
+    global _LAST_GEMINI_ERROR
+    _LAST_GEMINI_ERROR = ""
+    client = _get_gemini_client()
+    valid_our = [p for p in (our_kfs or []) if p and os.path.exists(p)][:3]
+    valid_ref = [p for p in (ref_kfs or []) if p and os.path.exists(p)][:3]
+    if not client or not valid_our or not valid_ref:
+        return {}
+    try:
+        from google.genai import types
+
+        parts = [
+            "You are a strict Senior Short-Form Visual Critic auditing a rendered AI-news Short "
+            "SIDE-BY-SIDE against real reference video keyframes.\n"
+            "DO NOT rubber-stamp generic templates. Compare ONLY visual style, framing, caption layout, "
+            "scene variety, background engagement, and pacing — IGNORE total video length/duration and view counts.\n"
+            "Penalize HARSHLY (score below 70 on affected dimensions) if you see:\n"
+            "- Flat, static cards with little visual motion or depth\n"
+            "- Duplicated visual layouts across consecutive frames/beats\n"
+            "- Generic, empty, or unengaging stock backgrounds\n"
+            "- Weak caption hierarchy, cramped text, or low readability\n"
+            f"Reference source: {ref_source}\n"
+            f"Storyboard modules: {[b.get('module') for b in (sb.get('beats') or [])]}\n"
+            f"Measured video cuts: {json.dumps(cuts_info)}\n"
+            f"Measured frame motion stats: {json.dumps(motion_stats)}\n"
+            "Return ONLY valid JSON:\n"
+            '{"hookClarity": int, "visualPacing": int, "captionReadability": int, '
+            '"visualVariety": int, "backgroundQuality": int, '
+            '"flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, "genericStockBgDetected": bool, '
+            '"penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+        ]
+        for idx, kp in enumerate(valid_our, start=1):
+            parts.append(f"=== RENDERED SHORT KEYFRAME {idx}/{len(valid_our)} ===")
+            with open(kp, "rb") as f:
+                parts.append(types.Part.from_bytes(data=f.read(), mime_type="image/jpeg"))
+        for idx, rp in enumerate(valid_ref, start=1):
+            parts.append(f"=== REFERENCE VIDEO KEYFRAME {idx}/{len(valid_ref)} ===")
+            with open(rp, "rb") as f:
+                parts.append(types.Part.from_bytes(data=f.read(), mime_type="image/jpeg"))
+
+        resp = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=parts,
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+        parsed = json.loads(resp.text or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception as exc:
+        _LAST_GEMINI_ERROR = str(exc)[:240]
+        print(f"WARN: side-by-side Gemini keyframe critic skipped ({_LAST_GEMINI_ERROR})")
+        return {}
+
+
+def score_our_video_quality(
+    storyboard_path: str,
+    video_path: str,
+    rules: dict,
+    *,
+    our_keyframes: list = None,
+    ref_keyframes: list = None,
+    ref_keyframe_source: str = "none",
+    side_by_side_res: dict = None,
+) -> dict:
+    """Evaluate MojaWire's rendered video QUALITY across 5 dimensions with strict anti-generic rubric (zero views/analytics)."""
     sb = {}
     if storyboard_path and os.path.exists(storyboard_path):
         try:
@@ -1124,6 +1346,8 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
     opt = sb.get("optimizationRules") or rules
     beats = sb.get("beats") or []
     full_script = str(sb.get("fullScript") or "")
+    penalties = []
+    concrete_fixes = []
 
     # 1. Hook clarity (0-100)
     hook_text = (beats[0].get("narration") if beats else "") or ""
@@ -1141,9 +1365,9 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
             hook_score_raw = 52
     hook_q = 68.0
     if hook_score_raw is not None:
-        hook_q = max(hook_q, min(92.0, float(hook_score_raw) + 28.0))
+        hook_q = max(hook_q, min(90.0, float(hook_score_raw) + 26.0))
     if 0 < hook_words <= 10:
-        hook_q += 7.0
+        hook_q += 6.0
     elif hook_words > 12:
         hook_q -= 10.0
     hook_low = hook_text.lower()
@@ -1151,16 +1375,31 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
         hook_q -= 20.0
     intro_sec = float(opt.get("introHookSec", 2.2))
     if intro_sec <= 2.1:
-        hook_q += 6.0
+        hook_q += 5.0
     elif intro_sec > 2.6:
         hook_q -= 6.0
     if opt.get("hookIntensity") == "ultra":
-        hook_q += 3.0
-    if opt.get("cameraShakeOnImpact"):
         hook_q += 2.0
     hook_q = _clamp_score(hook_q)
 
-    # 2. Visual pacing (0-100)
+    # Anti-generic layout variety check across beats
+    modules = [str(b.get("module") or "").strip() for b in beats if str(b.get("module") or "").strip()]
+    consecutive_dups = [
+        f"beat{i+1}:{modules[i]}==beat{i+2}"
+        for i in range(len(modules) - 1)
+        if modules[i] == modules[i + 1]
+    ]
+    duplicate_layout_detected = bool(consecutive_dups) or (len(modules) >= 5 and len(set(modules)) < 3)
+    if duplicate_layout_detected:
+        detail = ", ".join(consecutive_dups[:3]) if consecutive_dups else f"only {len(set(modules))} unique layouts in {len(modules)} beats"
+        penalties.append(f"duplicate_layout_detected: {detail}")
+        concrete_fixes.append("Assign distinct visual modules to consecutive beats (no repeated layouts back-to-back).")
+
+    # Generic / stock background check
+    bg_id = str(sb.get("backgroundId") or sb.get("concept") or "").strip().lower()
+    generic_stock_bg = bool(bg_id and any(tok in bg_id for tok in ("stock", "default", "generic", "plain")))
+
+    # 2. Visual pacing (0-100) — grounded in REAL video cuts & frame motion, never storyboard metadata alone!
     sub_holds = []
     for b in beats:
         for sf in b.get("subFrames") or []:
@@ -1168,27 +1407,56 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
             if dur > 0:
                 sub_holds.append(dur)
     avg_hold = (sum(sub_holds) / len(sub_holds)) if sub_holds else float(opt.get("maxMicroFrameHoldSec", 2.1))
-    video_cuts = measure_cuts(video_path) if (video_path and os.path.exists(video_path)) else {}
+    video_present = bool(video_path and os.path.exists(video_path))
+    video_cuts = measure_cuts(video_path) if video_present else {}
+    motion_stats = compute_frame_motion_stats(our_keyframes or [])
+    cuts_pm = float(video_cuts.get("cutsPerMin") or 0.0) if video_cuts else None
+    vid_dur = float(video_cuts.get("durationSec") or 0.0) if video_cuts else 0.0
+
     pacing_q = 72.0
-    if avg_hold <= 1.9:
-        pacing_q += 14.0
-    elif avg_hold <= 2.2:
-        pacing_q += 9.0
-    elif avg_hold > 2.8:
+    if video_present and vid_dur >= 10.0 and cuts_pm is not None:
+        if cuts_pm >= 20.0:
+            pacing_q += 14.0
+        elif cuts_pm >= 10.0:
+            pacing_q += 6.0
+        elif cuts_pm == 0.0:
+            pacing_q -= 22.0
+            penalties.append("low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)")
+            concrete_fixes.append("Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.")
+        else:
+            pacing_q -= 12.0
+            penalties.append(f"low_real_scene_cuts: only {cuts_pm:.1f} cuts/min in rendered video")
+            concrete_fixes.append("Increase visual cut energy and contrast between consecutive beat layouts.")
+    else:
+        if avg_hold <= 1.9:
+            pacing_q += 10.0
+        elif avg_hold <= 2.2:
+            pacing_q += 6.0
+        elif avg_hold > 2.8:
+            pacing_q -= 12.0
+
+    if motion_stats.get("staticSlideshowDetected"):
+        pacing_q -= 20.0
+        hook_q = _clamp_score(hook_q - 10.0)
+        penalties.append(f"flat_static_card_detected: meanAbsDiff={motion_stats.get('meanAbsDiff')} across keyframes")
+        concrete_fixes.append("Replace static panels with dynamic camera motion, kinetic reveals, and distinct background worlds per beat.")
+    elif motion_stats.get("lowVisualVarietyDetected"):
         pacing_q -= 12.0
-    if len(sub_holds) >= 10:
-        pacing_q += 5.0
-    mid_mods = {b.get("module") for b in beats[1:4] if b.get("module")}
-    if len(mid_mods) >= 3:
+        penalties.append(
+            f"low_visual_variety: meanAbsDiff={motion_stats.get('meanAbsDiff')}, histDiff={motion_stats.get('histogramDiff')}"
+        )
+        concrete_fixes.append("Vary scene framing, card silhouettes, and accent lighting across beats.")
+
+    if duplicate_layout_detected:
+        pacing_q -= 18.0
+    if generic_stock_bg:
+        pacing_q -= 14.0
+        penalties.append(f"generic_stock_bg_detected: backgroundId='{bg_id}'")
+        concrete_fixes.append("Use a story-matched animated environment instead of a generic/stock background.")
+    if avg_hold <= 2.2 and (not video_present or (cuts_pm or 0.0) >= 10.0):
         pacing_q += 4.0
-    if opt.get("cutRhythm") == "rapid":
-        pacing_q += 4.0
-    elif opt.get("cutRhythm") == "punchy":
-        pacing_q += 2.0
-    if video_cuts and video_cuts.get("cutsPerMin", 0) >= 20:
+    if len(sub_holds) >= 10 and (not video_present or (cuts_pm or 0.0) >= 10.0):
         pacing_q += 3.0
-    if opt.get("cardEntranceStyle") in ("spring_punch", "slide_whip"):
-        pacing_q += 2.0
     pacing_q = _clamp_score(pacing_q)
 
     # 3. Caption readability (0-100)
@@ -1201,13 +1469,15 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
     else:
         cap_q -= 8.0
     if opt.get("captionAnimation") in ("pop_bounce", "selection_snap"):
-        cap_q += 5.0
+        cap_q += 4.0
     if float(opt.get("keywordPopScale", 1.08)) >= 1.1:
-        cap_q += 4.0
+        cap_q += 3.0
     if str(opt.get("highlightColor", "")).lower() in ("#facc15", "#ffd700", "#38bdf8", "#22d3ee", "#00ff66"):
-        cap_q += 4.0
-    if opt.get("badgeStyle") in ("pill", "outline_glow"):
-        cap_q += 2.0
+        cap_q += 3.0
+    if motion_stats.get("lowContrastDetected"):
+        cap_q -= 14.0
+        penalties.append(f"low_contrast_frames: avgContrastStd={motion_stats.get('avgContrastStd')}")
+        concrete_fixes.append("Boost foreground card/caption contrast against the animated background.")
     cap_chunks = sb.get("captions") or []
     if cap_chunks:
         avg_cw = sum(len(str(c.get("text", "")).split()) for c in cap_chunks) / len(cap_chunks)
@@ -1284,6 +1554,52 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
         script_q += 3.0
     script_q = _clamp_score(script_q)
 
+    # Blend real side-by-side Gemini Vision keyframe scores (60% Vision / 40% deterministic) when available!
+    sbs = side_by_side_res if isinstance(side_by_side_res, dict) else {}
+    flat_static_flag = bool(motion_stats.get("staticSlideshowDetected")) or bool(sbs.get("flatStaticCardDetected"))
+    dup_layout_flag = duplicate_layout_detected or bool(sbs.get("duplicateLayoutDetected"))
+    generic_bg_flag = generic_stock_bg or bool(sbs.get("genericStockBgDetected"))
+
+    side_by_side_used = bool(sbs)
+    side_by_side_mode = "gemini_side_by_side_keyframes" if side_by_side_used else ("deterministic_frame_diff_fallback" if video_present else "storyboard_only")
+    critique_summary = str(sbs.get("critiqueSummary") or "").strip()
+
+    if side_by_side_used:
+        if isinstance(sbs.get("hookClarity"), (int, float)):
+            hook_q = _clamp_score(0.60 * float(sbs["hookClarity"]) + 0.40 * hook_q)
+        if isinstance(sbs.get("visualPacing"), (int, float)):
+            pacing_q = _clamp_score(0.60 * float(sbs["visualPacing"]) + 0.40 * pacing_q)
+        if isinstance(sbs.get("captionReadability"), (int, float)):
+            cap_q = _clamp_score(0.60 * float(sbs["captionReadability"]) + 0.40 * cap_q)
+        if isinstance(sbs.get("visualVariety"), (int, float)) and float(sbs["visualVariety"]) < 70.0:
+            pacing_q = _clamp_score(min(pacing_q, float(sbs["visualVariety"]) + 5.0))
+        if isinstance(sbs.get("backgroundQuality"), (int, float)) and float(sbs["backgroundQuality"]) < 68.0:
+            pacing_q = _clamp_score(min(pacing_q, float(sbs["backgroundQuality"]) + 6.0))
+        for p in sbs.get("penalties") or []:
+            ps = str(p).strip()
+            if ps and ps not in penalties:
+                penalties.append(ps)
+        for fx in sbs.get("concreteFixes") or []:
+            fxs = str(fx).strip()
+            if fxs and fxs not in concrete_fixes:
+                concrete_fixes.append(fxs)
+        if sbs.get("flatStaticCardDetected") and not any("flat_static" in x for x in penalties):
+            penalties.append("vision_flat_static_card_detected")
+        if sbs.get("duplicateLayoutDetected") and not any("duplicate_layout" in x for x in penalties):
+            penalties.append("vision_duplicate_layout_detected")
+        if sbs.get("genericStockBgDetected") and not any("generic_stock_bg" in x for x in penalties):
+            penalties.append("vision_generic_stock_bg_detected")
+
+    # Anti-rubber-stamp caps: NEVER award 90+/100 to flat static, duplicated, or generic template renders!
+    hard_visual_fail = (
+        flat_static_flag
+        or dup_layout_flag
+        or generic_bg_flag
+        or (video_present and vid_dur >= 10.0 and cuts_pm == 0.0)
+    )
+    if hard_visual_fail:
+        pacing_q = min(pacing_q, 68.0)
+
     scores = {
         "hookClarity": hook_q,
         "visualPacing": pacing_q,
@@ -1291,7 +1607,14 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
         "audioMix": audio_q,
         "scriptTightness": script_q,
     }
-    scores["overallScore"] = _weighted_overall(scores)
+    overall = _weighted_overall(scores)
+    if hard_visual_fail:
+        overall = min(overall, 78.0)
+    elif video_present and not side_by_side_used:
+        # Without real keyframe Vision comparison, never rubber-stamp 90+/100 on a rendered MP4.
+        overall = min(overall, 82.0)
+    scores["overallScore"] = round(overall, 1)
+
     return {
         "scores": scores,
         "details": {
@@ -1306,6 +1629,18 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
             "targetWordRange": target_word_range,
             "audioProbe": audio_info,
             "videoCuts": video_cuts,
+            "sideBySideUsed": side_by_side_used,
+            "sideBySideMode": side_by_side_mode,
+            "ourKeyframesCount": len([p for p in (our_keyframes or []) if p and os.path.exists(p)]),
+            "refKeyframesCount": len([p for p in (ref_keyframes or []) if p and os.path.exists(p)]),
+            "refKeyframeSource": ref_keyframe_source,
+            "frameMotionStats": motion_stats,
+            "flatStaticCardDetected": flat_static_flag,
+            "duplicateLayoutDetected": dup_layout_flag,
+            "genericStockBgDetected": generic_bg_flag,
+            "visionPenalties": penalties,
+            "concreteFixes": concrete_fixes,
+            "critiqueSummary": critique_summary,
         },
     }
 
@@ -1466,13 +1801,14 @@ def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, m
     }
 
 
-def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str, drive_status: dict = None):
+def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str, drive_status: dict = None, our_details: dict = None):
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not summary_path or not comparison:
         return
     our_q = comparison.get("ourQuality") or {}
     comp_q = comparison.get("competitorQuality") or {}
     deltas = comparison.get("deltas") or {}
+    od = our_details or {}
     labels = {
         "hookClarity": "Hook Clarity",
         "visualPacing": "Visual Pacing",
@@ -1490,6 +1826,7 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         f"## MojaWire Quality Comparison (`mode={mode}`)",
         f"- **Reference Basis:** `{comparison.get('referenceBasis', 'competitor_cache_only')}` | **Drive Refs:** {drive_str}",
         "- **Reference Scope:** visual style, framing, caption layout, audio mix & pacing **only** (total length is chosen dynamically per story: 25-45s typical, max 60s)",
+        f"- **Side-by-Side Keyframe Critic:** `{od.get('sideBySideMode', 'n/a')}` (rendered=`{od.get('ourKeyframesCount', 0)}`, ref=`{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`)",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
@@ -1504,6 +1841,8 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
     if comparison.get("weakDimensions"):
         lines.append("")
         lines.append(f"- Weak dimensions flagged: `{', '.join(comparison['weakDimensions'])}`")
+    for pen in (od.get("visionPenalties") or [])[:6]:
+        lines.append(f"- Visual penalty: {pen}")
     try:
         with open(summary_path, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n\n")
@@ -1511,7 +1850,7 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         print(f"[Summary] WARN: could not write GITHUB_STEP_SUMMARY: {exc}")
 
 
-def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: bool = False) -> dict:
+def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: bool = False, ref_kf_out_dir: str = "") -> dict:
     if cache_hit and cached_candidates:
         print(f"[Shorts Track] Cache HIT — reusing {len(cached_candidates)} cached reference(s) (0 search.list calls).")
         candidates = list(cached_candidates)
@@ -1538,6 +1877,7 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
             if downloaded
             else {"avgShotLengthSec": 2.1, "cutsPerMin": 26.0, "method": "fallback"}
         )
+        ref_kfs = extract_keyframes(clip_path, ref_kf_out_dir, prefix="ref_comp", count=3) if (downloaded and ref_kf_out_dir) else []
 
         thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
         download_thumbnail(winner["id"], winner.get("thumbnail", ""), thumb_path)
@@ -1590,6 +1930,7 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
             "candidatesChecked": len(candidates),
             "downloaded": downloaded,
             "downloadError": dl_error,
+            "refKeyframes": ref_kfs,
             "cutMetrics": cuts_info,
             "geminiUsed": bool(gemini_info),
             "geminiMode": gemini_mode,
@@ -2031,146 +2372,194 @@ def main():
     s_queries = _query_candidates(SHORTS_QUERIES, explicit=args.shorts_query, seed_offset=0, max_queries=3)
     l_queries = _query_candidates(LONGFORM_QUERIES, explicit=args.longform_query, seed_offset=2, max_queries=3)
 
-    shorts_res = run_shorts_track(
-        s_queries,
-        cached_candidates=cache.get("shorts") if shorts_fresh else None,
-        cache_hit=shorts_fresh,
-    )
-    if args.mode == "bootcamp" and long_fresh:
-        long_res = {
-            "status": "ok",
-            "query": (cache["longform"][0] or {}).get("query", "cached"),
-            "discovery": {"source": "cache_hit_no_search_list", "searchListCalls": 0, "attempts": []},
-            "winner": cache["longform"][0],
-            "candidates": cache["longform"],
-            "candidatesChecked": len(cache["longform"]),
-            "hookSectionDownloaded": False,
-            "endingSectionDownloaded": False,
-            "hookCutMetrics": {"cutsPerMin": 12.0, "avgShotLengthSec": 4.5, "method": "cache"},
-            "endingCutMetrics": {"cutsPerMin": 9.0, "avgShotLengthSec": 6.0, "method": "cache"},
-            "geminiUsed": False,
-            "geminiMode": "cached_bootcamp_reuse",
-            "hookInsights": (cache["longform"][0] or {}).get("craftNotes") or {},
-            "recommendedLongform": {
-                "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
-                "thumbnailBlueprint": {},
-                "editingSpec": {},
-            },
-        }
-    else:
-        long_res = run_longform_track(
-            l_queries,
-            cached_candidates=cache.get("longform") if long_fresh else None,
-            cache_hit=long_fresh,
+    kf_tmp_dir = tempfile.mkdtemp(prefix="moja_sbs_kf_")
+    try:
+        shorts_res = run_shorts_track(
+            s_queries,
+            cached_candidates=cache.get("shorts") if shorts_fresh else None,
+            cache_hit=shorts_fresh,
+            ref_kf_out_dir=kf_tmp_dir,
+        )
+        if args.mode == "bootcamp" and long_fresh:
+            long_res = {
+                "status": "ok",
+                "query": (cache["longform"][0] or {}).get("query", "cached"),
+                "discovery": {"source": "cache_hit_no_search_list", "searchListCalls": 0, "attempts": []},
+                "winner": cache["longform"][0],
+                "candidates": cache["longform"],
+                "candidatesChecked": len(cache["longform"]),
+                "hookSectionDownloaded": False,
+                "endingSectionDownloaded": False,
+                "hookCutMetrics": {"cutsPerMin": 12.0, "avgShotLengthSec": 4.5, "method": "cache"},
+                "endingCutMetrics": {"cutsPerMin": 9.0, "avgShotLengthSec": 6.0, "method": "cache"},
+                "geminiUsed": False,
+                "geminiMode": "cached_bootcamp_reuse",
+                "hookInsights": (cache["longform"][0] or {}).get("craftNotes") or {},
+                "recommendedLongform": {
+                    "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
+                    "thumbnailBlueprint": {},
+                    "editingSpec": {},
+                },
+            }
+        else:
+            long_res = run_longform_track(
+                l_queries,
+                cached_candidates=cache.get("longform") if long_fresh else None,
+                cache_hit=long_fresh,
+            )
+
+        did_live_search = (not shorts_fresh) or ((not long_fresh) and args.mode == "daily")
+        new_s_cands = shorts_res.get("candidates") if (not shorts_fresh and shorts_res.get("status") == "ok") else None
+        new_l_cands = long_res.get("candidates") if (not long_fresh and long_res.get("status") == "ok") else None
+        if not args.dry_run:
+            if new_s_cands or new_l_cands:
+                src = (shorts_res.get("discovery") or {}).get("source") or (long_res.get("discovery") or {}).get("source") or "youtube_api_v3"
+                save_refs_cache(
+                    args.refs_cache,
+                    cache,
+                    ttl_hours=args.refs_ttl_hours,
+                    shorts_candidates=new_s_cands,
+                    longform_candidates=new_l_cands,
+                    shorts_craft=shorts_res.get("geminiInsights") if new_s_cands else None,
+                    longform_craft=long_res.get("hookInsights") if new_l_cands else None,
+                    source=src,
+                    did_search_list=did_live_search,
+                )
+                print(f"[Cache] Updated {args.refs_cache} (TTL={args.refs_ttl_hours}h).")
+            elif shorts_fresh or long_fresh:
+                cache["searchListCallsSaved"] = int(cache.get("searchListCallsSaved") or 0) + (1 if shorts_fresh else 0) + (1 if long_fresh else 0)
+                save_refs_cache(args.refs_cache, cache, ttl_hours=args.refs_ttl_hours, did_search_list=False)
+
+        # Video QUALITY comparison against Drive/local assets/references/ + cached competitor_refs.json (zero views/analytics)
+        current_rules = {}
+        if os.path.exists(args.shorts_rules):
+            with open(args.shorts_rules, "r", encoding="utf-8") as f:
+                current_rules = json.load(f)
+        drive_status = {}
+        if args.drive_sync_status and os.path.exists(args.drive_sync_status):
+            try:
+                with open(args.drive_sync_status, "r", encoding="utf-8") as f:
+                    drive_status = json.load(f)
+            except Exception:
+                drive_status = {}
+        local_refs = analyze_local_reference_videos(args.refs_dir)
+        if local_refs["count"] > 0:
+            print(f"[Refs] Prioritizing {local_refs['count']} Drive/local reference video(s) from {args.refs_dir}.")
+
+        ref_winner = shorts_res.get("winner") if shorts_res.get("status") == "ok" else ((cache.get("shorts") or [{}])[0])
+        ref_spec = shorts_res.get("recommendedRules") if shorts_res.get("status") == "ok" else current_rules
+        ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
+        ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
+
+        # Extract 2-3 real keyframes from rendered Short AND 2-3 real keyframes from Drive/competitor reference
+        our_kfs = extract_keyframes(args.our_video, kf_tmp_dir, prefix="our", count=3) if (args.our_video and os.path.exists(args.our_video)) else []
+        ref_kfs, ref_kf_source = collect_reference_keyframes(
+            args.refs_dir,
+            ref_winner,
+            kf_tmp_dir,
+            preextracted_kfs=shorts_res.get("refKeyframes") or [],
+            max_frames=3,
+        )
+        sb_obj = {}
+        if args.our_storyboard and os.path.exists(args.our_storyboard):
+            try:
+                with open(args.our_storyboard, "r", encoding="utf-8") as f:
+                    sb_obj = json.load(f)
+            except Exception:
+                sb_obj = {}
+        pre_cuts = measure_cuts(args.our_video) if (args.our_video and os.path.exists(args.our_video)) else {}
+        pre_motion = compute_frame_motion_stats(our_kfs)
+        sbs_res = analyze_side_by_side_keyframes(
+            our_kfs,
+            ref_kfs,
+            ref_source=ref_kf_source,
+            sb=sb_obj,
+            cuts_info=pre_cuts,
+            motion_stats=pre_motion,
+        )
+        print(
+            f"[VisualCritic] our_kfs={len(our_kfs)} ref_kfs={len(ref_kfs)} "
+            f"ref_source={ref_kf_source} sbs_gemini={bool(sbs_res)}"
         )
 
-    did_live_search = (not shorts_fresh) or ((not long_fresh) and args.mode == "daily")
-    new_s_cands = shorts_res.get("candidates") if (not shorts_fresh and shorts_res.get("status") == "ok") else None
-    new_l_cands = long_res.get("candidates") if (not long_fresh and long_res.get("status") == "ok") else None
-    if not args.dry_run:
-        if new_s_cands or new_l_cands:
-            src = (shorts_res.get("discovery") or {}).get("source") or (long_res.get("discovery") or {}).get("source") or "youtube_api_v3"
-            save_refs_cache(
-                args.refs_cache,
-                cache,
-                ttl_hours=args.refs_ttl_hours,
-                shorts_candidates=new_s_cands,
-                longform_candidates=new_l_cands,
-                shorts_craft=shorts_res.get("geminiInsights") if new_s_cands else None,
-                longform_craft=long_res.get("hookInsights") if new_l_cands else None,
-                source=src,
-                did_search_list=did_live_search,
-            )
-            print(f"[Cache] Updated {args.refs_cache} (TTL={args.refs_ttl_hours}h).")
-        elif shorts_fresh or long_fresh:
-            cache["searchListCallsSaved"] = int(cache.get("searchListCallsSaved") or 0) + (1 if shorts_fresh else 0) + (1 if long_fresh else 0)
-            save_refs_cache(args.refs_cache, cache, ttl_hours=args.refs_ttl_hours, did_search_list=False)
+        our_quality = score_our_video_quality(
+            args.our_storyboard,
+            args.our_video,
+            current_rules,
+            our_keyframes=our_kfs,
+            ref_keyframes=ref_kfs,
+            ref_keyframe_source=ref_kf_source,
+            side_by_side_res=sbs_res,
+        )
+        comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft, local_refs=local_refs)
+        comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
 
-    # Video QUALITY comparison against Drive/local assets/references/ + cached competitor_refs.json (zero views/analytics)
-    current_rules = {}
-    if os.path.exists(args.shorts_rules):
-        with open(args.shorts_rules, "r", encoding="utf-8") as f:
-            current_rules = json.load(f)
-    drive_status = {}
-    if args.drive_sync_status and os.path.exists(args.drive_sync_status):
-        try:
-            with open(args.drive_sync_status, "r", encoding="utf-8") as f:
-                drive_status = json.load(f)
-        except Exception:
-            drive_status = {}
-    local_refs = analyze_local_reference_videos(args.refs_dir)
-    if local_refs["count"] > 0:
-        print(f"[Refs] Prioritizing {local_refs['count']} Drive/local reference video(s) from {args.refs_dir}.")
+        cache_status = (
+            f"CACHE HIT (age={age_h:.1f}h < {args.refs_ttl_hours}h, 0 search.list calls)"
+            if shorts_fresh
+            else f"LIVE REFRESH (search.list used; cache updated for {args.refs_ttl_hours}h)"
+        )
+        quality_payload = {
+            "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "mode": args.mode,
+            "cacheStatus": cache_status,
+            "searchListCallsSavedTotal": int(cache.get("searchListCallsSaved") or 0),
+            "driveRefs": {"dir": args.refs_dir, "count": local_refs["count"], "files": local_refs["files"], "syncStatus": drive_status},
+            "reference": {
+                "id": (ref_winner or {}).get("id", ""),
+                "title": (ref_winner or {}).get("title", ""),
+                "channel": (ref_winner or {}).get("channel", ""),
+                "url": (ref_winner or {}).get("url", ""),
+            },
+            "ourDetails": our_quality.get("details") or {},
+            "comparison": comparison,
+        }
+        if args.quality_report and not args.dry_run:
+            os.makedirs(os.path.dirname(os.path.abspath(args.quality_report)), exist_ok=True)
+            with open(args.quality_report, "w", encoding="utf-8") as f:
+                json.dump(quality_payload, f, indent=2)
+                f.write("\n")
+            print(f"Wrote quality comparison -> {args.quality_report}")
 
-    our_quality = score_our_video_quality(args.our_storyboard, args.our_video, current_rules)
-    ref_winner = shorts_res.get("winner") if shorts_res.get("status") == "ok" else ((cache.get("shorts") or [{}])[0])
-    ref_spec = shorts_res.get("recommendedRules") if shorts_res.get("status") == "ok" else current_rules
-    ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
-    ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
-    comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft, local_refs=local_refs)
-    comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
+        write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode, drive_status=drive_status, our_details=our_quality.get("details") or {})
 
-    cache_status = (
-        f"CACHE HIT (age={age_h:.1f}h < {args.refs_ttl_hours}h, 0 search.list calls)"
-        if shorts_fresh
-        else f"LIVE REFRESH (search.list used; cache updated for {args.refs_ttl_hours}h)"
-    )
-    quality_payload = {
-        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "mode": args.mode,
-        "cacheStatus": cache_status,
-        "searchListCallsSavedTotal": int(cache.get("searchListCallsSaved") or 0),
-        "driveRefs": {"dir": args.refs_dir, "count": local_refs["count"], "files": local_refs["files"], "syncStatus": drive_status},
-        "reference": {
-            "id": (ref_winner or {}).get("id", ""),
-            "title": (ref_winner or {}).get("title", ""),
-            "channel": (ref_winner or {}).get("channel", ""),
-            "url": (ref_winner or {}).get("url", ""),
-        },
-        "ourDetails": our_quality.get("details") or {},
-        "comparison": comparison,
-    }
-    if args.quality_report and not args.dry_run:
-        os.makedirs(os.path.dirname(os.path.abspath(args.quality_report)), exist_ok=True)
-        with open(args.quality_report, "w", encoding="utf-8") as f:
-            json.dump(quality_payload, f, indent=2)
-            f.write("\n")
-        print(f"Wrote quality comparison -> {args.quality_report}")
+        # In daily mode, apply full competitor blueprint as usual.
+        # In bootcamp mode, let self_coder.py own surgical before->after patches!
+        if args.mode == "daily":
+            update_rules_files(shorts_res, long_res, args.shorts_rules, args.longform_rules, dry_run=args.dry_run)
+        write_audit_report(args.retention_report, shorts_res, long_res, audit_path=args.audit_out)
 
-    write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode, drive_status=drive_status)
+        # Append quality comparison block to audit markdown for easy inspection.
+        if args.audit_out and os.path.exists(args.audit_out):
+            with open(args.audit_out, "a", encoding="utf-8") as f:
+                our_s = comparison["ourQuality"]
+                cmp_s = comparison["competitorQuality"]
+                od = our_quality.get("details") or {}
+                f.write("\n## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)\n")
+                f.write(f"- Mode: `{args.mode}` | Quota: `{cache_status}`\n")
+                f.write(f"- Side-by-Side Keyframes: `{od.get('sideBySideMode', 'n/a')}` (our=`{od.get('ourKeyframesCount', 0)}`, ref=`{od.get('refKeyframesCount', 0)}`, source=`{od.get('refKeyframeSource', 'none')}`)\n")
+                f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
+                f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
+                for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
+                    d = comparison["deltas"][k]
+                    f.write(f"| `{k}` | {our_s[k]} | {cmp_s[k]} | {d:+.1f} |\n")
 
-    # In daily mode, apply full competitor blueprint as usual.
-    # In bootcamp mode, let self_coder.py own surgical before->after patches!
-    if args.mode == "daily":
-        update_rules_files(shorts_res, long_res, args.shorts_rules, args.longform_rules, dry_run=args.dry_run)
-    write_audit_report(args.retention_report, shorts_res, long_res, audit_path=args.audit_out)
-
-    # Append quality comparison block to audit markdown for easy inspection.
-    if args.audit_out and os.path.exists(args.audit_out):
-        with open(args.audit_out, "a", encoding="utf-8") as f:
-            our_s = comparison["ourQuality"]
-            cmp_s = comparison["competitorQuality"]
-            f.write("\n## Quality Comparison (Video Quality Only — No Views/Analytics)\n")
-            f.write(f"- Mode: `{args.mode}` | Quota: `{cache_status}`\n")
-            f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
-            f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
-            for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
-                d = comparison["deltas"][k]
-                f.write(f"| `{k}` | {our_s[k]} | {cmp_s[k]} | {d:+.1f} |\n")
-
-    payload = {"shorts": shorts_res, "longform": long_res, "qualityComparison": quality_payload}
-    if args.json_out:
-        with open(args.json_out, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2)
-    print(json.dumps({
-        "mode": args.mode,
-        "shortsStatus": shorts_res.get("status"),
-        "longformStatus": long_res.get("status"),
-        "cacheStatus": cache_status,
-        "ourOverallQuality": comparison["ourQuality"]["overallScore"],
-        "competitorOverallQuality": comparison["competitorQuality"]["overallScore"],
-        "passedTarget": comparison["passedTarget"],
-    }, indent=2))
+        payload = {"shorts": shorts_res, "longform": long_res, "qualityComparison": quality_payload}
+        if args.json_out:
+            with open(args.json_out, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+        print(json.dumps({
+            "mode": args.mode,
+            "shortsStatus": shorts_res.get("status"),
+            "longformStatus": long_res.get("status"),
+            "cacheStatus": cache_status,
+            "sideBySideMode": (our_quality.get("details") or {}).get("sideBySideMode"),
+            "ourOverallQuality": comparison["ourQuality"]["overallScore"],
+            "competitorOverallQuality": comparison["competitorQuality"]["overallScore"],
+            "passedTarget": comparison["passedTarget"],
+        }, indent=2))
+    finally:
+        shutil.rmtree(kf_tmp_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

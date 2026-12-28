@@ -43,6 +43,18 @@ def _local_mp4s(out_dir: Path) -> list:
     )
 
 
+def _filter_supported_kwargs(fn, desired: dict) -> dict:
+    import inspect
+
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return dict(desired)
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return dict(desired)
+    return {k: v for k, v in desired.items() if k in params}
+
+
 def sync_drive_folder(
     drive_url: str,
     out_dir: Path = Path("assets/references"),
@@ -76,42 +88,68 @@ def sync_drive_folder(
     error_msg = ""
     tmp_root = Path(tempfile.mkdtemp(prefix="moja_drive_refs_"))
     try:
+        import inspect
         import gdown
 
-        used_skip_listing = False
+        dl_folder = gdown.download_folder
         try:
-            # First list remote folder entries to skip already-synced filenames without re-downloading.
-            entries = gdown.download_folder(
-                url=url,
-                output=str(tmp_root),
-                quiet=True,
-                remaining_ok=True,
-                skip_download=True,
-            ) or []
-            used_skip_listing = True
-            for entry in entries:
-                raw_name = os.path.basename(str(getattr(entry, "path", "") or getattr(entry, "local_path", "")))
-                fid = str(getattr(entry, "id", "") or "")
-                if not raw_name.lower().endswith(".mp4"):
-                    continue
-                dest = out_dir / raw_name
-                if dest.exists() and dest.stat().st_size >= MIN_VIDEO_BYTES:
-                    skipped.append(raw_name)
-                    known_files[raw_name] = {"id": fid, "size": dest.stat().st_size}
-                    continue
-                if fid:
-                    tmp_dest = tmp_root / raw_name
-                    gdown.download(id=fid, output=str(tmp_dest), quiet=True)
-                    if tmp_dest.exists() and tmp_dest.stat().st_size >= MIN_VIDEO_BYTES:
-                        shutil.move(str(tmp_dest), str(dest))
-                        synced.append(raw_name)
+            folder_params = inspect.signature(dl_folder).parameters
+        except (TypeError, ValueError):
+            folder_params = {}
+        supports_skip = "skip_download" in folder_params or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in folder_params.values()
+        )
+
+        used_skip_listing = False
+        if supports_skip:
+            try:
+                list_kwargs = _filter_supported_kwargs(
+                    dl_folder,
+                    {
+                        "url": url,
+                        "output": str(tmp_root),
+                        "quiet": True,
+                        "remaining_ok": True,
+                        "skip_download": True,
+                    },
+                )
+                entries = dl_folder(**list_kwargs) or []
+                used_skip_listing = True
+                for entry in entries:
+                    raw_name = os.path.basename(str(getattr(entry, "path", "") or getattr(entry, "local_path", "")))
+                    fid = str(getattr(entry, "id", "") or "")
+                    if not raw_name.lower().endswith(".mp4"):
+                        continue
+                    dest = out_dir / raw_name
+                    if dest.exists() and dest.stat().st_size >= MIN_VIDEO_BYTES:
+                        skipped.append(raw_name)
                         known_files[raw_name] = {"id": fid, "size": dest.stat().st_size}
-        except TypeError:
-            used_skip_listing = False
+                        continue
+                    if fid:
+                        tmp_dest = tmp_root / raw_name
+                        gdown.download(id=fid, output=str(tmp_dest), quiet=True)
+                        if tmp_dest.exists() and tmp_dest.stat().st_size >= MIN_VIDEO_BYTES:
+                            shutil.move(str(tmp_dest), str(dest))
+                            synced.append(raw_name)
+                            known_files[raw_name] = {"id": fid, "size": dest.stat().st_size}
+            except TypeError:
+                used_skip_listing = False
 
         if not used_skip_listing:
-            # Fallback for gdown versions without skip_download=True
-            gdown.download_folder(url=url, output=str(tmp_root), quiet=True, remaining_ok=True)
+            # Compatible download across gdown versions (never pass unsupported kwargs like remaining_ok)
+            dl_kwargs = _filter_supported_kwargs(
+                dl_folder,
+                {
+                    "url": url,
+                    "output": str(tmp_root),
+                    "quiet": True,
+                    "remaining_ok": True,
+                },
+            )
+            try:
+                dl_folder(**dl_kwargs)
+            except TypeError:
+                dl_folder(url=url, output=str(tmp_root), quiet=True)
             for mp4 in sorted(tmp_root.rglob("*.mp4")):
                 if not mp4.is_file() or mp4.stat().st_size < MIN_VIDEO_BYTES:
                     continue

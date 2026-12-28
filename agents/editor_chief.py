@@ -459,6 +459,131 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
     }
 
 
+def check_audio_script_alignment(storyboard: dict, audio_probe: dict = None) -> dict:
+    """Verify rendered voiceover/captions match the approved script without truncation or duplicated card text."""
+    beats = storyboard.get("beats") or []
+    beat_narrations = [str(b.get("narration") or "").strip() for b in beats if str(b.get("narration") or "").strip()]
+    approved_script = str(storyboard.get("fullScript") or " ".join(beat_narrations)).strip()
+    expected_tokens = _norm_text(approved_script).split()
+
+    word_timings = storyboard.get("wordTimings") or []
+    captions = storyboard.get("captions") or []
+    hard_fails = []
+    issues = []
+
+    def _coverage_and_tail(actual_text: str) -> tuple[float, bool]:
+        actual_tokens = _norm_text(actual_text).split()
+        if not expected_tokens:
+            return 1.0, True
+        if not actual_tokens:
+            return 0.0, False
+        matcher = difflib.SequenceMatcher(None, expected_tokens, actual_tokens)
+        matched = sum(block.size for block in matcher.get_matching_blocks())
+        cov = matched / float(len(expected_tokens))
+        tail_expected = expected_tokens[-min(3, len(expected_tokens)):]
+        tail_window = actual_tokens[-max(6, len(tail_expected) + 3):]
+        tail_ok = all(t in tail_window for t in tail_expected)
+        return round(cov, 3), tail_ok
+
+    wt_cov = None
+    wt_tail_ok = None
+    if word_timings:
+        wt_text = " ".join(str(w.get("word") or w.get("text") or "").strip() for w in word_timings if isinstance(w, dict))
+        wt_cov, wt_tail_ok = _coverage_and_tail(wt_text)
+        if wt_cov < 0.90 or not wt_tail_ok:
+            hard_fails.append(
+                f"audio_script_alignment: wordTimings truncated or drifted (coverage={wt_cov:.2f}, tail_ok={wt_tail_ok})."
+            )
+            issues.append("Re-run TTS sync so wordTimings cover the entire approved script through the closing line.")
+
+    cap_cov = None
+    cap_tail_ok = None
+    if captions:
+        cap_text = " ".join(str(c.get("text") or "").strip() for c in captions if isinstance(c, dict))
+        cap_cov, cap_tail_ok = _coverage_and_tail(cap_text)
+        if cap_cov < 0.90 or not cap_tail_ok:
+            hard_fails.append(
+                f"audio_script_alignment: captions truncated or mismatched (coverage={cap_cov:.2f}, tail_ok={cap_tail_ok})."
+            )
+            issues.append("Verify rendered captions include the full approved script without cutting off the ending.")
+
+    audio_dur = None
+    last_word_end = None
+    probe = audio_probe if isinstance(audio_probe, dict) else {}
+    if probe.get("videoPresent") and probe.get("hasAudio"):
+        try:
+            audio_dur = float(probe.get("durationSec") or 0.0)
+        except (TypeError, ValueError):
+            audio_dur = 0.0
+        if len(expected_tokens) >= 40 and audio_dur < max(6.0, len(expected_tokens) * 0.20):
+            hard_fails.append(
+                f"audio_script_alignment: audio too short ({audio_dur:.1f}s for {len(expected_tokens)} words — possible truncation)."
+            )
+            issues.append("Audio duration is shorter than expected for script length; check TTS cutoff.")
+        if word_timings and isinstance(word_timings[-1], dict):
+            try:
+                last_word_end = float(word_timings[-1].get("end") or word_timings[-1].get("endSec") or 0.0)
+                if last_word_end > 0 and audio_dur + 1.5 < last_word_end:
+                    hard_fails.append(
+                        f"audio_script_alignment: audio ended early ({audio_dur:.1f}s < last word {last_word_end:.1f}s)."
+                    )
+                    issues.append("Rendered audio cuts off before the final spoken word timestamp.")
+            except (TypeError, ValueError):
+                pass
+
+    # Check duplicated non-trivial card copy across distinct beats
+    dup_cards = []
+    seen_cards = []
+    for bi, beat in enumerate(beats):
+        data = beat.get("data") or {}
+        mod = beat.get("module") or ""
+        card_entries = []
+        if mod == "workflow_diagram":
+            for n in data.get("nodes") or []:
+                card_entries.append((f"beat{bi+1}.node#{n.get('num')}", str(n.get("sub") or "")))
+        elif mod == "timeline_scrubber":
+            for ev in data.get("events") or []:
+                if str(ev.get("label") or "").upper() != "SOURCE":
+                    card_entries.append((f"beat{bi+1}.event#{ev.get('tag')}", str(ev.get("desc") or "")))
+        elif mod == "pillar_chart":
+            for st in data.get("steps") or []:
+                if str(st.get("label") or "").upper() != "SOURCE":
+                    card_entries.append((f"beat{bi+1}.pillar#{st.get('num')}", str(st.get("desc") or "")))
+        elif mod == "quote_debate":
+            card_entries.append((f"beat{bi+1}.quote", str(data.get("quote") or "")))
+        elif mod == "kinetic_headline":
+            card_entries.append((f"beat{bi+1}.subline", str(data.get("subline") or "")))
+        for tag, raw in card_entries:
+            norm = _norm_text(raw)
+            if len(norm) < 18 or len(norm.split()) < 4:
+                continue
+            for prev_bi, prev_tag, prev_norm in seen_cards:
+                if prev_bi == bi:
+                    continue
+                sim = difflib.SequenceMatcher(None, norm, prev_norm).ratio()
+                if sim >= 0.88:
+                    dup_cards.append(f"{prev_tag} ~ {tag} (sim={sim:.2f})")
+            seen_cards.append((bi, tag, norm))
+
+    if dup_cards:
+        hard_fails.append(f"duplicated_card_text: {'; '.join(dup_cards[:3])}")
+        issues.append("Replace duplicated card copy across beats with distinct facts or concise labels.")
+
+    return {
+        "passed": len(hard_fails) == 0,
+        "expectedWords": len(expected_tokens),
+        "wordTimingsCoverage": wt_cov,
+        "wordTimingsTailOk": wt_tail_ok,
+        "captionsCoverage": cap_cov,
+        "captionsTailOk": cap_tail_ok,
+        "audioDurationSec": round(audio_dur, 2) if audio_dur is not None else None,
+        "lastWordEndSec": round(last_word_end, 2) if last_word_end is not None else None,
+        "duplicatedCards": dup_cards[:6],
+        "hardFails": hard_fails,
+        "issues": issues,
+    }
+
+
 def evaluate_script(
     storyboard: dict,
     news: dict = None,
@@ -466,10 +591,21 @@ def evaluate_script(
     visual_critic_path: str = DEFAULT_VISUAL_CRITIC_PATH,
     require_visual_critic: bool = True,
     update_playbook: bool = False,
+    audio_probe: dict = None,
 ) -> dict:
     playbook = load_playbook(playbook_path)
     min_score = max(MIN_JOURNALISM_FLOOR, float(playbook.get("minJournalismScore", MIN_JOURNALISM_FLOOR)))
     det = deterministic_grade(storyboard, news or {}, playbook)
+
+    vc = _load_json(visual_critic_path, {}) if (visual_critic_path and os.path.exists(visual_critic_path)) else {}
+    effective_probe = audio_probe if isinstance(audio_probe, dict) else ((vc.get("ourDetails") or {}).get("audioProbe") if isinstance(vc, dict) else None)
+    alignment = check_audio_script_alignment(storyboard, audio_probe=effective_probe)
+    for hf in alignment["hardFails"]:
+        if hf not in det["hardFails"]:
+            det["hardFails"].append(hf)
+    for iss in alignment["issues"]:
+        if iss not in det["issues"]:
+            det["issues"].append(iss)
 
     # Layer strongest Gemini model critique when API key is configured
     prompt = (
@@ -481,6 +617,7 @@ def evaluate_script(
         f"Storyboard Beats: {json.dumps(storyboard.get('beats') or [])}\n"
         f"Full Script: {json.dumps(storyboard.get('fullScript') or '')}\n"
         f"Deterministic Pre-Audit: {json.dumps(det)}\n"
+        f"Audio/Script Alignment: {json.dumps(alignment)}\n"
         'Return ONLY JSON: {"contextDepth": float, "clarityForNonExperts": float, "noRepetition": float, '
         '"cleanMetadata": float, "toneMatchedCta": float, "verdictNote": string, "suggestedRewrite": string, "lessons": [string]}'
     )
@@ -515,7 +652,6 @@ def evaluate_script(
     visual_passed = True
     visual_status = "skipped"
     if require_visual_critic:
-        vc = _load_json(visual_critic_path, {})
         if vc and isinstance(vc.get("comparison"), dict):
             visual_passed = bool(vc["comparison"].get("passedTarget", False))
             visual_status = "passed" if visual_passed else "failed"
@@ -523,7 +659,7 @@ def evaluate_script(
             visual_passed = False
             visual_status = "missing_report"
 
-    publish_approved = journalism_passed and (visual_passed if require_visual_critic else True)
+    publish_approved = journalism_passed and alignment["passed"] and (visual_passed if require_visual_critic else True)
 
     if update_playbook and issues:
         update_playbook_lessons(playbook_path, playbook, issues)
@@ -540,6 +676,7 @@ def evaluate_script(
         "hardFails": det["hardFails"],
         "issues": issues,
         "diagnostics": det["diagnostics"],
+        "audioScriptAlignment": alignment,
         "verdictNote": verdict_note or ("Approved for human-level journalism bar." if journalism_passed else "Blocked: script fails Journalism Rubric."),
         "suggestedRewrite": suggested_rewrite,
         "journalismPassed": journalism_passed,
@@ -555,10 +692,11 @@ def _append_summary(report: dict):
     if not summary_path:
         return
     sc = report["rubricScores"]
+    align = report.get("audioScriptAlignment") or {}
     lines = [
         "### Editor-in-Chief Journalism Critic",
         f"- **Score:** `{report['overallScore']}/10` (min `{report['minJournalismScore']}/10`) | **Model:** `{report['modelUsed']}` | **Tone:** `{report['tone']}`",
-        f"- **Journalism:** `{'PASS' if report['journalismPassed'] else 'BLOCKED'}` | **Visual Critic:** `{report['visualCriticStatus']}` | **Publish:** **{'APPROVED' if report['publishApproved'] else 'BLOCKED'}**",
+        f"- **Journalism:** `{'PASS' if report['journalismPassed'] else 'BLOCKED'}` | **Audio/Script Alignment:** `{'PASS' if align.get('passed', True) else 'BLOCKED'}` | **Visual Critic:** `{report['visualCriticStatus']}` | **Publish:** **{'APPROVED' if report['publishApproved'] else 'BLOCKED'}**",
         f"- **Rubric:** context `{sc['contextDepth']}` | clarity `{sc['clarityForNonExperts']}` | no-rep `{sc['noRepetition']}` | metadata `{sc['cleanMetadata']}` | CTA `{sc['toneMatchedCta']}`",
     ]
     for hf in report.get("hardFails") or []:

@@ -8,4 +8,4 @@ google-genai
 google-api-python-client
 google-auth-httplib2
 google-auth-oauthlib
-gdown
+gdown>=5.2.0
