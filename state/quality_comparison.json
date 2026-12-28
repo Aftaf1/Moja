@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-28T15:44:56Z",
+  "generatedAt": "2026-12-28T16:45:43Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=12.9h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 8,
+  "cacheStatus": "CACHE HIT (age=13.9h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 10,
   "driveRefs": {
     "dir": "assets/references",
     "count": 0,
     "files": [],
     "syncStatus": {
-      "checkedAt": "2026-12-28T15:41:50Z",
+      "checkedAt": "2026-12-28T16:43:14Z",
       "status": "failed_fallback",
       "syncedCount": 0,
       "skippedCount": 0,
@@ -37,14 +37,14 @@
       "hasAudio": true,
       "sampleRate": 48000,
       "meanVolumeDb": -19.1,
-      "maxVolumeDb": -4.2,
-      "durationSec": 16.64
+      "maxVolumeDb": -4.3,
+      "durationSec": 16.6
     },
     "videoCuts": {
-      "durationSec": 16.64,
+      "durationSec": 16.6,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 16.64,
+      "avgShotLengthSec": 16.6,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     }
@@ -59,20 +59,20 @@
       "overallScore": 94.6
     },
     "competitorQuality": {
-      "hookClarity": 92.0,
-      "visualPacing": 88.0,
+      "hookClarity": 95.0,
+      "visualPacing": 92.0,
       "captionReadability": 90.0,
-      "audioMix": 85.0,
-      "scriptTightness": 90.0,
-      "overallScore": 89.3
+      "audioMix": 88.0,
+      "scriptTightness": 94.0,
+      "overallScore": 92.2
     },
     "deltas": {
-      "hookClarity": -5.0,
-      "visualPacing": 11.0,
+      "hookClarity": -8.0,
+      "visualPacing": 7.0,
       "captionReadability": 1.0,
-      "audioMix": 13.0,
-      "scriptTightness": 10.0,
-      "overallScore": 5.3
+      "audioMix": 10.0,
+      "scriptTightness": 6.0,
+      "overallScore": 2.4
     },
     "weakDimensions": [],
     "targetScore": 85.0,

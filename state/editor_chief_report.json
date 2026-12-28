@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-28T15:48:03Z",
+  "generatedAt": "2026-12-28T16:46:39Z",
   "agent": "editor_chief",
   "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "positive_launch",
   "minJournalismScore": 9.0,
-  "overallScore": 5.75,
+  "overallScore": 5.1,
   "rubricScores": {
-    "contextDepth": 6.8,
-    "clarityForNonExperts": 7.1,
+    "contextDepth": 4.8,
+    "clarityForNonExperts": 7.3,
     "noRepetition": 3.0,
-    "cleanMetadata": 7.1,
-    "toneMatchedCta": 4.8
+    "cleanMetadata": 6.5,
+    "toneMatchedCta": 4.3
   },
   "hardFails": [
     "no_repetition: Card comp_left duplicates timeline#01; Card metric_KEY POINT duplicates timeline#03"
   ],
   "issues": [
     "Eliminate repeated headlines across beats and breakdown cards.",
-    "Never treat essay titles or post headlines as product names in calls-to-action.",
-    "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
-    "Ensure UI cards feature distinct analytical steps rather than repeating the same headline across multiple beats."
+    "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
+    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
+    "Avoid copy-pasting raw post text directly onto visuals; summarize key points into distinct visual steps to prevent repetitive overlays."
   ],
   "diagnostics": {
     "novelContextWords": 136,
@@ -29,8 +29,8 @@
     "avgSentenceWords": 11.4,
     "cardStepsChecked": 8
   },
-  "verdictNote": "Major failure. The script mistakenly treats a viral personal blog post about developer burnout ('I'm Exhausted') as if it were a new software product launch, asking viewers if they'd 'try Exhausted'. Furthermore, it lazily parrots the first three sentences of the post verbatim without explaining the real story\u2014how AI speed and isolation are burning out tech workers.",
-  "suggestedRewrite": "A 15-year software veteran just posted a viral warning that struck a nerve across tech: AI coding tools are creating an unprecedented wave of developer burnout. Instead of spending hours spitballing solutions with teammates, devs get instant AI answers in seconds. But that instant speed builds constant pressure to ship faster, destroying downtime and human connection. Are you feeling AI burnout in your work, or is this just the cost of progress?",
+  "verdictNote": "Critical structural failure: The script completely hallucinates the context of the source text. It treats a viral Hacker News personal essay about developer burnout and AI isolation as if 'Exhausted' were a new tech product launching an update ('Would you try Exhausted based on this update?'). Additionally, visual cards duplicate headlines across beats and display raw system metadata.",
+  "suggestedRewrite": "A 15-year software veteran just posted a viral warning titled 'I'm Exhausted' \u2014 and it's striking a massive nerve across the tech industry.\n\nThe issue? AI isn't just coding faster; it's replacing human teamwork. Instead of spending hours racking their brains together over a problem, developers now ask AI assistants in seconds. It sounds ideal on paper, but engineers report feeling completely isolated, constantly pressured to build non-stop, and unable to disconnect.\n\nIs AI actually saving us time, or is it just accelerating workplace burnout? Let me know what you think below.",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "passed",

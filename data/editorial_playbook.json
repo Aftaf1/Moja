@@ -111,7 +111,10 @@
     "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
     "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
     "Never treat essay titles or post headlines as product names in calls-to-action.",
-    "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim."
+    "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
+    "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
+    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
+    "Distinguish between personal essays/opinion pieces and product launches to prevent hallucinating software features from blog titles."
   ],
-  "updatedAt": "2026-12-28T15:48:03Z"
+  "updatedAt": "2026-12-28T16:47:36Z"
 }
