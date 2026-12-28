@@ -130,22 +130,6 @@ jobs:
             --min-dimension-score 75 \
             $EXTRA
 
-      - name: Save best_score/best_config & run self_coder.py if below target
-        id: self_coder
-        if: steps.gate.outputs.finalized != 'true'
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-        run: |
-          python scripts/self_coder.py \
-            --quality-report state/quality_comparison.json \
-            --shorts-rules config/optimization_rules.json \
-            --pipeline-state data/pipeline_state.json \
-            --drive-sync-status state/drive_sync_status.json \
-            --artifact-name "mojawire-bootcamp-failed-render-${{ github.run_number }}" \
-            --target-score 85 \
-            --min-dimension-score 75
-
       - name: Run Editor-in-Chief Journalism Critic (0-10 rubric + visual critic)
         if: steps.gate.outputs.finalized != 'true'
         env:
@@ -159,6 +143,24 @@ jobs:
             --visual-critic-report state/quality_comparison.json \
             --update-playbook \
             --out state/editor_chief_report.json
+
+      - name: Save best_score/best_config & run self_coder.py (requires visual + journalism >= 9.0)
+        id: self_coder
+        if: steps.gate.outputs.finalized != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python scripts/self_coder.py \
+            --quality-report state/quality_comparison.json \
+            --editor-report state/editor_chief_report.json \
+            --shorts-rules config/optimization_rules.json \
+            --pipeline-state data/pipeline_state.json \
+            --drive-sync-status state/drive_sync_status.json \
+            --artifact-name "mojawire-bootcamp-failed-render-${{ github.run_number }}" \
+            --target-score 85 \
+            --min-dimension-score 75 \
+            --min-journalism-score 9.0
 
       - name: Upload failed bootcamp render for preview (no YouTube clutter)
         if: steps.gate.outputs.finalized != 'true' && steps.self_coder.outputs.passed != 'true'

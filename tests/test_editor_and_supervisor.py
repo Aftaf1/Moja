@@ -232,6 +232,59 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
         ok3, _ = supervisor.is_path_allowed("generate_audio.py")
         self.assertFalse(ok3)
 
+    def test_self_coder_blocks_finalization_when_journalism_fails(self):
+        scripts_dir = str(ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import self_coder
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            qr_path = td / "quality_comparison.json"
+            er_path = td / "editor_chief_report.json"
+            sr_path = td / "optimization_rules.json"
+            ps_path = td / "pipeline_state.json"
+            shutil.copy2(ROOT / "config" / "optimization_rules.json", sr_path)
+            ps_path.write_text(json.dumps({
+                "version": 2, "finalized": False, "mode": "bootcamp", "iteration": 0,
+                "consecutivePasses": 0, "requiredConsecutivePasses": 1,
+                "targetQualityScore": 85, "minDimensionScore": 75,
+                "best_score": None, "best_config": {}, "history": [],
+            }))
+            # Strong visual score (92.0 overall, every dimension >= 88)
+            qr_path.write_text(json.dumps({"comparison": {
+                "ourQuality": {"hookClarity": 92, "visualPacing": 90, "captionReadability": 94, "audioMix": 92, "scriptTightness": 92, "overallScore": 92.0},
+                "competitorQuality": {"hookClarity": 88, "visualPacing": 88, "captionReadability": 88, "audioMix": 88, "scriptTightness": 88, "overallScore": 88.0},
+            }}))
+
+            # 1. Missing editor report blocks finalization
+            r_miss = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertTrue(r_miss["visualPassed"])
+            self.assertFalse(r_miss["journalismPassed"])
+            self.assertFalse(r_miss["finalized"])
+            self.assertEqual(r_miss["mode"], "bootcamp")
+
+            # 2. Failed journalism report (6.4/10 with hard fail) blocks finalization
+            er_path.write_text(json.dumps({"overallScore": 6.4, "journalismPassed": False, "hardFails": ["clean_metadata"]}))
+            r_fail = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertFalse(r_fail["journalismPassed"])
+            self.assertFalse(r_fail["finalized"])
+
+            # 3. Borderline score 8.9/10 blocks finalization even if flag were true
+            er_path.write_text(json.dumps({"overallScore": 8.9, "journalismPassed": True, "hardFails": []}))
+            r_low = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertFalse(r_low["journalismPassed"])
+            self.assertFalse(r_low["finalized"])
+
+            # 4. Passing both visual (92.0) and journalism (9.2/10, 0 hard fails) finalizes
+            er_path.write_text(json.dumps({"overallScore": 9.2, "journalismPassed": True, "hardFails": []}))
+            r_pass = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertTrue(r_pass["visualPassed"])
+            self.assertTrue(r_pass["journalismPassed"])
+            self.assertTrue(r_pass["passed"])
+            self.assertTrue(r_pass["finalized"])
+            self.assertEqual(r_pass["mode"], "daily")
+
 
 if __name__ == "__main__":
     unittest.main()

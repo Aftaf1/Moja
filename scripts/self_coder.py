@@ -288,6 +288,8 @@ def apply_bootcamp_step(
     min_dim_score: float = None,
     drive_sync_status_path: str = "",
     artifact_name: str = "",
+    editor_report_path: str = "",
+    min_journalism_score: float = 9.0,
     dry_run: bool = False,
 ) -> dict:
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -326,6 +328,7 @@ def apply_bootcamp_step(
 
     tgt = float(target_score if target_score is not None else state.get("targetQualityScore", 85))
     min_dim = float(min_dim_score if min_dim_score is not None else state.get("minDimensionScore", 75))
+    min_j = max(9.0, float(min_journalism_score))
     req_passes = max(1, int(state.get("requiredConsecutivePasses", 1)))
 
     comp = qr.get("comparison") or {}
@@ -335,7 +338,29 @@ def apply_bootcamp_step(
     comp_score = round(float(comp_q.get("overallScore", 0.0)), 1)
     dims = ("hookClarity", "visualPacing", "captionReadability", "audioMix", "scriptTightness")
     min_our_dim = min((float(our_q.get(d, 0.0)) for d in dims), default=0.0)
-    passed = (our_score >= tgt) and (min_our_dim >= min_dim)
+    visual_passed = (our_score >= tgt) and (min_our_dim >= min_dim)
+
+    # Journalism gate (enforced whenever --editor-report is provided)
+    journalism_score = None
+    journalism_status = "not_checked"
+    journalism_passed = True
+    editor_hard_fails = []
+    if editor_report_path:
+        er = _load_json(editor_report_path, {})
+        if not er:
+            journalism_passed = False
+            journalism_status = "missing_report"
+        else:
+            journalism_score = round(float(er.get("overallScore", 0.0)), 2)
+            editor_hard_fails = list(er.get("hardFails") or [])
+            journalism_passed = (
+                (er.get("journalismPassed") is True)
+                and (journalism_score >= min_j)
+                and (len(editor_hard_fails) == 0)
+            )
+            journalism_status = "passed" if journalism_passed else "failed"
+
+    passed = visual_passed and journalism_passed
 
     state["iteration"] = int(state.get("iteration", 0)) + 1
     state["version"] = 2
@@ -358,19 +383,27 @@ def apply_bootcamp_step(
         state["consecutivePasses"] = int(state.get("consecutivePasses", 0)) + 1
     else:
         state["consecutivePasses"] = 0
-        edits, weak_dims, rationale = compute_targeted_patch(rules, our_q, comp_q, tgt, min_dim, qr)
-        if edits and not dry_run:
-            for e in edits:
-                rules[e["key"]] = e["after"]
-            rules.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
-            rules["updatedAt"] = now_iso
-            _save_json(shorts_rules_path, rules)
+        if not visual_passed:
+            edits, weak_dims, rationale = compute_targeted_patch(rules, our_q, comp_q, tgt, min_dim, qr)
+            if edits and not dry_run:
+                for e in edits:
+                    rules[e["key"]] = e["after"]
+                rules.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
+                rules["updatedAt"] = now_iso
+                _save_json(shorts_rules_path, rules)
+        if not journalism_passed:
+            rationale.append(
+                f"editor_chief blocked finalization (status={journalism_status}, score={journalism_score}/10, min={min_j}, hardFails={len(editor_hard_fails)})"
+            )
 
     state["targetQualityScore"] = tgt
     state["minDimensionScore"] = min_dim
+    state["minJournalismScore"] = min_j
     state["lastOverallScore"] = our_score
     state["lastCompetitorScore"] = comp_score
     state["lastQualityGap"] = round(our_score - comp_score, 1)
+    state["lastJournalismScore"] = journalism_score
+    state["lastJournalismPassed"] = journalism_passed if editor_report_path else None
     state["lastRunAt"] = now_iso
     state["lastEdits"] = edits
     if drive_status:
@@ -395,6 +428,9 @@ def apply_bootcamp_step(
             "bestScore": state["best_score"],
             "newBest": new_best,
             "competitorScore": comp_score,
+            "visualPassed": visual_passed,
+            "journalismScore": journalism_score,
+            "journalismPassed": journalism_passed if editor_report_path else None,
             "passed": passed,
             "finalized": bool(state.get("finalized")),
             "editCount": len(edits),
@@ -409,6 +445,9 @@ def apply_bootcamp_step(
     write_github_outputs(
         {
             "passed": str(passed).lower(),
+            "visual_passed": str(visual_passed).lower(),
+            "journalism_passed": str(journalism_passed).lower(),
+            "journalism_score": "" if journalism_score is None else journalism_score,
             "finalized": str(bool(state.get("finalized"))).lower(),
             "best_score": state["best_score"],
             "new_best": str(new_best).lower(),
@@ -426,12 +465,18 @@ def apply_bootcamp_step(
         if (not passed and artifact_name)
         else ("none (passed target bar)" if passed else "none")
     )
+    journalism_line = (
+        f"`{journalism_status}` (`{journalism_score}/10`, min `{min_j}/10`, hardFails=`{len(editor_hard_fails)}`)"
+        if editor_report_path
+        else "`not_checked`"
+    )
 
     summary_lines = [
         "### Self-Coder Local Bootcamp Summary",
         f"- **Run Type:** `local bootcamp` (no YouTube upload / no `posted_stories.json` update)",
         f"- **Iteration:** `#{state['iteration']}` | **This Run:** `{our_score:.1f}` | **Best Score:** `{state['best_score']}`{' *(NEW BEST saved to `best_config`)*' if new_best else ''}",
-        f"- **Target Bar:** overall `>= {tgt:.1f}` & min dimension `>= {min_dim:.1f}` (min dim this run: `{min_our_dim:.1f}`)",
+        f"- **Visual Gate:** `{'PASS' if visual_passed else 'FAIL'}` (overall `>= {tgt:.1f}` & min dim `>= {min_dim:.1f}`, min dim this run: `{min_our_dim:.1f}`)",
+        f"- **Journalism Gate (`editor_chief.py`):** {journalism_line}",
         f"- **Drive References:** {drive_line}",
         f"- **Failed Render Artifact:** {art_line}",
         f"- **Status:** **{'FINALIZED -> switching to daily-only mode' if just_finalized else ('PASSED' if passed else 'BELOW TARGET — continuing 30m bootcamp')}** (`finalized={str(bool(state.get('finalized'))).lower()}`)",
@@ -441,7 +486,9 @@ def apply_bootcamp_step(
         for e in edits:
             summary_lines.append(f"  - `{e['key']}`: `{e['before']}` -> `{e['after']}`")
     elif passed:
-        summary_lines.append("- No further edits needed — quality bar met on all dimensions.")
+        summary_lines.append("- No further edits needed — both visual and journalism bars met.")
+    elif not journalism_passed and visual_passed:
+        summary_lines.append("- Visual quality passed, but `finalized` stayed `false` because `editor_chief.py` did not clear `>= 9.0/10`.")
     else:
         summary_lines.append("- Config rules already at tuned bounds for flagged dimensions; `best_config` preserved for daily publishing.")
     if rationale:
@@ -451,6 +498,9 @@ def apply_bootcamp_step(
     return {
         "iteration": state["iteration"],
         "passed": passed,
+        "visualPassed": visual_passed,
+        "journalismPassed": journalism_passed,
+        "journalismScore": journalism_score,
         "finalized": bool(state.get("finalized")),
         "mode": state["mode"],
         "ourScore": our_score,
@@ -467,12 +517,14 @@ def main() -> int:
     parser.add_argument("--resolve-best", action="store_true", help="Merge pipeline_state.json best_config onto optimization_rules.json.")
     parser.add_argument("--output", default="/tmp/best_daily_rules.json", help="Output path for --resolve-best.")
     parser.add_argument("--quality-report", default="state/quality_comparison.json")
+    parser.add_argument("--editor-report", default="", help="Path to state/editor_chief_report.json to gate finalized=true on journalismPassed.")
     parser.add_argument("--shorts-rules", default="config/optimization_rules.json")
     parser.add_argument("--pipeline-state", default="data/pipeline_state.json")
     parser.add_argument("--drive-sync-status", default="")
     parser.add_argument("--artifact-name", default="")
     parser.add_argument("--target-score", type=float, default=None)
     parser.add_argument("--min-dimension-score", type=float, default=None)
+    parser.add_argument("--min-journalism-score", type=float, default=9.0)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -488,6 +540,8 @@ def main() -> int:
         min_dim_score=args.min_dimension_score,
         drive_sync_status_path=args.drive_sync_status,
         artifact_name=args.artifact_name,
+        editor_report_path=args.editor_report,
+        min_journalism_score=args.min_journalism_score,
         dry_run=args.dry_run,
     )
     print(json.dumps(res, indent=2))
