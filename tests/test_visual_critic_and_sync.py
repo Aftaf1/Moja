@@ -567,6 +567,247 @@ class TestOverallVideoCritic(unittest.TestCase):
             self.assertLess(timestamps[0], 3.0)
             self.assertGreater(timestamps[-1], 44.0)
 
+    def test_dual_benchmark_evaluates_drive_and_viral_separately_with_single_our_upload(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            refs_dir = p / "refs"
+            refs_dir.mkdir()
+            our_mp4 = p / "our.mp4"
+            drive_mp4 = refs_dir / "drive_style.mp4"
+            viral_mp4 = p / "viral_topic.mp4"
+            our_mp4.write_bytes(b"o" * 30_000)
+            drive_mp4.write_bytes(b"d" * 30_000)
+            viral_mp4.write_bytes(b"v" * 30_000)
+
+            uploaded_paths = []
+            deleted_names = []
+            prompts_seen = []
+
+            class FakeFile:
+                def __init__(self, name: str, state: str):
+                    self.name = name
+                    self.state = types.SimpleNamespace(name=state)
+
+            fake_client = mock.MagicMock()
+
+            def fake_upload(file):
+                uploaded_paths.append(file)
+                return FakeFile(f"files/f_{len(uploaded_paths)}", "ACTIVE")
+
+            def fake_delete(name):
+                deleted_names.append(name)
+
+            def fake_generate(model, contents, config):
+                text_blob = " ".join(x for x in contents if isinstance(x, str))
+                prompts_seen.append(text_blob)
+                if "CURATED DRIVE REFERENCE" in text_blob:
+                    return types.SimpleNamespace(
+                        text=json.dumps({
+                            "visualStyle": 90,
+                            "framing": 88,
+                            "depth3D": 84,
+                            "captionHierarchy": 92,
+                            "polish": 86,
+                            "visualPacing": 87,
+                            "captionReadability": 91,
+                            "visualVariety": 88,
+                            "backgroundQuality": 86,
+                            "motionAndTransitions": 85,
+                            "flatStaticCardDetected": False,
+                            "duplicateLayoutDetected": False,
+                            "genericStockBgDetected": False,
+                            "penalties": [],
+                            "concreteFixes": [],
+                            "critiqueSummary": "Clean 3D glass layering and crisp caption hierarchy.",
+                        })
+                    )
+                return types.SimpleNamespace(
+                    text=json.dumps({
+                        "hookClarity2s": 82,
+                        "pacingCutRhythm": 79,
+                        "audioEnergy": 76,
+                        "retentionFeel": 80,
+                        "hookClarity": 82,
+                        "visualPacing": 79,
+                        "audioMix": 76,
+                        "motionAndTransitions": 80,
+                        "kineticTextTiming": 81,
+                        "overallVibe": 80,
+                        "flatStaticCardDetected": False,
+                        "audioDesyncDetected": False,
+                        "penalties": ["slightly_slow_hook"],
+                        "concreteFixes": ["Punch zoom on word 1."],
+                        "critiqueSummary": "Good energy but hook lags ~0.4s behind viral peer.",
+                    })
+                )
+
+            fake_client.files.upload.side_effect = fake_upload
+            fake_client.files.delete.side_effect = fake_delete
+            fake_client.models.generate_content.side_effect = fake_generate
+
+            sb = self._sample_storyboard()
+            sb["theme"] = "dev_tools"
+            sb_path = p / "sb.json"
+            sb_path.write_text(json.dumps(sb), encoding="utf-8")
+            summary_path = p / "step_summary.md"
+
+            winner = {
+                "id": "viral123",
+                "title": "Claude Code Workflow in 40 Seconds",
+                "channel": "DevExplainer",
+                "url": "https://www.youtube.com/watch?v=viral123",
+                "viewCount": 520000,
+                "score": 680000.0,
+                "query": "openai explained #shorts",
+            }
+            with (
+                mock.patch.object(competitor_agent, "_get_gemini_client", return_value=fake_client),
+                mock.patch.object(competitor_agent, "trim_video_for_gemini", side_effect=lambda vp, op, **kw: (vp, "")),
+                mock.patch.object(competitor_agent, "extract_keyframes", return_value=[]),
+                mock.patch.object(competitor_agent, "download_youtube_keyframes", return_value=[]),
+                mock.patch.object(competitor_agent, "measure_cuts", return_value={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7, "avgShotLengthSec": 2.25}),
+                mock.patch.object(competitor_agent, "_probe_audio_quality", return_value={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0}),
+                mock.patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": str(summary_path)}),
+            ):
+                critic_out = competitor_agent.run_overall_video_critic(
+                    str(our_mp4),
+                    str(refs_dir),
+                    winner,
+                    str(p),
+                    preextracted_ref_video=str(viral_mp4),
+                    sb=sb,
+                    cuts_info={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7},
+                    audio_info={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0},
+                    topic_query="openai explained #shorts",
+                )
+                scored = competitor_agent.score_our_video_quality(
+                    str(sb_path),
+                    str(our_mp4),
+                    sb["optimizationRules"],
+                    side_by_side_res=critic_out["sideBySideRes"],
+                    critic_mode_override=critic_out["criticMode"],
+                    critic_meta=critic_out["criticMeta"],
+                )
+                comp = competitor_agent.compare_quality(scored, {"scores": {"hookClarity": 85, "visualPacing": 85, "captionReadability": 85, "audioMix": 85, "scriptTightness": 85, "overallScore": 85.0}})
+                competitor_agent.write_step_summary_comparison(comp, winner, "LIVE REFRESH", "daily", our_details=scored["details"])
+
+            # our.mp4 uploaded ONCE + drive MP4 + viral MP4 = 3 uploads, ALL deleted cleanly!
+            self.assertEqual(uploaded_paths.count(str(our_mp4)), 1)
+            self.assertEqual(len(uploaded_paths), 3)
+            self.assertEqual(set(deleted_names), {"files/f_1", "files/f_2", "files/f_3"})
+            self.assertEqual(critic_out["criticMode"], "gemini_full_video_dual_benchmark")
+            self.assertTrue(scored["details"]["driveVideoUploaded"])
+            self.assertTrue(scored["details"]["viralVideoUploaded"])
+            self.assertEqual(len(prompts_seen), 2)
+            self.assertIn("depth3D", prompts_seen[0])
+            self.assertIn("captionHierarchy", prompts_seen[0])
+            self.assertIn("hookClarity2s", prompts_seen[1])
+            self.assertIn("retentionFeel", prompts_seen[1])
+            self.assertIn("openai explained #shorts", prompts_seen[1])
+
+            dr = scored["details"]["dualBenchmarks"]["driveReference"]
+            vr = scored["details"]["dualBenchmarks"]["liveViralCompetitor"]
+            # Drive: 0.25*90 + 0.20*88 + 0.20*84 + 0.20*92 + 0.15*86 = 88.2
+            # Viral: round(0.30*82 + 0.25*79 + 0.20*76 + 0.25*80, 1) = 79.5 (IEEE-754 float 79.55)
+            self.assertEqual(dr["score"], 88.2)
+            self.assertEqual(vr["score"], 79.5)
+            self.assertNotEqual(dr["score"], vr["score"])
+
+            md = summary_path.read_text(encoding="utf-8")
+            self.assertIn("Dual Benchmark Scores (Clearly Separated)", md)
+            self.assertIn("1. Drive Reference", md)
+            self.assertIn("88.2/100", md)
+            self.assertIn("2. Live Viral / Competitor", md)
+            self.assertIn("79.5/100", md)
+            self.assertIn("3D depth `84`", md)
+            self.assertIn("audio energy `76`", md)
+
+    def test_topic_query_and_competitor_selection_matches_story_topic(self) -> None:
+        sb = {
+            "theme": "dev_tools",
+            "lead": {"headline": "Claude adds faster coding tool updates"},
+            "beats": [{"narration": "Claude just upgraded coding workflows today."}],
+        }
+        queries = competitor_agent.build_story_topic_queries(sb, max_queries=3)
+        self.assertEqual(queries[0], "claude explained #shorts")
+        self.assertIn("ai coding tool #shorts", queries)
+
+        cands = [
+            {"id": "generic1", "title": "7 Simple steps to create AI Videos", "query": "ai workflow #shorts", "techAnchor": "ai", "score": 1_200_000.0},
+            {"id": "claude1", "title": "4 Levels of Using Claude Code Tools", "query": "ai workflow #shorts", "techAnchor": "claude", "score": 450_000.0},
+        ]
+        picked = competitor_agent.select_topic_matched_competitor(cands, sb)
+        self.assertEqual(picked["id"], "claude1")
+
+    def test_dual_benchmark_429_fallback_skips_second_upload_and_drops_audio_energy(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            refs_dir = p / "refs"
+            refs_dir.mkdir()
+            our_mp4 = p / "our.mp4"
+            drive_mp4 = refs_dir / "drive_ref.mp4"
+            viral_mp4 = p / "viral_ref.mp4"
+            our_mp4.write_bytes(b"o" * 30_000)
+            drive_mp4.write_bytes(b"d" * 30_000)
+            viral_mp4.write_bytes(b"v" * 30_000)
+
+            our_kfs, drive_kfs, viral_kfs = [], [], []
+            for i in range(10):
+                for lst, pref, c in (
+                    (our_kfs, "our", (20 * i % 255, 40, 160)),
+                    (drive_kfs, "ref_drive", (30, 20 * i % 255, 90)),
+                    (viral_kfs, "ref_comp", (160, 30, 20 * i % 255)),
+                ):
+                    kp = p / f"{pref}_{i+1}.jpg"
+                    _make_solid_jpg(kp, c, stripe=(i % 2 == 0))
+                    lst.append(str(kp))
+
+            video_calls = []
+
+            def fake_video_critic(*args, **kwargs):
+                video_calls.append(kwargs.get("benchmark_kind"))
+                return {}, {"mode": "fallback_needed", "fallbackReason": "our_video_upload_failed:429_rate_limit"}
+
+            kf_kinds = []
+
+            def fake_kf_critic(okfs, rkfs, **kwargs):
+                kind = kwargs.get("benchmark_kind")
+                kf_kinds.append((kind, len(okfs), len(rkfs)))
+                if kind == "drive":
+                    return {"visualStyle": 93, "framing": 92, "depth3D": 91, "captionHierarchy": 94, "polish": 92}
+                return {"hookClarity2s": 94, "pacingCutRhythm": 92, "audioEnergy": 99, "retentionFeel": 93}
+
+            def fake_extract(vp, out_dir, prefix="kf", count=3):
+                return our_kfs[:count] if prefix == "our" else drive_kfs[:count]
+
+            with (
+                mock.patch.object(competitor_agent, "extract_keyframes", side_effect=fake_extract),
+                mock.patch.object(competitor_agent, "trim_video_for_gemini", side_effect=lambda vp, op, **kw: (vp, "")),
+                mock.patch.object(competitor_agent, "analyze_side_by_side_videos", side_effect=fake_video_critic),
+                mock.patch.object(competitor_agent, "analyze_side_by_side_keyframes", side_effect=fake_kf_critic),
+            ):
+                out = competitor_agent.run_overall_video_critic(
+                    str(our_mp4),
+                    str(refs_dir),
+                    {"id": "v1", "query": "claude explained #shorts"},
+                    str(p),
+                    preextracted_ref_video=str(viral_mp4),
+                    preextracted_ref_kfs=viral_kfs,
+                    sb=self._sample_storyboard(),
+                    cuts_info={"durationSec": 18.0, "cutCount": 8, "cutsPerMin": 26.7},
+                    audio_info={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 18.0},
+                )
+
+            # Aborts second File API upload immediately after our.mp4 hits 429, runs 10-frame fallback for BOTH tracks.
+            self.assertEqual(video_calls, ["drive"])
+            self.assertEqual(kf_kinds, [("drive", 10, 10), ("viral", 10, 10)])
+            self.assertEqual(out["criticMode"], "gemini_dense_keyframes_fallback")
+            dr = out["dualBenchmarks"]["driveReference"]
+            vr = out["dualBenchmarks"]["liveViralCompetitor"]
+            self.assertLessEqual(dr["score"], 89.0)
+            self.assertLessEqual(vr["score"], 89.0)
+            self.assertIsNone(vr["rubric"]["audioEnergy"])
+
 
 if __name__ == "__main__":
     unittest.main()

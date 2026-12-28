@@ -1401,15 +1401,112 @@ def trim_video_for_gemini(
     return "", last_err
 
 
-def collect_reference_video_slice(
+THEME_TO_VIRAL_QUERIES = {
+    "ai_research": "ai model explained #shorts",
+    "dev_tools": "ai coding tool #shorts",
+    "open_source": "open source ai #shorts",
+    "safety_policy": "ai safety news #shorts",
+    "benchmarks_funding": "ai startup news #shorts",
+    "debate_opinion": "ai news explained #shorts",
+    "product_launch": "new ai tool #shorts",
+    "hardware": "nvidia ai chip #shorts",
+}
+
+TOPIC_STOPWORDS = {
+    "the", "and", "for", "that", "this", "with", "from", "into", "over", "about",
+    "just", "now", "new", "your", "their", "will", "what", "why", "how", "more",
+    "than", "then", "have", "has", "had", "are", "was", "were", "its", "can",
+    "could", "would", "should", "they", "them", "you", "our", "out", "all",
+    "one", "two", "today", "says", "said", "want", "wants", "make", "makes",
+}
+
+
+def _extract_story_topic_tokens(sb: dict) -> tuple:
+    sb = sb or {}
+    lead = sb.get("lead") if isinstance(sb.get("lead"), dict) else {}
+    theme = str(sb.get("theme") or sb.get("category") or "").strip().lower()
+    headline = str(lead.get("headline") or sb.get("headline") or "").strip()
+    hook_line = ""
+    beats = sb.get("beats") or []
+    if beats and isinstance(beats[0], dict):
+        hook_line = str(beats[0].get("narration") or "")
+    blob = " ".join([headline, hook_line, theme.replace("_", " ")]).lower()
+    anchor = _has_tech_anchor(blob)
+    raw_words = re.findall(r"[a-z0-9]{3,}", blob)
+    tokens = {w for w in raw_words if w not in TOPIC_STOPWORDS}
+    return theme, headline, anchor, tokens
+
+
+def build_story_topic_queries(
+    sb: dict = None,
+    explicit: str = "",
+    base_queries: list = None,
+    seed_offset: int = 0,
+    max_queries: int = 3,
+) -> list:
+    """Build trending Shorts search queries steered by the current story's topic/theme."""
+    if explicit:
+        return [explicit]
+    out = []
+    seen = set()
+
+    def _add(q: str) -> None:
+        qs = (q or "").strip()
+        if qs and qs.lower() not in seen:
+            seen.add(qs.lower())
+            out.append(qs)
+
+    theme, _headline, anchor, _tokens = _extract_story_topic_tokens(sb or {})
+    if anchor and anchor not in ("ai", "tech", "app", "tool", "tools"):
+        _add(f"{anchor} explained #shorts")
+    if theme in THEME_TO_VIRAL_QUERIES:
+        _add(THEME_TO_VIRAL_QUERIES[theme])
+    for q in _query_candidates(base_queries or SHORTS_QUERIES, explicit="", seed_offset=seed_offset, max_queries=max_queries):
+        _add(q)
+        if len(out) >= max_queries:
+            break
+    return out[:max_queries]
+
+
+def select_topic_matched_competitor(candidates: list, sb: dict = None) -> dict:
+    """Pick the top trending viral Short matching the story's topic (tie-breaking on viral score)."""
+    valid = [c for c in (candidates or []) if isinstance(c, dict)]
+    if not valid:
+        return {}
+    theme, _headline, anchor, story_tokens = _extract_story_topic_tokens(sb or {})
+    if not story_tokens and not anchor and not theme:
+        return valid[0]
+
+    max_score = max(float(c.get("score") or c.get("viewCount") or 1.0) for c in valid) or 1.0
+    best = valid[0]
+    best_rank = -1.0
+    for cand in valid:
+        c_title = str(cand.get("title") or "").lower()
+        c_desc = str(cand.get("description") or "").lower()[:300]
+        c_query = str(cand.get("query") or "").lower()
+        c_anchor = str(cand.get("techAnchor") or "").lower()
+        c_tokens = {w for w in re.findall(r"[a-z0-9]{3,}", f"{c_title} {c_query} {c_anchor}") if w not in TOPIC_STOPWORDS}
+        overlap = len(story_tokens & c_tokens)
+        anchor_hit = 1.0 if (anchor and (anchor in c_title or anchor == c_anchor or anchor in c_desc)) else 0.0
+        theme_q = THEME_TO_VIRAL_QUERIES.get(theme, "").replace("#shorts", "").strip().lower()
+        theme_hit = 0.5 if (theme_q and any(tok in c_title or tok in c_query for tok in theme_q.split() if len(tok) >= 4)) else 0.0
+        viral_norm = float(cand.get("score") or cand.get("viewCount") or 0.0) / max_score
+        # Topic relevance drives selection, while viral engagement breaks ties and keeps trending quality high.
+        rank = (overlap * 1.2) + (anchor_hit * 2.5) + theme_hit + (viral_norm * 1.1)
+        if rank > best_rank:
+            best_rank = rank
+            best = cand
+    return best
+
+
+def collect_drive_reference_video_slice(
     refs_dir: str,
-    preextracted_ref_video: str,
     out_dir: str,
     *,
     max_sec: float = MAX_REF_SLICE_SEC,
     max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
 ) -> tuple:
-    """Return (slice_mp4_path, source_label, error_reason) prioritizing Drive/local MP4s then competitor clip."""
+    """Return (slice_mp4_path, source_label, error_reason) strictly from Drive/local reference MP4s."""
     if refs_dir and os.path.isdir(refs_dir):
         mp4s = sorted(
             os.path.join(refs_dir, name)
@@ -1426,15 +1523,44 @@ def collect_reference_video_slice(
             if sliced:
                 return sliced, f"drive_refs({os.path.basename(mp4s[0])})", ""
             return "", f"drive_refs({os.path.basename(mp4s[0])})", err
+    return "", "none", "no_drive_reference_mp4"
+
+
+def collect_viral_reference_video_slice(
+    preextracted_ref_video: str,
+    out_dir: str,
+    *,
+    max_sec: float = MAX_REF_SLICE_SEC,
+    max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+) -> tuple:
+    """Return (slice_mp4_path, source_label, error_reason) strictly from the live viral/competitor Short."""
     if preextracted_ref_video and os.path.exists(preextracted_ref_video):
-        dest = os.path.join(out_dir, "ref_comp_eval_slice.mp4")
+        dest = os.path.join(out_dir, "ref_viral_eval_slice.mp4")
         sliced, err = trim_video_for_gemini(
             preextracted_ref_video, dest, max_sec=max_sec, max_bytes=max_bytes, copy_if_within_limit=False
         )
         if sliced:
             return sliced, "competitor_video_clip", ""
         return "", "competitor_video_clip", err
-    return "", "none", "no_reference_mp4"
+    return "", "none", "no_viral_competitor_mp4"
+
+
+def collect_reference_video_slice(
+    refs_dir: str,
+    preextracted_ref_video: str,
+    out_dir: str,
+    *,
+    max_sec: float = MAX_REF_SLICE_SEC,
+    max_bytes: int = MAX_GEMINI_VIDEO_BYTES,
+) -> tuple:
+    """Return (slice_mp4_path, source_label, error_reason) prioritizing Drive/local MP4s then competitor clip."""
+    d_slice, d_src, d_err = collect_drive_reference_video_slice(refs_dir, out_dir, max_sec=max_sec, max_bytes=max_bytes)
+    if d_slice:
+        return d_slice, d_src, ""
+    v_slice, v_src, v_err = collect_viral_reference_video_slice(preextracted_ref_video, out_dir, max_sec=max_sec, max_bytes=max_bytes)
+    if v_slice:
+        return v_slice, v_src, ""
+    return "", (d_src if d_src != "none" else v_src), (d_err if d_src != "none" else v_err)
 
 
 def compute_audio_beat_alignment(sb: dict, audio_info: dict, cuts_info: dict) -> dict:
@@ -1499,8 +1625,59 @@ def _build_overall_critic_prompt(
     motion_stats: dict,
     audio_beat_info: dict,
     fallback_reason: str = "",
+    benchmark_kind: str = "combined",
+    topic_query: str = "",
 ) -> str:
     fb_line = f"Fallback reason (File API unavailable): {fallback_reason}\n" if fallback_reason else ""
+    topic_line = f"Story topic query: {topic_query}\n" if topic_query else ""
+    common_ctx = (
+        f"{fb_line}"
+        f"{topic_line}"
+        f"Reference source: {ref_source}\n"
+        f"Storyboard modules: {[b.get('module') for b in ((sb or {}).get('beats') or [])]}\n"
+        f"Measured video cuts: {json.dumps(cuts_info or {})}\n"
+        f"Measured frame motion stats: {json.dumps(motion_stats or {})}\n"
+        f"Deterministic audio/beat alignment: {json.dumps(audio_beat_info or {})}\n"
+    )
+    if benchmark_kind == "drive":
+        return (
+            "You are a strict Senior Motion-Design Art Director auditing a rendered AI-news Short "
+            f"({mode_label}) against a CURATED DRIVE REFERENCE video.\n"
+            "DO NOT rubber-stamp generic templates. Benchmark STRICTLY against the Drive reference for:\n"
+            "1. Visual style & aesthetic craft\n"
+            "2. Framing, composition & safe zones\n"
+            "3. 3D depth (parallax, layering, elevation vs. flat 2D card)\n"
+            "4. Caption hierarchy (typography scale, contrast, legibility)\n"
+            "5. Overall polish (spacing, cleanliness, scene variety, zero template artifacts)\n"
+            "IGNORE total video length/duration and view counts.\n"
+            "Penalize HARSHLY (score below 70 on affected dimensions) if you see flat static cards, "
+            "duplicated layouts across consecutive beats, generic/empty stock backgrounds, or weak caption hierarchy.\n"
+            f"{common_ctx}"
+            "Return ONLY valid JSON:\n"
+            '{"visualStyle": int, "framing": int, "depth3D": int, "captionHierarchy": int, "polish": int, '
+            '"visualPacing": int, "captionReadability": int, "visualVariety": int, "backgroundQuality": int, '
+            '"motionAndTransitions": int, "flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, '
+            '"genericStockBgDetected": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+        )
+    if benchmark_kind == "viral":
+        return (
+            "You are a strict Senior Short-Form Retention Editor auditing a rendered AI-news Short "
+            f"({mode_label}) against a LIVE VIRAL / TRENDING COMPETITOR Short for the same story topic.\n"
+            "DO NOT rubber-stamp generic templates. Benchmark STRICTLY against the viral competitor for:\n"
+            "1. First-2s hook clarity & scroll-stop power\n"
+            "2. Pacing & cut rhythm (kinetic momentum, zero dead holds)\n"
+            "3. Audio energy (vocal punch, BGM ducking, SFX hits, sync)\n"
+            "4. Viewer retention feel (curiosity loops, payoff drive, watch-to-end pull)\n"
+            "IGNORE total video length/duration and view counts.\n"
+            "Penalize HARSHLY (score below 70 on affected dimensions) if the hook drags past 2s, pacing feels flat/slideshow-like, "
+            "kinetic text lags speech, or audio feels monotone/desynced.\n"
+            f"{common_ctx}"
+            "Return ONLY valid JSON:\n"
+            '{"hookClarity2s": int, "pacingCutRhythm": int, "audioEnergy": int, "retentionFeel": int, '
+            '"hookClarity": int, "visualPacing": int, "audioMix": int, "motionAndTransitions": int, '
+            '"kineticTextTiming": int, "overallVibe": int, "flatStaticCardDetected": bool, '
+            '"audioDesyncDetected": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+        )
     return (
         "You are a strict Senior Short-Form Video Critic auditing a rendered AI-news Short "
         f"({mode_label}) against a real reference video.\n"
@@ -1514,12 +1691,7 @@ def _build_overall_critic_prompt(
         "- Generic, empty, or unengaging stock backgrounds\n"
         "- Weak caption hierarchy, cramped text, late/desynced kinetic text, or low readability\n"
         "- Audio desync, dead air, clipping, missing/overpowering SFX, or flat monotone feel\n"
-        f"{fb_line}"
-        f"Reference source: {ref_source}\n"
-        f"Storyboard modules: {[b.get('module') for b in ((sb or {}).get('beats') or [])]}\n"
-        f"Measured video cuts: {json.dumps(cuts_info or {})}\n"
-        f"Measured frame motion stats: {json.dumps(motion_stats or {})}\n"
-        f"Deterministic audio/beat alignment: {json.dumps(audio_beat_info or {})}\n"
+        f"{common_ctx}"
         "Return ONLY valid JSON:\n"
         '{"hookClarity": int, "visualPacing": int, "captionReadability": int, "audioMix": int, '
         '"motionAndTransitions": int, "kineticTextTiming": int, "overallVibe": int, '
@@ -1542,12 +1714,16 @@ def analyze_side_by_side_videos(
     audio_beat_info: dict = None,
     max_video_bytes: int = MAX_GEMINI_VIDEO_BYTES,
     poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
+    benchmark_kind: str = "combined",
+    topic_query: str = "",
+    shared_our_upload: dict = None,
 ) -> tuple:
     """Upload the full rendered MP4 (and trimmed <=20s reference MP4 slice) to Gemini File API for overall video critique."""
     global _LAST_GEMINI_ERROR
     _LAST_GEMINI_ERROR = ""
     meta = {
         "mode": "fallback_needed",
+        "benchmarkKind": benchmark_kind,
         "ourVideoSent": False,
         "refVideoSent": False,
         "refKeyframesSent": 0,
@@ -1559,29 +1735,40 @@ def analyze_side_by_side_videos(
         meta["mode"] = "skipped_no_video"
         meta["fallbackReason"] = "missing_rendered_mp4"
         return {}, meta
-    client = _get_gemini_client()
+    client = (shared_our_upload or {}).get("client") if isinstance(shared_our_upload, dict) else None
+    if client is None:
+        client = _get_gemini_client()
     if not client:
         meta["mode"] = "skipped_no_client"
         meta["fallbackReason"] = "gemini_client_unavailable"
         return {}, meta
 
     uploaded_our = None
+    owns_our_upload = False
     uploaded_ref = None
     try:
         from google.genai import types
 
         meta["ourVideoBytes"] = os.path.getsize(our_video_path)
-        uploaded_our, our_err = _upload_video_file(
-            client,
-            our_video_path,
-            max_bytes=max_video_bytes,
-            poll_timeout_sec=poll_timeout_sec,
-        )
-        if not uploaded_our:
-            meta["fallbackReason"] = f"our_video_upload_failed:{our_err}"
-            _LAST_GEMINI_ERROR = meta["fallbackReason"]
-            print(f"WARN: Gemini File API upload failed for rendered MP4 ({meta['fallbackReason']}); will fall back to dense keyframes.")
-            return {}, meta
+        if isinstance(shared_our_upload, dict) and shared_our_upload.get("uploaded") is not None:
+            uploaded_our = shared_our_upload["uploaded"]
+        else:
+            uploaded_our, our_err = _upload_video_file(
+                client,
+                our_video_path,
+                max_bytes=max_video_bytes,
+                poll_timeout_sec=poll_timeout_sec,
+            )
+            if not uploaded_our:
+                meta["fallbackReason"] = f"our_video_upload_failed:{our_err}"
+                _LAST_GEMINI_ERROR = meta["fallbackReason"]
+                print(f"WARN: Gemini File API upload failed for rendered MP4 ({meta['fallbackReason']}); will fall back to dense keyframes.")
+                return {}, meta
+            if isinstance(shared_our_upload, dict):
+                shared_our_upload["client"] = client
+                shared_our_upload["uploaded"] = uploaded_our
+            else:
+                owns_our_upload = True
         meta["ourVideoSent"] = True
 
         ref_note = ""
@@ -1600,16 +1787,25 @@ def analyze_side_by_side_videos(
                 if any(tok in low_err for tok in ("429", "rate", "quota", "timeout", "deadline")):
                     meta["fallbackReason"] = f"ref_video_upload_failed:{ref_err}"
                     _LAST_GEMINI_ERROR = meta["fallbackReason"]
-                    print(f"WARN: Gemini File API transient limit on reference MP4 ({meta['fallbackReason']}); falling back to dense keyframes.")
+                    print(f"WARN: Gemini File API transient limit on {benchmark_kind} ref MP4 ({meta['fallbackReason']}); falling back to dense keyframes.")
                     return {}, meta
                 ref_note = f"ref_video_upload_skipped:{ref_err}"
 
         valid_ref_kfs = [] if meta["refVideoSent"] else [p for p in (ref_kfs or []) if p and os.path.exists(p)][:DENSE_KEYFRAME_COUNT]
+        if not uploaded_ref and not valid_ref_kfs and benchmark_kind in ("drive", "viral"):
+            meta["fallbackReason"] = ref_note or f"no_{benchmark_kind}_reference_media"
+            return {}, meta
+
+        ref_kind_label = (
+            "DRIVE REFERENCE"
+            if benchmark_kind == "drive"
+            else ("LIVE VIRAL/COMPETITOR SHORT" if benchmark_kind == "viral" else "REFERENCE VIDEO")
+        )
         mode = "gemini_full_video_side_by_side" if meta["refVideoSent"] else "gemini_full_video_vs_ref_keyframes"
         mode_label = (
-            "FULL RENDERED MP4 vs. REFERENCE MP4 SLICE (<=20s) via Gemini File API"
+            f"FULL RENDERED MP4 vs. {ref_kind_label} MP4 SLICE (<=20s) via Gemini File API"
             if meta["refVideoSent"]
-            else "FULL RENDERED MP4 via Gemini File API vs. reference keyframes"
+            else f"FULL RENDERED MP4 via Gemini File API vs. {ref_kind_label} keyframes"
         )
         parts = [
             _build_overall_critic_prompt(
@@ -1619,16 +1815,18 @@ def analyze_side_by_side_videos(
                 cuts_info=cuts_info or {},
                 motion_stats=motion_stats or {},
                 audio_beat_info=audio_beat_info or {},
+                benchmark_kind=benchmark_kind,
+                topic_query=topic_query,
             ),
             "=== FULL RENDERED SHORT MP4 (EVALUATE MOTION, TRANSITIONS, KINETIC TEXT TIMING, AUDIO MIX & OVERALL VIBE) ===",
             uploaded_our,
         ]
         if uploaded_ref is not None:
-            parts.append("=== REFERENCE VIDEO MP4 SLICE (COMPARE STYLE, MOTION, PACING, AUDIO ENERGY & VIBE — IGNORE TOTAL LENGTH) ===")
+            parts.append(f"=== {ref_kind_label} MP4 SLICE (<=20s — IGNORE TOTAL LENGTH) ===")
             parts.append(uploaded_ref)
         else:
             for idx, rp in enumerate(valid_ref_kfs, start=1):
-                parts.append(f"=== REFERENCE VIDEO KEYFRAME {idx}/{len(valid_ref_kfs)} ===")
+                parts.append(f"=== {ref_kind_label} KEYFRAME {idx}/{len(valid_ref_kfs)} ===")
                 with open(rp, "rb") as f:
                     parts.append(types.Part.from_bytes(data=f.read(), mime_type="image/jpeg"))
             meta["refKeyframesSent"] = len(valid_ref_kfs)
@@ -1650,10 +1848,11 @@ def analyze_side_by_side_videos(
         err_msg = f"{type(exc).__name__}:{str(exc)[:180]}"
         _LAST_GEMINI_ERROR = err_msg
         meta["fallbackReason"] = f"gemini_video_eval_failed:{err_msg}"
-        print(f"WARN: full-video Gemini critic skipped ({meta['fallbackReason']}); will fall back to dense keyframes.")
+        print(f"WARN: full-video Gemini critic ({benchmark_kind}) skipped ({meta['fallbackReason']}); will fall back to dense keyframes.")
         return {}, meta
     finally:
-        _safe_delete_gemini_file(client, uploaded_our)
+        if owns_our_upload:
+            _safe_delete_gemini_file(client, uploaded_our)
         _safe_delete_gemini_file(client, uploaded_ref)
 
 
@@ -1668,6 +1867,8 @@ def analyze_side_by_side_keyframes(
     audio_beat_info: dict = None,
     fallback_reason: str = "",
     max_frames: int = 12,
+    benchmark_kind: str = "combined",
+    topic_query: str = "",
 ) -> dict:
     """Pass dense rendered keyframes (8-12 spanning start/middle/end) alongside reference keyframes to Gemini Vision."""
     global _LAST_GEMINI_ERROR
@@ -1681,15 +1882,22 @@ def analyze_side_by_side_keyframes(
     try:
         from google.genai import types
 
+        ref_kind_label = (
+            "DRIVE REFERENCE"
+            if benchmark_kind == "drive"
+            else ("LIVE VIRAL/COMPETITOR" if benchmark_kind == "viral" else "REFERENCE VIDEO")
+        )
         parts = [
             _build_overall_critic_prompt(
-                mode_label=f"SIDE-BY-SIDE DENSE KEYFRAMES ({len(valid_our)} rendered vs {len(valid_ref)} ref spanning start/middle/end)",
+                mode_label=f"SIDE-BY-SIDE DENSE KEYFRAMES ({len(valid_our)} rendered vs {len(valid_ref)} {ref_kind_label.lower()} spanning start/middle/end)",
                 ref_source=ref_source,
                 sb=sb,
                 cuts_info=cuts_info,
                 motion_stats=motion_stats,
                 audio_beat_info=audio_beat_info or {},
                 fallback_reason=fallback_reason,
+                benchmark_kind=benchmark_kind,
+                topic_query=topic_query,
             )
         ]
         for idx, kp in enumerate(valid_our, start=1):
@@ -1710,8 +1918,218 @@ def analyze_side_by_side_keyframes(
         return parsed if isinstance(parsed, dict) else {}
     except Exception as exc:
         _LAST_GEMINI_ERROR = str(exc)[:240]
-        print(f"WARN: side-by-side Gemini keyframe critic skipped ({_LAST_GEMINI_ERROR})")
+        print(f"WARN: side-by-side Gemini keyframe critic ({benchmark_kind}) skipped ({_LAST_GEMINI_ERROR})")
         return {}
+
+
+def _is_shared_our_upload_failure(reason: str) -> bool:
+    low = (reason or "").lower()
+    return ("our_video_upload_failed" in low) or ("our_video_prep_failed" in low)
+
+
+def _compute_drive_benchmark_record(
+    res: dict,
+    *,
+    available: bool,
+    mode: str,
+    source: str,
+    video_uploaded: bool,
+    keyframes_count: int,
+    fallback_reason: str,
+) -> dict:
+    rec = {
+        "status": "scored" if res else ("unavailable" if not available else "fallback_only"),
+        "mode": mode if available else "unavailable",
+        "source": source,
+        "sliceSecMax": int(MAX_REF_SLICE_SEC),
+        "videoUploaded": bool(video_uploaded),
+        "keyframesCount": int(keyframes_count),
+        "fallbackReason": fallback_reason,
+        "score": None,
+        "rubric": {},
+        "flags": {},
+        "penalties": [str(x) for x in ((res or {}).get("penalties") or []) if str(x).strip()],
+        "concreteFixes": [str(x) for x in ((res or {}).get("concreteFixes") or []) if str(x).strip()],
+        "critiqueSummary": str((res or {}).get("critiqueSummary") or "").strip(),
+    }
+    if not res:
+        return rec
+    def _pick(key: str, *fallbacks: str):
+        for k in (key, *fallbacks):
+            v = res.get(k)
+            if isinstance(v, (int, float)):
+                return _clamp_score(float(v))
+        return None
+    rubric = {
+        "visualStyle": _pick("visualStyle", "backgroundQuality", "visualVariety"),
+        "framing": _pick("framing", "visualVariety", "visualPacing"),
+        "depth3D": _pick("depth3D", "motionAndTransitions", "backgroundQuality"),
+        "captionHierarchy": _pick("captionHierarchy", "captionReadability"),
+        "polish": _pick("polish", "visualVariety", "visualPacing"),
+    }
+    weights = {"visualStyle": 0.25, "framing": 0.20, "depth3D": 0.20, "captionHierarchy": 0.20, "polish": 0.15}
+    present = [(k, v) for k, v in rubric.items() if v is not None]
+    if present:
+        wsum = sum(weights[k] for k, _ in present) or 1.0
+        raw_score = sum(weights[k] * v for k, v in present) / wsum
+    else:
+        raw_score = 0.0
+    flags = {
+        "flatStaticCardDetected": bool(res.get("flatStaticCardDetected")),
+        "duplicateLayoutDetected": bool(res.get("duplicateLayoutDetected")),
+        "genericStockBgDetected": bool(res.get("genericStockBgDetected")),
+    }
+    if any(flags.values()):
+        raw_score = min(raw_score, 78.0)
+    elif mode == "gemini_dense_keyframes_fallback":
+        raw_score = min(raw_score, 89.0)
+    rec["score"] = round(raw_score, 1)
+    rec["rubric"] = rubric
+    rec["flags"] = flags
+    return rec
+
+
+def _compute_viral_benchmark_record(
+    res: dict,
+    *,
+    available: bool,
+    mode: str,
+    source: str,
+    topic_query: str,
+    winner: dict,
+    video_uploaded: bool,
+    keyframes_count: int,
+    fallback_reason: str,
+) -> dict:
+    w = winner if isinstance(winner, dict) else {}
+    rec = {
+        "status": "scored" if res else ("unavailable" if not available else "fallback_only"),
+        "mode": mode if available else "unavailable",
+        "source": source,
+        "topicQuery": topic_query,
+        "winner": {
+            "id": w.get("id", ""),
+            "title": w.get("title", ""),
+            "channel": w.get("channel", ""),
+            "url": w.get("url", ""),
+            "viewCount": int(w.get("viewCount") or 0),
+            "engagementScore": float(w.get("score") or 0.0),
+        } if w else {},
+        "sliceSecMax": int(MAX_REF_SLICE_SEC),
+        "videoUploaded": bool(video_uploaded),
+        "keyframesCount": int(keyframes_count),
+        "fallbackReason": fallback_reason,
+        "score": None,
+        "rubric": {},
+        "flags": {},
+        "penalties": [str(x) for x in ((res or {}).get("penalties") or []) if str(x).strip()],
+        "concreteFixes": [str(x) for x in ((res or {}).get("concreteFixes") or []) if str(x).strip()],
+        "critiqueSummary": str((res or {}).get("critiqueSummary") or "").strip(),
+    }
+    if not res:
+        return rec
+    is_full_video = mode.startswith("gemini_full_video")
+    def _pick(key: str, *fallbacks: str):
+        for k in (key, *fallbacks):
+            v = res.get(k)
+            if isinstance(v, (int, float)):
+                return _clamp_score(float(v))
+        return None
+    rubric = {
+        "hookClarity2s": _pick("hookClarity2s", "hookClarity"),
+        "pacingCutRhythm": _pick("pacingCutRhythm", "visualPacing", "motionAndTransitions"),
+        # Never fabricate audio energy from silent fallback keyframes.
+        "audioEnergy": _pick("audioEnergy", "audioMix") if is_full_video else None,
+        "retentionFeel": _pick("retentionFeel", "overallVibe", "visualPacing"),
+    }
+    weights = {"hookClarity2s": 0.30, "pacingCutRhythm": 0.25, "audioEnergy": 0.20, "retentionFeel": 0.25}
+    present = [(k, v) for k, v in rubric.items() if v is not None]
+    if present:
+        wsum = sum(weights[k] for k, _ in present) or 1.0
+        raw_score = sum(weights[k] * v for k, v in present) / wsum
+    else:
+        raw_score = 0.0
+    flags = {
+        "flatStaticCardDetected": bool(res.get("flatStaticCardDetected")),
+        "audioDesyncDetected": bool(res.get("audioDesyncDetected")),
+    }
+    if any(flags.values()):
+        raw_score = min(raw_score, 78.0)
+    elif mode == "gemini_dense_keyframes_fallback":
+        raw_score = min(raw_score, 89.0)
+    rec["score"] = round(raw_score, 1)
+    rec["rubric"] = rubric
+    rec["flags"] = flags
+    return rec
+
+
+def _merge_dual_critic_results(drive_res: dict, viral_res: dict, drive_mode: str, viral_mode: str) -> dict:
+    """Combine complementary Drive (visual craft) and Viral (hook/pacing/audio/retention) signals for scoring."""
+    if not drive_res and not viral_res:
+        return {}
+    if drive_res and not viral_res:
+        return dict(drive_res)
+    if viral_res and not drive_res:
+        return dict(viral_res)
+
+    merged = {}
+    def _num(d: dict, *keys: str):
+        for k in keys:
+            v = d.get(k)
+            if isinstance(v, (int, float)):
+                return float(v)
+        return None
+
+    def _avg(vals: list):
+        clean = [v for v in vals if v is not None]
+        return round(sum(clean) / len(clean), 1) if clean else None
+
+    for key, val in [
+        ("hookClarity", _num(viral_res, "hookClarity2s", "hookClarity") or _num(drive_res, "hookClarity")),
+        ("visualPacing", _avg([_num(drive_res, "visualPacing", "visualStyle", "polish"), _num(viral_res, "pacingCutRhythm", "visualPacing")])),
+        ("captionReadability", _avg([_num(drive_res, "captionHierarchy", "captionReadability"), _num(viral_res, "kineticTextTiming")])),
+        ("audioMix", _num(viral_res, "audioEnergy", "audioMix") if viral_mode.startswith("gemini_full_video") else None),
+        ("motionAndTransitions", _avg([_num(drive_res, "depth3D", "motionAndTransitions"), _num(viral_res, "motionAndTransitions", "pacingCutRhythm")])),
+        ("kineticTextTiming", _num(viral_res, "kineticTextTiming")),
+        ("overallVibe", _avg([_num(drive_res, "polish"), _num(viral_res, "retentionFeel", "overallVibe")])),
+        ("visualVariety", _avg([_num(drive_res, "visualVariety", "visualStyle"), _num(viral_res, "visualVariety")])),
+        ("backgroundQuality", _avg([_num(drive_res, "backgroundQuality", "depth3D"), _num(viral_res, "backgroundQuality")])),
+    ]:
+        if val is not None:
+            merged[key] = val
+
+    merged["flatStaticCardDetected"] = bool(drive_res.get("flatStaticCardDetected") or viral_res.get("flatStaticCardDetected"))
+    merged["duplicateLayoutDetected"] = bool(drive_res.get("duplicateLayoutDetected") or viral_res.get("duplicateLayoutDetected"))
+    merged["genericStockBgDetected"] = bool(drive_res.get("genericStockBgDetected") or viral_res.get("genericStockBgDetected"))
+    merged["audioDesyncDetected"] = bool(viral_res.get("audioDesyncDetected") or drive_res.get("audioDesyncDetected"))
+
+    penalties = []
+    for tag, src in (("drive", drive_res), ("viral", viral_res)):
+        for p in src.get("penalties") or []:
+            ps = str(p).strip()
+            if ps:
+                labeled = f"[{tag}] {ps}" if not ps.startswith("[") else ps
+                if labeled not in penalties:
+                    penalties.append(labeled)
+    merged["penalties"] = penalties
+
+    fixes = []
+    for tag, src in (("drive", drive_res), ("viral", viral_res)):
+        for fx in src.get("concreteFixes") or []:
+            fxs = str(fx).strip()
+            if fxs:
+                labeled = f"[{tag}] {fxs}" if not fxs.startswith("[") else fxs
+                if labeled not in fixes:
+                    fixes.append(labeled)
+    merged["concreteFixes"] = fixes
+
+    parts = []
+    if drive_res.get("critiqueSummary"):
+        parts.append(f"Drive ({drive_mode}): {str(drive_res['critiqueSummary']).strip()}")
+    if viral_res.get("critiqueSummary"):
+        parts.append(f"Viral ({viral_mode}): {str(viral_res['critiqueSummary']).strip()}")
+    merged["critiqueSummary"] = " | ".join(parts)
+    return merged
 
 
 def run_overall_video_critic(
@@ -1729,44 +2147,46 @@ def run_overall_video_critic(
     max_video_bytes: int = MAX_GEMINI_VIDEO_BYTES,
     max_ref_slice_sec: float = MAX_REF_SLICE_SEC,
     poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
+    topic_query: str = "",
 ) -> dict:
-    """Evaluate overall Short quality via Gemini File API (full MP4 + <=20s ref slice), falling back cleanly to 8-12 dense keyframes."""
+    """Benchmark rendered Short against BOTH Drive Reference (<=20s, visual craft) AND Live Viral/Competitor Short (<=20s, hook/pacing/audio/retention)."""
     our_present = bool(our_video_path and os.path.exists(our_video_path))
     our_kfs = (
         extract_keyframes(our_video_path, out_dir, prefix="our", count=dense_frame_count)
         if our_present
         else []
     )
-    ref_kfs, ref_kf_source = collect_reference_keyframes(
-        refs_dir,
-        ref_winner,
-        out_dir,
-        preextracted_kfs=preextracted_ref_kfs or [],
-        max_frames=dense_frame_count,
-    )
     motion_stats = compute_frame_motion_stats(our_kfs)
     eff_audio = audio_info if audio_info is not None else (_probe_audio_quality(our_video_path) if our_present else {})
     audio_beat_info = compute_audio_beat_alignment(sb or {}, eff_audio, cuts_info or {})
 
-    ref_slice_path, ref_video_source, ref_slice_err = collect_reference_video_slice(
-        refs_dir,
-        preextracted_ref_video,
-        out_dir,
-        max_sec=max_ref_slice_sec,
-        max_bytes=max_video_bytes,
+    # Separate Drive Reference media vs. Live Viral/Competitor media (never overwrite one with the other)
+    drive_kfs, drive_kf_source = collect_reference_keyframes(
+        refs_dir, {}, out_dir, preextracted_kfs=[], max_frames=dense_frame_count
     )
+    drive_slice_path, drive_video_source, drive_slice_err = collect_drive_reference_video_slice(
+        refs_dir, out_dir, max_sec=max_ref_slice_sec, max_bytes=max_video_bytes
+    )
+    drive_available = bool(drive_slice_path or drive_kfs)
 
-    sbs_res = {}
-    critic_mode = "deterministic_frame_diff_fallback" if our_present else "storyboard_only"
-    critic_meta = {
-        "mode": critic_mode,
-        "ourVideoSent": False,
-        "refVideoSent": False,
-        "refVideoSource": ref_video_source,
-        "refKeyframesSent": 0,
-        "fallbackReason": ref_slice_err if (our_present and not ref_slice_path) else "",
-        "audioBeatAlignment": audio_beat_info,
-    }
+    viral_kfs = [p for p in (preextracted_ref_kfs or []) if p and os.path.exists(p)][:dense_frame_count]
+    viral_kf_source = "competitor_video_clip" if viral_kfs else "none"
+    if not viral_kfs and isinstance(ref_winner, dict) and (ref_winner.get("id") or ref_winner.get("thumbnail")):
+        yt_kfs = download_youtube_keyframes(
+            str(ref_winner.get("id") or ""), out_dir, str(ref_winner.get("thumbnail") or ""), count=dense_frame_count
+        )
+        if yt_kfs:
+            viral_kfs = yt_kfs
+            viral_kf_source = "competitor_youtube_frames"
+    viral_slice_path, viral_video_source, viral_slice_err = collect_viral_reference_video_slice(
+        preextracted_ref_video, out_dir, max_sec=max_ref_slice_sec, max_bytes=max_video_bytes
+    )
+    viral_available = bool(viral_slice_path or viral_kfs)
+    eff_topic_query = topic_query or str((ref_winner or {}).get("query") or "")
+
+    drive_res, drive_mode, drive_fb, drive_vid_sent = {}, ("unavailable" if not drive_available else "deterministic_frame_diff_fallback"), (drive_slice_err if not drive_slice_path else ""), False
+    viral_res, viral_mode, viral_fb, viral_vid_sent = {}, ("unavailable" if not viral_available else "deterministic_frame_diff_fallback"), (viral_slice_err if not viral_slice_path else ""), False
+    our_vid_sent = False
 
     if our_present:
         our_upload_path, our_prep_err = trim_video_for_gemini(
@@ -1776,63 +2196,206 @@ def run_overall_video_critic(
             max_bytes=max_video_bytes,
             copy_if_within_limit=False,
         )
-        if our_upload_path:
-            video_res, v_meta = analyze_side_by_side_videos(
-                our_upload_path,
-                ref_slice_path,
-                ref_kfs=ref_kfs,
-                ref_source=ref_video_source if ref_slice_path else ref_kf_source,
-                sb=sb or {},
-                cuts_info=cuts_info or {},
-                motion_stats=motion_stats,
-                audio_beat_info=audio_beat_info,
-                max_video_bytes=max_video_bytes,
-                poll_timeout_sec=poll_timeout_sec,
-            )
-            critic_meta.update(v_meta)
-            critic_meta["refVideoSource"] = ref_video_source
-            critic_meta["audioBeatAlignment"] = audio_beat_info
-            if video_res:
-                sbs_res = video_res
-                critic_mode = v_meta["mode"]
-        else:
-            critic_meta["fallbackReason"] = f"our_video_prep_failed:{our_prep_err}"
+        shared_our_upload = {"client": None, "uploaded": None}
+        shared_failed_reason = ""
+        try:
+            if not our_upload_path:
+                shared_failed_reason = f"our_video_prep_failed:{our_prep_err}"
+            else:
+                # Track 1: Drive Reference (visual style, framing, 3D depth, caption hierarchy, polish)
+                if drive_available:
+                    d_res, d_meta = analyze_side_by_side_videos(
+                        our_upload_path,
+                        drive_slice_path,
+                        ref_kfs=drive_kfs,
+                        ref_source=drive_video_source if drive_slice_path else drive_kf_source,
+                        sb=sb or {},
+                        cuts_info=cuts_info or {},
+                        motion_stats=motion_stats,
+                        audio_beat_info=audio_beat_info,
+                        max_video_bytes=max_video_bytes,
+                        poll_timeout_sec=poll_timeout_sec,
+                        benchmark_kind="drive",
+                        topic_query=eff_topic_query,
+                        shared_our_upload=shared_our_upload,
+                    )
+                    our_vid_sent = our_vid_sent or bool(d_meta.get("ourVideoSent"))
+                    drive_vid_sent = bool(d_meta.get("refVideoSent"))
+                    if d_res:
+                        drive_res = d_res
+                        drive_mode = d_meta["mode"]
+                        drive_fb = str(d_meta.get("fallbackReason") or "")
+                    else:
+                        drive_fb = str(d_meta.get("fallbackReason") or _LAST_GEMINI_ERROR or "file_api_unavailable")
+                        if _is_shared_our_upload_failure(drive_fb):
+                            shared_failed_reason = drive_fb
 
-        # Graceful fallback: denser frame sample (8-12 keyframes spanning start/middle/end) + deterministic metrics
-        if not sbs_res:
-            fb_reason = critic_meta.get("fallbackReason") or _LAST_GEMINI_ERROR or "file_api_unavailable"
-            critic_meta["fallbackReason"] = fb_reason
-            if our_kfs and ref_kfs:
-                kf_res = analyze_side_by_side_keyframes(
+                # Track 2: Live Viral / Competitor Short (first-2s hook clarity, pacing/cut rhythm, audio energy, retention)
+                if viral_available and not shared_failed_reason:
+                    v_res, v_meta = analyze_side_by_side_videos(
+                        our_upload_path,
+                        viral_slice_path,
+                        ref_kfs=viral_kfs,
+                        ref_source=viral_video_source if viral_slice_path else viral_kf_source,
+                        sb=sb or {},
+                        cuts_info=cuts_info or {},
+                        motion_stats=motion_stats,
+                        audio_beat_info=audio_beat_info,
+                        max_video_bytes=max_video_bytes,
+                        poll_timeout_sec=poll_timeout_sec,
+                        benchmark_kind="viral",
+                        topic_query=eff_topic_query,
+                        shared_our_upload=shared_our_upload,
+                    )
+                    our_vid_sent = our_vid_sent or bool(v_meta.get("ourVideoSent"))
+                    viral_vid_sent = bool(v_meta.get("refVideoSent"))
+                    if v_res:
+                        viral_res = v_res
+                        viral_mode = v_meta["mode"]
+                        viral_fb = str(v_meta.get("fallbackReason") or "")
+                    else:
+                        viral_fb = str(v_meta.get("fallbackReason") or _LAST_GEMINI_ERROR or "file_api_unavailable")
+                        if _is_shared_our_upload_failure(viral_fb):
+                            shared_failed_reason = viral_fb
+                elif viral_available and shared_failed_reason:
+                    viral_fb = shared_failed_reason
+        finally:
+            if shared_our_upload.get("uploaded") is not None:
+                _safe_delete_gemini_file(shared_our_upload.get("client"), shared_our_upload.get("uploaded"))
+
+        # Graceful 429 / timeout / size-limit fallback: dense 8-12 keyframes spanning start/middle/end
+        if drive_available and not drive_res:
+            fb_r = drive_fb or shared_failed_reason or "file_api_unavailable"
+            drive_fb = fb_r
+            if our_kfs and drive_kfs:
+                dk_res = analyze_side_by_side_keyframes(
                     our_kfs,
-                    ref_kfs,
-                    ref_source=ref_kf_source,
+                    drive_kfs,
+                    ref_source=drive_kf_source,
                     sb=sb or {},
                     cuts_info=cuts_info or {},
                     motion_stats=motion_stats,
                     audio_beat_info=audio_beat_info,
-                    fallback_reason=fb_reason,
+                    fallback_reason=fb_r,
                     max_frames=dense_frame_count,
+                    benchmark_kind="drive",
+                    topic_query=eff_topic_query,
                 )
-                if kf_res:
-                    sbs_res = kf_res
-                    critic_mode = "gemini_dense_keyframes_fallback"
-                    critic_meta["mode"] = critic_mode
-                    critic_meta["refKeyframesSent"] = len(ref_kfs[:dense_frame_count])
+                if dk_res:
+                    drive_res = dk_res
+                    drive_mode = "gemini_dense_keyframes_fallback"
                 else:
-                    critic_mode = "deterministic_frame_diff_fallback"
-                    critic_meta["mode"] = critic_mode
+                    drive_mode = "deterministic_frame_diff_fallback"
             else:
-                critic_mode = "deterministic_frame_diff_fallback"
-                critic_meta["mode"] = critic_mode
+                drive_mode = "deterministic_frame_diff_fallback"
+
+        if viral_available and not viral_res:
+            fb_r = viral_fb or shared_failed_reason or "file_api_unavailable"
+            viral_fb = fb_r
+            if our_kfs and viral_kfs:
+                vk_res = analyze_side_by_side_keyframes(
+                    our_kfs,
+                    viral_kfs,
+                    ref_source=viral_kf_source,
+                    sb=sb or {},
+                    cuts_info=cuts_info or {},
+                    motion_stats=motion_stats,
+                    audio_beat_info=audio_beat_info,
+                    fallback_reason=fb_r,
+                    max_frames=dense_frame_count,
+                    benchmark_kind="viral",
+                    topic_query=eff_topic_query,
+                )
+                if vk_res:
+                    viral_res = vk_res
+                    viral_mode = "gemini_dense_keyframes_fallback"
+                else:
+                    viral_mode = "deterministic_frame_diff_fallback"
+            else:
+                viral_mode = "deterministic_frame_diff_fallback"
+    else:
+        drive_mode = "storyboard_only"
+        viral_mode = "storyboard_only"
+
+    drive_record = _compute_drive_benchmark_record(
+        drive_res,
+        available=drive_available,
+        mode=drive_mode,
+        source=drive_video_source if drive_vid_sent else drive_kf_source,
+        video_uploaded=drive_vid_sent,
+        keyframes_count=len(drive_kfs),
+        fallback_reason=drive_fb,
+    )
+    viral_record = _compute_viral_benchmark_record(
+        viral_res,
+        available=viral_available,
+        mode=viral_mode,
+        source=viral_video_source if viral_vid_sent else viral_kf_source,
+        topic_query=eff_topic_query,
+        winner=ref_winner,
+        video_uploaded=viral_vid_sent,
+        keyframes_count=len(viral_kfs),
+        fallback_reason=viral_fb,
+    )
+
+    merged_res = _merge_dual_critic_results(drive_res, viral_res, drive_mode, viral_mode)
+    if drive_vid_sent and viral_vid_sent:
+        overall_mode = "gemini_full_video_dual_benchmark"
+    elif drive_mode.startswith("gemini_full_video") or viral_mode.startswith("gemini_full_video"):
+        overall_mode = (
+            drive_mode
+            if drive_mode.startswith("gemini_full_video")
+            else viral_mode
+        )
+    elif drive_mode == "gemini_dense_keyframes_fallback" or viral_mode == "gemini_dense_keyframes_fallback":
+        overall_mode = "gemini_dense_keyframes_fallback"
+    elif not our_present:
+        overall_mode = "storyboard_only"
+    else:
+        overall_mode = "deterministic_frame_diff_fallback"
+
+    fb_reasons = []
+    if drive_fb:
+        fb_reasons.append(f"drive:{drive_fb}")
+    if viral_fb and viral_fb != drive_fb:
+        fb_reasons.append(f"viral:{viral_fb}")
+    elif viral_fb and not drive_fb:
+        fb_reasons.append(f"viral:{viral_fb}")
+    combined_fb = " | ".join(fb_reasons)
+
+    primary_ref_kfs = drive_kfs if drive_kfs else viral_kfs
+    primary_ref_source = (
+        f"{drive_record['source']}+{viral_record['source']}"
+        if (drive_available and viral_available)
+        else (drive_record["source"] if drive_available else viral_record["source"])
+    )
+    ref_video_sources = [s for s in (drive_video_source if drive_vid_sent else "", viral_video_source if viral_vid_sent else "") if s]
+    critic_meta = {
+        "mode": overall_mode,
+        "ourVideoSent": our_vid_sent,
+        "refVideoSent": bool(drive_vid_sent or viral_vid_sent),
+        "driveVideoSent": drive_vid_sent,
+        "viralVideoSent": viral_vid_sent,
+        "refVideoSource": "+".join(ref_video_sources) if ref_video_sources else "none",
+        "refKeyframesSent": (len(drive_kfs) if drive_mode == "gemini_dense_keyframes_fallback" else 0) + (len(viral_kfs) if viral_mode == "gemini_dense_keyframes_fallback" else 0),
+        "fallbackReason": combined_fb,
+        "audioBeatAlignment": audio_beat_info,
+        "dualBenchmarks": {
+            "driveReference": drive_record,
+            "liveViralCompetitor": viral_record,
+        },
+    }
 
     return {
-        "sideBySideRes": sbs_res,
-        "criticMode": critic_mode,
+        "sideBySideRes": merged_res,
+        "criticMode": overall_mode,
         "criticMeta": critic_meta,
+        "dualBenchmarks": critic_meta["dualBenchmarks"],
         "ourKeyframes": our_kfs,
-        "refKeyframes": ref_kfs,
-        "refKeyframeSource": ref_video_source if critic_meta.get("refVideoSent") else ref_kf_source,
+        "refKeyframes": primary_ref_kfs,
+        "driveKeyframes": drive_kfs,
+        "viralKeyframes": viral_kfs,
+        "refKeyframeSource": primary_ref_source,
         "motionStats": motion_stats,
         "audioBeatAlignment": audio_beat_info,
     }
@@ -2191,9 +2754,17 @@ def score_our_video_quality(
             "sideBySideMode": side_by_side_mode,
             "ourVideoUploaded": bool(cmeta.get("ourVideoSent")),
             "refVideoUploaded": bool(cmeta.get("refVideoSent")),
+            "driveVideoUploaded": bool(cmeta.get("driveVideoSent")),
+            "viralVideoUploaded": bool(cmeta.get("viralVideoSent")),
             "refVideoSource": str(cmeta.get("refVideoSource") or "none"),
             "fallbackReason": str(cmeta.get("fallbackReason") or ""),
             "overallVideoMetrics": overall_video_metrics,
+            "dualBenchmarks": _cap_dual_benchmarks_on_hard_fail(
+                cmeta.get("dualBenchmarks"),
+                zero_cuts=(video_present and vid_dur >= 10.0 and cuts_pm == 0.0),
+                flat_static=flat_static_flag,
+                audio_desync=audio_desync_flag,
+            ),
             "ourKeyframesCount": len([p for p in (our_keyframes or []) if p and os.path.exists(p)]),
             "refKeyframesCount": len([p for p in (ref_keyframes or []) if p and os.path.exists(p)]),
             "refKeyframeSource": ref_keyframe_source,
@@ -2365,6 +2936,72 @@ def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, m
     }
 
 
+def _cap_dual_benchmarks_on_hard_fail(
+    dual_bms: dict,
+    *,
+    zero_cuts: bool = False,
+    flat_static: bool = False,
+    audio_desync: bool = False,
+) -> dict:
+    if not isinstance(dual_bms, dict) or not dual_bms:
+        return {}
+    out = {}
+    for key in ("driveReference", "liveViralCompetitor"):
+        src = dual_bms.get(key)
+        if not isinstance(src, dict):
+            continue
+        rec = dict(src)
+        rec_score = rec.get("score")
+        if isinstance(rec_score, (int, float)):
+            if zero_cuts or flat_static or (key == "liveViralCompetitor" and audio_desync):
+                rec["score"] = round(min(float(rec_score), 78.0), 1)
+                if zero_cuts and "low_real_scene_cuts_cap" not in rec.get("penalties", []):
+                    rec["penalties"] = list(rec.get("penalties") or []) + ["low_real_scene_cuts_cap"]
+        out[key] = rec
+    return out
+
+
+def _format_dual_benchmark_markdown_lines(dual_bms: dict) -> list:
+    if not isinstance(dual_bms, dict) or not dual_bms:
+        return []
+    dr = dual_bms.get("driveReference") or {}
+    vr = dual_bms.get("liveViralCompetitor") or {}
+
+    def _fmt_score(rec: dict) -> str:
+        s = rec.get("score")
+        return f"**{float(s):.1f}/100**" if isinstance(s, (int, float)) else "`n/a`"
+
+    def _fmt_kv(rubric: dict, pairs: list) -> str:
+        chunks = []
+        for k, label in pairs:
+            v = (rubric or {}).get(k)
+            chunks.append(f"{label} `{v:.0f}`" if isinstance(v, (int, float)) else f"{label} `n/a`")
+        return " | ".join(chunks)
+
+    dr_sub = _fmt_kv(dr.get("rubric") or {}, [
+        ("visualStyle", "style"), ("framing", "framing"), ("depth3D", "3D depth"),
+        ("captionHierarchy", "captions"), ("polish", "polish"),
+    ])
+    vr_sub = _fmt_kv(vr.get("rubric") or {}, [
+        ("hookClarity2s", "2s hook"), ("pacingCutRhythm", "pacing"),
+        ("audioEnergy", "audio energy"), ("retentionFeel", "retention"),
+    ])
+    w = vr.get("winner") or {}
+    vr_src = (
+        f"[{w.get('title', 'N/A')}]({w.get('url', '')}) (`{vr.get('topicQuery', 'n/a')}`)"
+        if w.get("url")
+        else f"`{vr.get('source', 'none')}` (`{vr.get('topicQuery', 'n/a')}`)"
+    )
+    return [
+        "",
+        "### Dual Benchmark Scores (Clearly Separated)",
+        "| Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |",
+        "|---|---|---|---:|---|---|",
+        f"| **1. Drive Reference** (<=20s) | `{dr.get('source', 'none')}` | `{dr.get('mode', 'unavailable')}` | {_fmt_score(dr)} | {dr_sub} | `{dr.get('fallbackReason') or 'none'}` |",
+        f"| **2. Live Viral / Competitor** (<=20s) | {vr_src} | `{vr.get('mode', 'unavailable')}` | {_fmt_score(vr)} | {vr_sub} | `{vr.get('fallbackReason') or 'none'}` |",
+    ]
+
+
 def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_status: str, mode: str, drive_status: dict = None, our_details: dict = None):
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not summary_path or not comparison:
@@ -2392,14 +3029,18 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         f"## MojaWire Quality Comparison (`mode={mode}`)",
         f"- **Reference Basis:** `{comparison.get('referenceBasis', 'competitor_cache_only')}` | **Drive Refs:** {drive_str}",
         "- **Reference Scope:** visual style, framing, caption layout, audio mix & pacing **only** (total length is chosen dynamically per story: 25-45s typical, max 60s)",
-        f"- **Overall Video Critic:** `{od.get('sideBySideMode', 'n/a')}` (our_mp4=`{od.get('ourVideoUploaded', False)}`, ref_mp4=`{od.get('refVideoUploaded', False)}` from `{od.get('refVideoSource', 'none')}`, keyframes=`{od.get('ourKeyframesCount', 0)}/{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`, audio_beat_aligned=`{align_info.get('audioBeatAligned', 'n/a')}`){fb_note}",
+        f"- **Overall Video Critic:** `{od.get('sideBySideMode', 'n/a')}` (our_mp4=`{od.get('ourVideoUploaded', False)}`, drive_mp4=`{od.get('driveVideoUploaded', False)}`, viral_mp4=`{od.get('viralVideoUploaded', False)}`, keyframes=`{od.get('ourKeyframesCount', 0)}/{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`, audio_beat_aligned=`{align_info.get('audioBeatAligned', 'n/a')}`){fb_note}",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
+    ]
+    lines.extend(_format_dual_benchmark_markdown_lines(od.get("dualBenchmarks") or {}))
+    lines.extend([
         "",
+        "### Combined Quality Matrix",
         "| Quality Dimension | MojaWire | Reference | Delta |",
         "|---|---:|---:|---:|",
-    ]
+    ])
     for key in list(QUALITY_DIMENSIONS) + ["overallScore"]:
         d = float(deltas.get(key, 0.0))
         sign = "+" if d >= 0 else ""
@@ -2416,7 +3057,13 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         print(f"[Summary] WARN: could not write GITHUB_STEP_SUMMARY: {exc}")
 
 
-def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: bool = False, ref_kf_out_dir: str = "") -> dict:
+def run_shorts_track(
+    queries: list,
+    cached_candidates: list = None,
+    cache_hit: bool = False,
+    ref_kf_out_dir: str = "",
+    story_sb: dict = None,
+) -> dict:
     if cache_hit and cached_candidates:
         print(f"[Shorts Track] Cache HIT — reusing {len(cached_candidates)} cached reference(s) (0 search.list calls).")
         candidates = list(cached_candidates)
@@ -2433,7 +3080,9 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
     if not candidates:
         return {"status": "no_candidates", "query": discovery.get("query"), "discovery": discovery, "candidates": []}
 
-    winner = candidates[0]
+    winner = select_topic_matched_competitor(candidates, story_sb)
+    if winner.get("query"):
+        discovery["query"] = winner["query"]
     tmp_dir = tempfile.mkdtemp(prefix="moja_comp_short_")
     try:
         clip_path = os.path.join(tmp_dir, "short_winner.mp4")
@@ -2946,7 +3595,21 @@ def main():
     long_fresh = (not args.refresh_refs) and is_refs_cache_fresh(cache, "longform", args.refs_ttl_hours)
     age_h = cache_age_hours(cache)
 
-    s_queries = _query_candidates(SHORTS_QUERIES, explicit=args.shorts_query, seed_offset=0, max_queries=3)
+    sb_obj = {}
+    if args.our_storyboard and os.path.exists(args.our_storyboard):
+        try:
+            with open(args.our_storyboard, "r", encoding="utf-8") as f:
+                sb_obj = json.load(f)
+        except Exception:
+            sb_obj = {}
+
+    s_queries = build_story_topic_queries(
+        sb_obj,
+        explicit=args.shorts_query,
+        base_queries=SHORTS_QUERIES,
+        seed_offset=0,
+        max_queries=3,
+    )
     l_queries = _query_candidates(LONGFORM_QUERIES, explicit=args.longform_query, seed_offset=2, max_queries=3)
 
     kf_tmp_dir = tempfile.mkdtemp(prefix="moja_sbs_kf_")
@@ -2956,6 +3619,7 @@ def main():
             cached_candidates=cache.get("shorts") if shorts_fresh else None,
             cache_hit=shorts_fresh,
             ref_kf_out_dir=kf_tmp_dir,
+            story_sb=sb_obj,
         )
         if args.mode == "bootcamp" and long_fresh:
             long_res = {
@@ -3023,22 +3687,21 @@ def main():
         if local_refs["count"] > 0:
             print(f"[Refs] Prioritizing {local_refs['count']} Drive/local reference video(s) from {args.refs_dir}.")
 
-        ref_winner = shorts_res.get("winner") if shorts_res.get("status") == "ok" else ((cache.get("shorts") or [{}])[0])
+        ref_winner = (
+            shorts_res.get("winner")
+            if shorts_res.get("status") == "ok"
+            else select_topic_matched_competitor(cache.get("shorts") or [], sb_obj)
+        )
         ref_spec = shorts_res.get("recommendedRules") if shorts_res.get("status") == "ok" else current_rules
         ref_cuts = shorts_res.get("cutMetrics") if shorts_res.get("status") == "ok" else {"cutsPerMin": 26.0, "avgShotLengthSec": 2.1}
         ref_craft = shorts_res.get("geminiInsights") if shorts_res.get("status") == "ok" else (ref_winner or {}).get("craftNotes") or {}
 
-        # Overall video critique: pass full rendered MP4 + <=20s ref MP4 slice via Gemini File API,
-        # falling back gracefully to 8-12 dense keyframes + deterministic motion/cut/audio-beat metrics.
-        sb_obj = {}
-        if args.our_storyboard and os.path.exists(args.our_storyboard):
-            try:
-                with open(args.our_storyboard, "r", encoding="utf-8") as f:
-                    sb_obj = json.load(f)
-            except Exception:
-                sb_obj = {}
+        # Dual benchmark overall video critique:
+        # 1) Drive Reference slice (<=20s): visual style, framing, 3D depth, caption hierarchy, polish
+        # 2) Live Viral/Competitor Short slice (<=20s): first-2s hook clarity, pacing/cut rhythm, audio energy, retention feel
         pre_cuts = measure_cuts(args.our_video) if (args.our_video and os.path.exists(args.our_video)) else {}
         pre_audio = _probe_audio_quality(args.our_video) if (args.our_video and os.path.exists(args.our_video)) else {}
+        eff_topic_query = shorts_res.get("query") or (s_queries[0] if s_queries else "")
         critic_out = run_overall_video_critic(
             args.our_video,
             args.refs_dir,
@@ -3050,16 +3713,21 @@ def main():
             cuts_info=pre_cuts,
             audio_info=pre_audio,
             dense_frame_count=DENSE_KEYFRAME_COUNT,
+            topic_query=eff_topic_query,
         )
         our_kfs = critic_out["ourKeyframes"]
         ref_kfs = critic_out["refKeyframes"]
         ref_kf_source = critic_out["refKeyframeSource"]
         sbs_res = critic_out["sideBySideRes"]
         critic_meta = critic_out["criticMeta"]
+        db_out = critic_out.get("dualBenchmarks") or {}
         print(
             f"[VisualCritic] mode={critic_out['criticMode']} "
-            f"our_mp4={critic_meta.get('ourVideoSent')} ref_mp4={critic_meta.get('refVideoSent')} "
-            f"our_kfs={len(our_kfs)} ref_kfs={len(ref_kfs)} ref_source={ref_kf_source} "
+            f"our_mp4={critic_meta.get('ourVideoSent')} drive_mp4={critic_meta.get('driveVideoSent')} "
+            f"viral_mp4={critic_meta.get('viralVideoSent')} "
+            f"drive_score={(db_out.get('driveReference') or {}).get('score')} "
+            f"viral_score={(db_out.get('liveViralCompetitor') or {}).get('score')} "
+            f"topic={eff_topic_query!r} "
             f"fallback={critic_meta.get('fallbackReason') or 'none'}"
         )
 
@@ -3082,6 +3750,8 @@ def main():
             if shorts_fresh
             else f"LIVE REFRESH (search.list used; cache updated for {args.refs_ttl_hours}h)"
         )
+        od_final = our_quality.get("details") or {}
+        dual_final = od_final.get("dualBenchmarks") or {}
         quality_payload = {
             "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "mode": args.mode,
@@ -3093,8 +3763,10 @@ def main():
                 "title": (ref_winner or {}).get("title", ""),
                 "channel": (ref_winner or {}).get("channel", ""),
                 "url": (ref_winner or {}).get("url", ""),
+                "topicQuery": eff_topic_query,
             },
-            "ourDetails": our_quality.get("details") or {},
+            "dualBenchmarks": dual_final,
+            "ourDetails": od_final,
             "comparison": comparison,
         }
         if args.quality_report and not args.dry_run:
@@ -3104,7 +3776,7 @@ def main():
                 f.write("\n")
             print(f"Wrote quality comparison -> {args.quality_report}")
 
-        write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode, drive_status=drive_status, our_details=our_quality.get("details") or {})
+        write_step_summary_comparison(comparison, ref_winner, cache_status, args.mode, drive_status=drive_status, our_details=od_final)
 
         # In daily mode, apply full competitor blueprint as usual.
         # In bootcamp mode, let self_coder.py own surgical before->after patches!
@@ -3117,16 +3789,19 @@ def main():
             with open(args.audit_out, "a", encoding="utf-8") as f:
                 our_s = comparison["ourQuality"]
                 cmp_s = comparison["competitorQuality"]
-                od = our_quality.get("details") or {}
-                fb_str = f" | fallback=`{od.get('fallbackReason')}`" if od.get("fallbackReason") else ""
+                fb_str = f" | fallback=`{od_final.get('fallbackReason')}`" if od_final.get("fallbackReason") else ""
                 f.write("\n## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)\n")
                 f.write(f"- Mode: `{args.mode}` | Quota: `{cache_status}`\n")
                 f.write(
-                    f"- Overall Video Critic: `{od.get('sideBySideMode', 'n/a')}` "
-                    f"(our_mp4=`{od.get('ourVideoUploaded', False)}`, ref_mp4=`{od.get('refVideoUploaded', False)}`, "
-                    f"our_kfs=`{od.get('ourKeyframesCount', 0)}`, ref_kfs=`{od.get('refKeyframesCount', 0)}`, "
-                    f"source=`{od.get('refKeyframeSource', 'none')}`){fb_str}\n"
+                    f"- Overall Video Critic: `{od_final.get('sideBySideMode', 'n/a')}` "
+                    f"(our_mp4=`{od_final.get('ourVideoUploaded', False)}`, drive_mp4=`{od_final.get('driveVideoUploaded', False)}`, "
+                    f"viral_mp4=`{od_final.get('viralVideoUploaded', False)}`, "
+                    f"our_kfs=`{od_final.get('ourKeyframesCount', 0)}`, ref_kfs=`{od_final.get('refKeyframesCount', 0)}`, "
+                    f"source=`{od_final.get('refKeyframeSource', 'none')}`){fb_str}\n"
                 )
+                for line in _format_dual_benchmark_markdown_lines(dual_final):
+                    f.write(line + "\n")
+                f.write("\n### Combined Quality Matrix\n")
                 f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
                 f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
                 for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
@@ -3142,7 +3817,9 @@ def main():
             "shortsStatus": shorts_res.get("status"),
             "longformStatus": long_res.get("status"),
             "cacheStatus": cache_status,
-            "sideBySideMode": (our_quality.get("details") or {}).get("sideBySideMode"),
+            "sideBySideMode": od_final.get("sideBySideMode"),
+            "driveBenchmarkScore": (dual_final.get("driveReference") or {}).get("score"),
+            "viralBenchmarkScore": (dual_final.get("liveViralCompetitor") or {}).get("score"),
             "ourOverallQuality": comparison["ourQuality"]["overallScore"],
             "competitorOverallQuality": comparison["competitorQuality"]["overallScore"],
             "passedTarget": comparison["passedTarget"],
