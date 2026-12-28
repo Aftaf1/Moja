@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 3,
+  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
+  "consecutive_bottleneck_count": 1,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -222,12 +222,40 @@
       },
       "rejectedReasons": [],
       "validation": "py_compile + unittest passed",
-      "status": "applied",
+      "status": "reverted_regression",
       "scoreBefore": 70.6,
-      "scoreAfter": null,
-      "evaluated": false,
+      "scoreAfter": 67.9,
+      "evaluated": true,
       "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=5.1/10 (hardFails=1)"
+      "publishReason": "editor_chief=5.1/10 (hardFails=1)",
+      "revertNote": "Score dropped 70.6 -> 67.9; auto-reverted (py_compile + unittest passed)."
+    },
+    {
+      "id": "sup-20261228T174430Z-5",
+      "timestamp": "2026-12-28T17:44:30Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "fetcher",
+      "bottleneckKey": "fetcher:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 1,
+      "cooldownActive": true,
+      "diagnosis": "editor_chief blocked script (4.67/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.83); Beat 1 repeats Beat 3 (sim=0.82); Beat 2 repeats Beat 3 (sim=1.00)",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 67.9,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=4.67/10 (hardFails=3)"
     }
   ],
   "safetyGuards": {
@@ -246,5 +274,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T16:46:42Z"
+  "updatedAt": "2026-12-28T17:44:30Z"
 }

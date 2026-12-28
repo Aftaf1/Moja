@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 5,
+  "iteration": 6,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -55,10 +55,10 @@
   },
   "drive_refs_synced": 0,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 94.6,
-  "lastCompetitorScore": 92.2,
-  "lastQualityGap": 2.4,
-  "lastRunAt": "2026-12-28T16:46:39Z",
+  "lastOverallScore": 93.9,
+  "lastCompetitorScore": 87.1,
+  "lastQualityGap": 6.8,
+  "lastRunAt": "2026-12-28T17:44:28Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [],
   "history": [
@@ -138,9 +138,25 @@
       "finalized": false,
       "editCount": 0,
       "weakDimensions": []
+    },
+    {
+      "iteration": 6,
+      "timestamp": "2026-12-28T17:44:28Z",
+      "runType": "local_bootcamp",
+      "ourScore": 93.9,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 87.1,
+      "visualPassed": true,
+      "journalismScore": 4.67,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": []
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 5.1,
+  "lastJournalismScore": 4.67,
   "lastJournalismPassed": false
 }

@@ -1,36 +1,37 @@
 {
-  "generatedAt": "2026-12-28T16:46:39Z",
+  "generatedAt": "2026-12-28T17:44:28Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash",
-  "geminiError": "",
+  "modelUsed": "deterministic_rubric",
+  "geminiError": "gemini-3.5-flash-lite:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
   "tone": "positive_launch",
   "minJournalismScore": 9.0,
-  "overallScore": 5.1,
+  "overallScore": 4.67,
   "rubricScores": {
-    "contextDepth": 4.8,
-    "clarityForNonExperts": 7.3,
-    "noRepetition": 3.0,
-    "cleanMetadata": 6.5,
-    "toneMatchedCta": 4.3
+    "contextDepth": 2.0,
+    "clarityForNonExperts": 9.6,
+    "noRepetition": 1.0,
+    "cleanMetadata": 1.0,
+    "toneMatchedCta": 9.5
   },
   "hardFails": [
-    "no_repetition: Card comp_left duplicates timeline#01; Card metric_KEY POINT duplicates timeline#03"
+    "context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.",
+    "no_repetition: Beat 1 repeats Beat 2 (sim=0.83); Beat 1 repeats Beat 3 (sim=0.82); Beat 2 repeats Beat 3 (sim=1.00)",
+    "clean_metadata: metric_REPLIES contains raw count '297 comments'; timeline#03 contains raw count '297 comments'; beat4 voiceover cites raw count '297 comments'; beat4 voiceover cites bare domain 'twitter.com'"
   ],
   "issues": [
+    "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Eliminate repeated headlines across beats and breakdown cards.",
-    "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
-    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
-    "Avoid copy-pasting raw post text directly onto visuals; summarize key points into distinct visual steps to prevent repetitive overlays."
+    "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration."
   ],
   "diagnostics": {
-    "novelContextWords": 136,
-    "summaryMirrorsHeadline": false,
+    "novelContextWords": 0,
+    "summaryMirrorsHeadline": true,
     "unexplainedJargon": [],
-    "avgSentenceWords": 11.4,
+    "avgSentenceWords": 10.0,
     "cardStepsChecked": 8
   },
-  "verdictNote": "Critical structural failure: The script completely hallucinates the context of the source text. It treats a viral Hacker News personal essay about developer burnout and AI isolation as if 'Exhausted' were a new tech product launching an update ('Would you try Exhausted based on this update?'). Additionally, visual cards duplicate headlines across beats and display raw system metadata.",
-  "suggestedRewrite": "A 15-year software veteran just posted a viral warning titled 'I'm Exhausted' \u2014 and it's striking a massive nerve across the tech industry.\n\nThe issue? AI isn't just coding faster; it's replacing human teamwork. Instead of spending hours racking their brains together over a problem, developers now ask AI assistants in seconds. It sounds ideal on paper, but engineers report feeling completely isolated, constantly pressured to build non-stop, and unable to disconnect.\n\nIs AI actually saving us time, or is it just accelerating workplace burnout? Let me know what you think below.",
+  "verdictNote": "Blocked: script fails Journalism Rubric.",
+  "suggestedRewrite": "",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "passed",

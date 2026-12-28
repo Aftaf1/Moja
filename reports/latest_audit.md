@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-28 16:45 UTC
+# MojaWire Daily Optimization Audit — 2026-12-28 17:44 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -11,46 +11,46 @@
 - Discovery: `cache_hit_no_search_list` | query: `ai workflow #shorts` | `6` candidates ranked | viewFloor: `0+` | anchor: `ai`
 - Winner: **[7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI)** — Sriram Benur (`56s`)
 - Stats: `943,809` views | `11,440` likes | `82` comments | engagement score `1,122,048.5`
-- Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Failed to extract any player response; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U`)
+- Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookie`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
-- Gemini `gemini-3.5-flash-lite`: used=`False` (mode=`error_empty`) | error: `503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}`
-- Craft Notes: `{"visualMetaphors": "Blueprint conversion workflow transitioning from text prompt to polished cinematic video render", "diagramChoreography": "Step-by-step 7-phase node expansion highlighting prompt engineering and asset generation pipeline", "cutMotionRhythm": "Punchy educational pacing with periodic zoom accents and rapid cutovers on key technical milestones", "typographyAndColors": "High contrast black and white sans headers with fiery red accent text highlighting duration metrics", "hookStyle": "Urgent value proposition title card banner calling out the exact timeframe to master AI creation", "transitionStyleNote": "Fast fluid whips accompanied by subtle glitch swiping when shifting between production steps", "keyTakeaway": "Mastering the 7-step blueprint enables rapid AI video generation with ready-to-use prompts."}`
+- Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
+- Craft Notes: `{"visualMetaphors": "Clean desk setup, tech presenter pointing forward, contrasting text header box over clean window background", "diagramChoreography": "Sequential layout revealing 7 simple steps one by one", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast black and red on white banner for hook, paired with clean dark text for body", "hookStyle": "Learn to Create AI Videos in 55 Seconds with a clear instructional step framework", "transitionStyleNote": "Fast fluid cuts synchronized with energetic audio beats", "keyTakeaway": "Master AI video generation in 7 simple, actionable steps with ready-to-use prompts."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.56,
+  "splitRatio": 0.52,
   "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#211f20",
-  "accentPrimary": "#514f52",
-  "accentSecondary": "#ebeae9",
-  "glowIntensity": 1.0,
-  "vignetteOpacity": 0.52,
+  "dominantBg": "#121212",
+  "accentPrimary": "#ff3b30",
+  "accentSecondary": "#0a84ff",
+  "glowIntensity": 0.8,
+  "vignetteOpacity": 0.4,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "punchy",
   "zoomIntensity": "medium",
   "panDirection": "alternating",
-  "cameraShakeOnImpact": false,
+  "cameraShakeOnImpact": true,
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
-  "particleBurstOnTransition": false,
+  "particleBurstOnTransition": true,
   "fontStyle": "inter_bold",
-  "captionAnimation": "selection_snap",
-  "highlightColor": "#514f52",
+  "captionAnimation": "pop_bounce",
+  "highlightColor": "#ff3b30",
   "badgeStyle": "pill",
   "textWordCountMax": 4,
-  "keywordPopScale": 1.08,
-  "bgmMood": "ambient_pulse",
-  "bgmVolumeDb": -22.5,
+  "keywordPopScale": 1.15,
+  "bgmMood": "optimistic_tech",
+  "bgmVolumeDb": -20.0,
   "sfxDensity": "medium",
   "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
   "hookIntensity": "high",
-  "introHookSec": 2.2,
-  "chapterBeatSec": 4.5,
+  "introHookSec": 2.5,
+  "chapterBeatSec": 5.0,
   "endingStyle": "comment_bait_split"
 }
 ```
@@ -72,13 +72,13 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Video Quality Only — No Views/Analytics)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=13.9h < 24.0h, 0 search.list calls)`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=14.9h < 24.0h, 0 search.list calls)`
 - Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `True`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 87.0 | 95.0 | -8.0 |
-| `visualPacing` | 99.0 | 92.0 | +7.0 |
-| `captionReadability` | 91.0 | 90.0 | +1.0 |
-| `audioMix` | 98.0 | 88.0 | +10.0 |
-| `scriptTightness` | 100.0 | 94.0 | +6.0 |
-| `overallScore` | 94.6 | 92.2 | +2.4 |
+| `hookClarity` | 89.0 | 88.0 | +1.0 |
+| `visualPacing` | 99.0 | 87.0 | +12.0 |
+| `captionReadability` | 91.0 | 87.0 | +4.0 |
+| `audioMix` | 98.0 | 86.0 | +12.0 |
+| `scriptTightness` | 94.0 | 87.0 | +7.0 |
+| `overallScore` | 93.9 | 87.1 | +6.8 |
