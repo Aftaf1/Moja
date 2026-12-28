@@ -599,6 +599,37 @@ def main() -> int:
     _save_json(args.out, report)
     _append_summary(report)
 
+    # Track consecutive journalism rejections and alert at 5+ in a row.
+    ec_state_path = os.path.join(os.path.dirname(os.path.abspath(args.out)), "editor_chief_state.json")
+    ec_state = _load_json(ec_state_path, {"consecutiveRejects": 0})
+    if report["journalismPassed"]:
+        ec_state["consecutiveRejects"] = 0
+        ec_state["lastPassedAt"] = report["generatedAt"]
+    else:
+        ec_state["consecutiveRejects"] = int(ec_state.get("consecutiveRejects") or 0) + 1
+        ec_state["lastRejectedAt"] = report["generatedAt"]
+        ec_state["lastRejectedScore"] = report["overallScore"]
+        if ec_state["consecutiveRejects"] >= 5:
+            try:
+                import sys
+                repo_root = str(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                if repo_root not in sys.path:
+                    sys.path.insert(0, repo_root)
+                from utils.alerts import send_alert
+
+                send_alert(
+                    f"editor_chief rejected {ec_state['consecutiveRejects']} stories in a row",
+                    (
+                        f"Latest score={report['overallScore']}/10 "
+                        f"(hardFails={', '.join(report.get('hardFails') or [])[:180] or 'none'})."
+                    ),
+                    level="warning",
+                    context="Check RSS summary richness or editorial playbook drift.",
+                )
+            except Exception as exc:
+                print(f"[editor_chief] WARN: optional alert hook failed ({type(exc).__name__}).")
+    _save_json(ec_state_path, ec_state)
+
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if gh_out:
         try:
@@ -606,6 +637,7 @@ def main() -> int:
                 f.write(f"journalism_passed={str(report['journalismPassed']).lower()}\n")
                 f.write(f"publish_approved={str(report['publishApproved']).lower()}\n")
                 f.write(f"journalism_score={report['overallScore']}\n")
+                f.write(f"consecutive_rejects={ec_state['consecutiveRejects']}\n")
         except Exception:
             pass
 
@@ -615,6 +647,7 @@ def main() -> int:
         "visualCriticStatus": report["visualCriticStatus"],
         "publishApproved": report["publishApproved"],
         "hardFails": report["hardFails"],
+        "consecutiveRejects": ec_state["consecutiveRejects"],
         "modelUsed": report["modelUsed"],
     }, indent=2))
 

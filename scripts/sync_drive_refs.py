@@ -145,6 +145,23 @@ def sync_drive_folder(
         "error": error_msg,
     }
     _save_json(status_out, status)
+    if len(all_local) == 0:
+        try:
+            import sys
+            repo_root = str(Path(__file__).resolve().parent.parent)
+            if repo_root not in sys.path:
+                sys.path.insert(0, repo_root)
+            from utils.alerts import send_alert
+
+            detail = f"error={error_msg}" if error_msg else "remote folder returned 0 usable .mp4 videos"
+            send_alert(
+                "Drive reference sync returned 0 videos",
+                f"MOJA_REF_DRIVE_FOLDER_URL is set, but {out_dir} has 0 videos after sync ({detail}).",
+                level="warning",
+                context=f"status={status_code}",
+            )
+        except Exception as exc:
+            print(f"[drive_refs] WARN: optional alert hook failed ({type(exc).__name__}).")
     print(
         f"[drive_refs] status={status_code} synced={len(synced)} skipped={len(skipped)} "
         f"totalLocal={len(all_local)}"

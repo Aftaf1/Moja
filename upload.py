@@ -123,17 +123,213 @@ def build_package(meta: dict, storyboard: dict, affiliates: dict, fmt: str = "sh
     }
 
 
+DEFAULT_POSTED_HISTORY = "data/posted_history.json"
+DEFAULT_PENDING_UPLOAD_PATH = "state/pending_upload.json"
+DEFAULT_UPLOAD_HEALTH_PATH = "state/upload_health.json"
+QUOTA_ERROR_REASONS = frozenset({"quotaExceeded", "uploadLimitExceeded", "dailyLimitExceeded"})
+AUTH_ERROR_REASONS = frozenset({"authError", "insufficientPermissions", "invalidCredentials"})
+TRANSIENT_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+MAX_TRANSIENT_RETRIES = 3
+
+
+def _load_json_safe(path: str, default):
+    if path and os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return default
+
+
+def _save_json_safe(path: str, payload) -> None:
+    if not path:
+        return
+    abs_path = os.path.abspath(path)
+    os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+    with open(abs_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def _extract_http_error_info(exc: Exception) -> tuple[int | None, list[str], str]:
+    """Extract (status_code, reason_list, message) from googleapiclient HttpError or compatible fakes."""
+    status = None
+    resp = getattr(exc, "resp", None)
+    if resp is not None:
+        raw_status = getattr(resp, "status", None)
+        if raw_status is not None:
+            try:
+                status = int(raw_status)
+            except (TypeError, ValueError):
+                status = None
+
+    reasons: list[str] = []
+    msg = str(exc or "")
+    content = getattr(exc, "content", None)
+    if content:
+        try:
+            raw_txt = content.decode("utf-8", errors="replace") if isinstance(content, (bytes, bytearray)) else str(content)
+            body = json.loads(raw_txt)
+            err = body.get("error") if isinstance(body, dict) else {}
+            if isinstance(err, dict):
+                if err.get("message"):
+                    msg = str(err["message"])
+                for item in err.get("errors") or []:
+                    if isinstance(item, dict) and item.get("reason"):
+                        reasons.append(str(item["reason"]))
+        except Exception:
+            pass
+    return status, reasons, msg
+
+
+def classify_youtube_error(exc: Exception) -> dict:
+    """Classify YouTube API exceptions as quota_exceeded, auth_error, transient, or permanent."""
+    status, reasons, msg = _extract_http_error_info(exc)
+    low_msg = msg.lower()
+    reason_set = set(reasons)
+
+    if status == 403 and (reason_set & QUOTA_ERROR_REASONS or "quotaexceeded" in low_msg or "uploadlimitexceeded" in low_msg or "quota exceeded" in low_msg):
+        matched = sorted(reason_set & QUOTA_ERROR_REASONS)
+        return {
+            "kind": "quota_exceeded",
+            "status": status,
+            "reasons": matched or ["quotaExceeded"],
+            "message": msg[:300],
+            "retryable": False,
+        }
+
+    if (
+        status == 401
+        or (status == 403 and bool(reason_set & AUTH_ERROR_REASONS))
+        or "invalid_grant" in low_msg
+        or "token has been expired" in low_msg
+        or "token revoked" in low_msg
+        or type(exc).__name__ == "RefreshError"
+    ):
+        return {
+            "kind": "auth_error",
+            "status": status,
+            "reasons": reasons or [type(exc).__name__],
+            "message": msg[:300],
+            "retryable": False,
+        }
+
+    if status in TRANSIENT_HTTP_CODES or any(m in low_msg for m in ("too many requests", "backend error", "service unavailable", "internal error", "timed out")):
+        return {
+            "kind": "transient",
+            "status": status,
+            "reasons": reasons or [f"http_{status}" if status else type(exc).__name__],
+            "message": msg[:300],
+            "retryable": True,
+        }
+
+    return {
+        "kind": "permanent",
+        "status": status,
+        "reasons": reasons or [type(exc).__name__],
+        "message": msg[:300],
+        "retryable": False,
+    }
+
+
+def _save_pending_upload(
+    pending_path: str,
+    *,
+    video_path: str,
+    metadata_path: str,
+    storyboard_path: str,
+    thumbnail_path: str,
+    fmt: str,
+    pkg: dict,
+    reason: str,
+    detail: str,
+    now_iso: str,
+) -> None:
+    _save_json_safe(
+        pending_path,
+        {
+            "savedAt": now_iso,
+            "format": fmt,
+            "videoPath": video_path,
+            "metadataPath": metadata_path,
+            "storyboardPath": storyboard_path,
+            "thumbnailPath": thumbnail_path,
+            "title": pkg.get("title", ""),
+            "reason": reason,
+            "detail": detail[:300],
+        },
+    )
+
+
+def _update_upload_health(health_path: str, *, succeeded: bool, error_kind: str = "", message: str = "", now_iso: str = "") -> dict:
+    health = _load_json_safe(health_path, {"consecutiveFailures": 0, "consecutiveAuthFailures": 0})
+    if succeeded:
+        health["consecutiveFailures"] = 0
+        health["consecutiveAuthFailures"] = 0
+        health["lastSuccessAt"] = now_iso
+        health.pop("lastError", None)
+    else:
+        health["consecutiveFailures"] = int(health.get("consecutiveFailures") or 0) + 1
+        if error_kind == "auth_error":
+            health["consecutiveAuthFailures"] = int(health.get("consecutiveAuthFailures") or 0) + 1
+        health["lastFailureAt"] = now_iso
+        health["lastError"] = {"kind": error_kind, "message": message[:300]}
+    _save_json_safe(health_path, health)
+    return health
+
+
+def _append_step_summary(text: str) -> None:
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if not summary_path:
+        return
+    try:
+        with open(summary_path, "a", encoding="utf-8") as f:
+            f.write(text.rstrip() + "\n\n")
+    except Exception:
+        pass
+
+
+def _execute_insert_with_backoff(request_factory, *, max_retries: int = MAX_TRANSIENT_RETRIES, sleep_fn=None):
+    """Execute videos().insert() retrying ONLY transient 429/5xx errors; never retry quotaExceeded."""
+    import time
+
+    sleeper = sleep_fn or time.sleep
+    attempts = 0
+    while True:
+        attempts += 1
+        try:
+            req = request_factory()
+            return req.execute(), attempts
+        except Exception as exc:
+            info = classify_youtube_error(exc)
+            if not info["retryable"] or attempts >= max_retries:
+                raise
+            delay = 2 ** attempts
+            print(
+                f"[upload] Transient YouTube error ({info['kind']}, status={info['status']}) "
+                f"on attempt {attempts}/{max_retries}; retrying in {delay}s..."
+            )
+            sleeper(delay)
+
+
 def upload_video(
     video_path: str = "video.mp4",
     metadata_path: str = "metadata.json",
     storyboard_path: str = "storyboard.json",
     thumbnail_path: str = "thumbnail.jpg",
     affiliates_path: str = "config/affiliates.json",
-    posted_history_path: str = "data/posted_stories.json",
+    posted_history_path: str = DEFAULT_POSTED_HISTORY,
+    pending_upload_path: str = DEFAULT_PENDING_UPLOAD_PATH,
+    upload_health_path: str = DEFAULT_UPLOAD_HEALTH_PATH,
     fmt: str = "short",
     run_mode: str = "",
     dry_run: bool = False,
+    youtube_client=None,
+    retry_sleep_fn=None,
 ):
+    from utils.alerts import send_alert
+
     effective_mode = (run_mode or os.environ.get("MOJA_RUN_MODE") or "daily").strip().lower()
     if effective_mode == "bootcamp":
         print("[upload] BLOCKED: run_mode=bootcamp — skipping YouTube videos.insert (no private drafts or Studio clutter).")
@@ -153,6 +349,13 @@ def upload_video(
     affiliates = load_affiliates(affiliates_path)
     pkg = build_package(meta, storyboard, affiliates, fmt=fmt)
 
+    lead = storyboard.get("lead") or {}
+    story_url = (lead.get("url") or meta.get("sourceUrl") or "").strip()
+    story_title = (lead.get("headline") or meta.get("title") or pkg["title"]).strip()
+    story_title = re.sub(r"\s+#shorts\b", "", story_title, flags=re.I).strip()
+    story_id = str(lead.get("id") or meta.get("storyId") or "").strip()
+    hn_id = str(lead.get("hnId") or meta.get("hnId") or "").strip()
+
     if dry_run:
         print("=== DRY-RUN YOUTUBE PACKAGE ===")
         print(json.dumps(pkg, indent=2, ensure_ascii=False))
@@ -162,70 +365,161 @@ def upload_video(
         print(f"{video_path} missing; skipping upload.")
         return None
 
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
-    from googleapiclient.http import MediaFileUpload
+    if fmt == "short" and posted_history_path:
+        try:
+            from fetch_news import is_story_posted, load_posted_stories
 
-    creds = Credentials(
-        token=None,
-        refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=os.environ["YOUTUBE_CLIENT_ID"],
-        client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
-    )
-    youtube = build("youtube", "v3", credentials=creds)
+            posted_entries = load_posted_stories(posted_history_path)
+            cand = {"url": story_url, "title": story_title, "id": story_id, "hnId": hn_id}
+            already, dup_reason = is_story_posted(cand, posted_entries)
+            if already:
+                print(f"[upload] SKIPPED duplicate Short ({dup_reason}): {story_title}")
+                return {"skipped": True, "reason": "duplicate_story", "dupReason": dup_reason, "postedHistoryUpdated": False}
+        except Exception as e:
+            print(f"[upload] WARN: pre-upload duplicate check failed ({e}); continuing.")
 
-    # Schedule daily Shorts at 13:00 UTC (6:30 PM IST); weekly long-form at 14:30 UTC (8:00 PM IST)
     now_utc = datetime.now(timezone.utc)
-    target_hour, target_min = (13, 0) if fmt == "short" else (14, 30)
-    publish_time = now_utc.replace(hour=target_hour, minute=target_min, second=0, microsecond=0)
-    if publish_time <= now_utc:
-        publish_time += timedelta(days=1)
-    publish_at_iso = publish_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    body = {
-        "snippet": {
-            "title": pkg["title"],
-            "description": pkg["description"],
-            "tags": pkg["tags"],
-            "categoryId": "28",  # Science & Technology
-        },
-        "status": {
-            "privacyStatus": "private",
-            "publishAt": publish_at_iso,
-            "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": True,
-        },
-        "paidProductPlacementDetails": {"hasPaidProductPlacement": False},
-    }
+    try:
+        if youtube_client is None:
+            from google.oauth2.credentials import Credentials
+            from googleapiclient.discovery import build
+            from googleapiclient.http import MediaFileUpload
 
-    media = MediaFileUpload(video_path, chunksize=-1, resumable=True)
-    request = youtube.videos().insert(
-        part="snippet,status,paidProductPlacementDetails",
-        body=body,
-        media_body=media,
-    )
-    response = request.execute()
+            creds = Credentials(
+                token=None,
+                refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+                token_uri="https://oauth2.googleapis.com/token",
+                client_id=os.environ["YOUTUBE_CLIENT_ID"],
+                client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+            )
+            youtube = build("youtube", "v3", credentials=creds)
+            media_factory = lambda: MediaFileUpload(video_path, chunksize=-1, resumable=True)
+            thumb_media_factory = lambda p: MediaFileUpload(p)
+        else:
+            youtube = youtube_client
+            media_factory = lambda: None
+            thumb_media_factory = lambda p: None
+
+        # Schedule daily Shorts at 13:00 UTC (6:30 PM IST); weekly long-form at 14:30 UTC (8:00 PM IST)
+        target_hour, target_min = (13, 0) if fmt == "short" else (14, 30)
+        publish_time = now_utc.replace(hour=target_hour, minute=target_min, second=0, microsecond=0)
+        if publish_time <= now_utc:
+            publish_time += timedelta(days=1)
+        publish_at_iso = publish_time.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        body = {
+            "snippet": {
+                "title": pkg["title"],
+                "description": pkg["description"],
+                "tags": pkg["tags"],
+                "categoryId": "28",  # Science & Technology
+            },
+            "status": {
+                "privacyStatus": "private",
+                "publishAt": publish_at_iso,
+                "selfDeclaredMadeForKids": False,
+                "containsSyntheticMedia": True,
+            },
+            "paidProductPlacementDetails": {"hasPaidProductPlacement": False},
+        }
+
+        def _make_insert_req():
+            return youtube.videos().insert(
+                part="snippet,status,paidProductPlacementDetails",
+                body=body,
+                media_body=media_factory(),
+            )
+
+        response, attempts = _execute_insert_with_backoff(
+            _make_insert_req,
+            max_retries=MAX_TRANSIENT_RETRIES,
+            sleep_fn=retry_sleep_fn,
+        )
+    except Exception as exc:
+        err_info = classify_youtube_error(exc)
+        _save_pending_upload(
+            pending_upload_path,
+            video_path=video_path,
+            metadata_path=metadata_path,
+            storyboard_path=storyboard_path,
+            thumbnail_path=thumbnail_path,
+            fmt=fmt,
+            pkg=pkg,
+            reason=err_info["kind"],
+            detail=err_info["message"],
+            now_iso=now_iso,
+        )
+        health = _update_upload_health(
+            upload_health_path,
+            succeeded=False,
+            error_kind=err_info["kind"],
+            message=err_info["message"],
+            now_iso=now_iso,
+        )
+        if err_info["kind"] == "quota_exceeded":
+            msg = (
+                f"YouTube API quota/upload limit hit ({', '.join(err_info['reasons'])}): "
+                f"skipped retries, saved pending upload metadata to {pending_upload_path} for the next run."
+            )
+            print(f"[upload] QUOTA EXCEEDED — {msg}")
+            _append_step_summary(f"### YouTube Upload Deferred (`quotaExceeded`)\n- {msg}\n- Video preserved at `{video_path}`.")
+            send_alert(
+                "YouTube quotaExceeded / uploadLimitExceeded",
+                msg,
+                level="warning",
+                context=f"title={pkg['title']}",
+            )
+            return {
+                "skipped": True,
+                "reason": "quota_exceeded",
+                "reasons": err_info["reasons"],
+                "pendingUploadPath": pending_upload_path,
+                "postedHistoryUpdated": False,
+            }
+
+        if err_info["kind"] == "auth_error":
+            send_alert(
+                "YouTube OAuth / auth failure",
+                f"Upload failed due to auth/refresh token error: {err_info['message']}",
+                level="critical",
+                context=f"consecutiveAuthFailures={health.get('consecutiveAuthFailures', 1)}",
+            )
+        elif int(health.get("consecutiveFailures") or 0) >= 2:
+            send_alert(
+                "Repeated YouTube upload failures",
+                f"Upload failed ({err_info['kind']}) {health['consecutiveFailures']} times in a row: {err_info['message']}",
+                level="error",
+                context=f"title={pkg['title']}",
+            )
+        raise
+
     video_id = response["id"]
-    print(f"Uploaded & scheduled {fmt} successfully! Video ID: {video_id} for {publish_at_iso}")
+    print(f"Uploaded & scheduled {fmt} successfully! Video ID: {video_id} for {publish_at_iso} (attempts={attempts})")
+    _update_upload_health(upload_health_path, succeeded=True, now_iso=now_iso)
+    if pending_upload_path and os.path.exists(pending_upload_path):
+        try:
+            os.remove(pending_upload_path)
+        except OSError:
+            pass
 
     logged_story = False
     if fmt == "short" and posted_history_path:
         try:
             from fetch_news import record_posted_story
 
-            lead = storyboard.get("lead") or {}
-            story_url = (lead.get("url") or meta.get("sourceUrl") or "").strip()
-            story_title = (lead.get("headline") or meta.get("title") or pkg["title"]).strip()
-            story_title = re.sub(r"\s+#shorts\b", "", story_title, flags=re.I).strip()
             logged_story = record_posted_story(
                 posted_history_path,
                 url=story_url,
                 title=story_title,
-                posted_at=now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                posted_at=now_iso,
+                story_id=story_id,
+                hn_id=hn_id,
+                youtube_video_id=video_id,
             )
             if logged_story:
-                print(f"Logged posted story to {posted_history_path}: {story_title}")
+                print(f"Logged posted story to {posted_history_path}: {story_title} (videoId={video_id})")
             else:
                 print(f"Story already present in {posted_history_path}: {story_title}")
         except Exception as e:
@@ -235,7 +529,7 @@ def upload_video(
         try:
             youtube.thumbnails().set(
                 videoId=video_id,
-                media_body=MediaFileUpload(thumbnail_path),
+                media_body=thumb_media_factory(thumbnail_path),
             ).execute()
             print(f"Uploaded custom thumbnail: {thumbnail_path}")
         except Exception as e:
@@ -260,6 +554,7 @@ def upload_video(
     return {
         "videoId": video_id,
         "publishAt": publish_at_iso,
+        "attempts": attempts,
         "matchedTools": pkg["matchedTools"],
         "postedHistoryUpdated": logged_story,
     }
@@ -272,7 +567,9 @@ def main():
     parser.add_argument("--storyboard", default="storyboard.json")
     parser.add_argument("--thumbnail", default="thumbnail.jpg")
     parser.add_argument("--affiliates", default="config/affiliates.json")
-    parser.add_argument("--posted-history", default="data/posted_stories.json")
+    parser.add_argument("--posted-history", default=DEFAULT_POSTED_HISTORY)
+    parser.add_argument("--pending-upload", default=DEFAULT_PENDING_UPLOAD_PATH)
+    parser.add_argument("--upload-health", default=DEFAULT_UPLOAD_HEALTH_PATH)
     parser.add_argument("--run-mode", default="", choices=["", "daily", "bootcamp"])
     parser.add_argument("--format", dest="fmt", choices=["short", "longform"], default="short")
     parser.add_argument("--dry-run", action="store_true")
@@ -285,6 +582,8 @@ def main():
         thumbnail_path=args.thumbnail,
         affiliates_path=args.affiliates,
         posted_history_path=args.posted_history,
+        pending_upload_path=args.pending_upload,
+        upload_health_path=args.upload_health,
         fmt=args.fmt,
         run_mode=args.run_mode,
         dry_run=args.dry_run,

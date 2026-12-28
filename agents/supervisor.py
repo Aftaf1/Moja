@@ -54,12 +54,26 @@ FORBIDDEN_PATH_TOKENS = (
     "generate_audio.py",
     "generate_longform_audio.py",
     "posted_stories.json",
+    "posted_history.json",
     "pipeline_state.json",
 )
 
 LOCKED_COMPONENTS = ["Presenter2D", "OriginalTTSVoice"]
 MIN_JOURNALISM_FLOOR = 9.0
 MIN_REF_VIDEOS_SYNTHESIZED = 1
+MIN_REPEAT_FOR_TUNING = 2
+MIN_RUNS_BETWEEN_EDITS = 3
+
+
+def runs_since_last_applied_edit(decisions: list) -> int | None:
+    """Return runs elapsed since the most recent edit that actually modified a file (1 = previous run)."""
+    for offset, entry in enumerate(reversed(decisions or []), start=1):
+        if isinstance(entry, dict) and (
+            entry.get("status") in ("applied", "kept_verified", "reverted_regression")
+            or bool(entry.get("appliedPatch"))
+        ):
+            return offset
+    return None
 
 SAFE_OPT_ENUMS = {
     "layoutTemplate": ("stacked_comparison", "orbiting_icons_hero", "bento_stat_grid", "timeline_cards", "terminal_code_focus"),
@@ -463,6 +477,8 @@ def run_supervisor(
     det_diag = _diagnose_deterministic(reports)
     model_used = "deterministic_supervisor"
     gemini_err = ""
+    runs_since_edit = runs_since_last_applied_edit(decisions)
+    cooldown_active = runs_since_edit is not None and runs_since_edit < MIN_RUNS_BETWEEN_EDITS
     if proposed_override is not None:
         diag = dict(proposed_override)
         model_used = "override"
@@ -471,8 +487,11 @@ def run_supervisor(
             "You are the Meta-Supervisor / Founder Agent reviewing all MojaWire pipeline agent reports. "
             "Diagnose the single weakest agent and propose at most ONE safe JSON patch to either "
             "`data/editorial_playbook.json` or `config/optimization_rules.json`.\n"
+            f"COOLDOWN RULE: only propose edits when the same bottleneck repeats across >= {MIN_REPEAT_FOR_TUNING} "
+            f"consecutive runs AND at most 1 edit every {MIN_RUNS_BETWEEN_EDITS} runs "
+            f"(runsSinceLastEdit={runs_since_edit}, cooldownActive={cooldown_active}).\n"
             "NEVER propose editing `.github/workflows/`, secrets, `Presenter.tsx`, `generate_audio.py`, "
-            "`data/posted_stories.json`, `data/pipeline_state.json`, or lowering `minJournalismScore` below 9.0.\n"
+            "`data/posted_stories.json`, `data/posted_history.json`, `data/pipeline_state.json`, or lowering `minJournalismScore` below 9.0.\n"
             f"Agent Reports: {json.dumps(reports)[:6000]}\n"
             f"Deterministic Baseline: {json.dumps(det_diag)}\n"
             'Return ONLY JSON: {"weakestAgent": string, "diagnosis": string, '
@@ -490,6 +509,16 @@ def run_supervisor(
     diagnosis = str(diag.get("diagnosis") or "")
     target_rel = _norm_rel(str(diag.get("proposedFile") or ""))
     raw_patch = diag.get("proposedPatch") or {}
+
+    bottleneck_key = str(diag.get("bottleneckKey") or f"{weakest_agent}:{target_rel or 'none'}").strip().lower()
+    prev_bn_key = str(decisions_store.get("last_bottleneck_key") or "").strip().lower()
+    prev_bn_streak = int(decisions_store.get("consecutive_bottleneck_count") or 0)
+    if weakest_agent.lower() == "none":
+        repeat_count = 0
+    elif prev_bn_key == bottleneck_key:
+        repeat_count = prev_bn_streak + 1
+    else:
+        repeat_count = 1
 
     action_taken = reverted_action or "No file changes needed."
     decision_status = "observe_only"
@@ -510,6 +539,17 @@ def run_supervisor(
             if not clean_patch:
                 decision_status = "blocked_safety_guard"
                 action_taken = f"Blocked unsafe patch on {target_rel}"
+            elif repeat_count < MIN_REPEAT_FOR_TUNING:
+                decision_status = "skipped_streak"
+                action_taken = (
+                    f"Deferred edit to {target_rel} — bottleneck streak {repeat_count}/{MIN_REPEAT_FOR_TUNING}"
+                )
+            elif cooldown_active:
+                decision_status = "skipped_cooldown"
+                action_taken = (
+                    f"Deferred edit to {target_rel} — cooldown active "
+                    f"({runs_since_edit}/{MIN_RUNS_BETWEEN_EDITS} runs since last edit)"
+                )
             elif not dry_run:
                 abs_tgt = os.path.join(repo_root, target_rel)
                 backup_before, changed = _apply_json_patch(abs_tgt, target_rel, clean_patch)
@@ -549,6 +589,10 @@ def run_supervisor(
         "geminiError": gemini_err,
         "health": health,
         "weakestAgent": weakest_agent,
+        "bottleneckKey": bottleneck_key,
+        "consecutiveBottleneckCount": repeat_count,
+        "runsSinceLastEdit": runs_since_edit,
+        "cooldownActive": cooldown_active,
         "diagnosis": diagnosis,
         "targetFile": target_rel,
         "proposedPatch": raw_patch,
@@ -565,6 +609,8 @@ def run_supervisor(
     }
     decisions.append(record)
     decisions_store["version"] = 1
+    decisions_store["last_bottleneck_key"] = bottleneck_key if weakest_agent.lower() != "none" else None
+    decisions_store["consecutive_bottleneck_count"] = repeat_count
     decisions_store["decisions"] = decisions[-30:]
     decisions_store["updatedAt"] = now_iso
     if not dry_run:
@@ -572,7 +618,7 @@ def run_supervisor(
 
     exec_lines = [
         f"1. **Health:** `{health}` (composite `{current_score:.1f}` | journalism `{ec.get('overallScore', 'n/a')}/10` | visual `{(vc.get('ourQuality') or {}).get('overallScore', 'n/a')}/100`)",
-        f"2. **Weakest Agent:** `{weakest_agent}` — {diagnosis}",
+        f"2. **Weakest Agent:** `{weakest_agent}` (streak `{repeat_count}`) — {diagnosis}",
         f"3. **Action Taken:** {action_taken} (`status={decision_status}`)",
         f"4. **Score Delta:** `{delta_str}` vs previous run",
         f"5. **Publish Decision:** **{'APPROVED' if pub_ok else 'BLOCKED'}** — {pub_reason}",

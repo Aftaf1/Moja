@@ -1,15 +1,20 @@
 {
   "version": 1,
+  "last_bottleneck_key": null,
+  "consecutive_bottleneck_count": 0,
   "decisions": [],
   "safetyGuards": {
     "ref_videos_synthesized_min": 1,
     "min_journalism_score_floor": 9.0,
+    "min_repeat_for_tuning": 2,
+    "min_runs_between_edits": 3,
     "lockedFiles": [
       ".github/workflows/",
       "remotion/src/components/Presenter.tsx",
       "generate_audio.py",
       "generate_longform_audio.py",
       "data/posted_stories.json",
+      "data/posted_history.json",
       ".env"
     ],
     "regressionAutoRevert": true

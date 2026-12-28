@@ -67,15 +67,18 @@ jobs:
         if: steps.gate.outputs.finalized != 'true'
         env:
           MOJA_REF_DRIVE_FOLDER_URL: ${{ vars.MOJA_REF_DRIVE_FOLDER_URL || secrets.MOJA_REF_DRIVE_FOLDER_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python scripts/sync_drive_refs.py \
             --out-dir assets/references \
             --status-out state/drive_sync_status.json
 
-      - name: Fetch fresh test story (data/posted_stories.json read-only)
+      - name: Fetch fresh test story (data/posted_history.json read-only)
         if: steps.gate.outputs.finalized != 'true'
         run: |
-          python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_stories.json
+          python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_history.json
 
       - name: Generate storyboard (isolated temp render state)
         if: steps.gate.outputs.finalized != 'true'
@@ -135,6 +138,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python agents/editor_chief.py \
             --storyboard storyboard.json \
@@ -194,6 +200,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/competitor_refs.json data/pipeline_state.json data/editorial_playbook.json data/supervisor_decisions.json config/optimization_rules.json state/quality_comparison.json state/editor_chief_report.json reports/latest_audit.md
+          [ -e state/editor_chief_state.json ] && git add state/editor_chief_state.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(bootcamp): update best_score, refs cache & pipeline state [skip ci]"
             git pull --rebase origin main || true

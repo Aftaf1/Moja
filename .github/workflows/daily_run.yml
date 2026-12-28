@@ -38,7 +38,7 @@ jobs:
 
       - name: Fetch daily AI & tech news from RSS feeds
         run: |
-          python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_stories.json
+          python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_history.json
           cat metadata.json
 
       - name: Resolve best polished config from pipeline_state.json (always publish daily)
@@ -62,6 +62,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python agents/editor_chief.py \
             --storyboard storyboard.json \
@@ -99,6 +102,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python agents/editor_chief.py \
             --storyboard storyboard.json \
@@ -138,15 +144,18 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python upload.py --run-mode daily --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_stories.json
+          python upload.py --run-mode daily --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_history.json
 
       - name: Commit & push posted story history
         if: success() && steps.editor_gate.outputs.publish_approved == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/posted_stories.json
+          git add data/posted_history.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: log posted story"
             git pull --rebase origin main || true
@@ -197,13 +206,16 @@ jobs:
             --news news_data.json \
             --storyboard storyboard.json
 
-      - name: Persist editorial playbook, editor report & supervisor decisions
+      - name: Persist editorial playbook, editor report, upload health & supervisor decisions
         if: always()
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/editorial_playbook.json data/supervisor_decisions.json state/editor_chief_report.json config/optimization_rules.json
+          for f in state/editor_chief_state.json state/upload_health.json state/pending_upload.json; do
+            [ -e "$f" ] && git add "$f"
+          done
           if ! git diff --cached --quiet; then
             git commit -m "chore(supervisor): log editorial & supervisor review [skip ci]"
             git pull --rebase origin main || true

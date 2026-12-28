@@ -21,7 +21,8 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-DEFAULT_POSTED_HISTORY = "data/posted_stories.json"
+DEFAULT_POSTED_HISTORY = "data/posted_history.json"
+LEGACY_POSTED_HISTORY = "data/posted_stories.json"
 TITLE_STOPWORDS = {
     "the", "a", "an", "to", "of", "in", "for", "on", "and", "or", "is", "are",
     "this", "that", "has", "have", "its", "by", "at", "with", "from", "into",
@@ -169,16 +170,27 @@ def parse_feed(source_name: str, xml_bytes: bytes):
         if not title or len(title) < 12:
             continue
 
-        # Parse HN engagement stats from hnrss description
+        # Parse HN engagement stats and item ID from hnrss description/guid/link
         points = 0
         comments = 0
-        if source_name == "Hacker News" and raw_desc:
-            m_pts = re.search(r"Points:\s*(\d+)", raw_desc, re.I)
-            m_cmt = re.search(r"#\s*Comments:\s*(\d+)", raw_desc, re.I)
-            if m_pts:
-                points = int(m_pts.group(1))
-            if m_cmt:
-                comments = int(m_cmt.group(1))
+        hn_id = ""
+        if source_name == "Hacker News":
+            if raw_desc:
+                m_pts = re.search(r"Points:\s*(\d+)", raw_desc, re.I)
+                m_cmt = re.search(r"#\s*Comments:\s*(\d+)", raw_desc, re.I)
+                m_hn_desc = re.search(r"ycombinator\.com/item\?id=(\d{5,})", raw_desc, re.I)
+                if m_pts:
+                    points = int(m_pts.group(1))
+                if m_cmt:
+                    comments = int(m_cmt.group(1))
+                if m_hn_desc:
+                    hn_id = m_hn_desc.group(1)
+            if not hn_id:
+                for cand_src in (story_id, link):
+                    m_hn_src = re.search(r"ycombinator\.com/item\?id=(\d{5,})", cand_src, re.I)
+                    if m_hn_src:
+                        hn_id = m_hn_src.group(1)
+                        break
 
         # Remove raw URLs and HN RSS boilerplate from summary text
         summary = re.sub(r"https?://\S+", "", summary)
@@ -207,7 +219,8 @@ def parse_feed(source_name: str, xml_bytes: bytes):
 
         stories.append(
             {
-                "id": story_id,
+                "id": story_id or (f"hn:{hn_id}" if hn_id else ""),
+                "hnId": hn_id,
                 "title": title[:160],
                 "summary": summary[:1600],
                 "summarySentences": raw_sents[:8],
@@ -446,14 +459,20 @@ def normalize_story_url(url: str) -> str:
 
 
 def extract_story_id(item: dict) -> str:
-    explicit = str((item or {}).get("id") or (item or {}).get("guid") or "").strip()
+    hn_raw = str((item or {}).get("hnId") or (item or {}).get("hn_id") or "").strip()
+    if hn_raw and re.fullmatch(r"\d{5,}", hn_raw):
+        return f"hn:{hn_raw}"
+    explicit = str((item or {}).get("id") or (item or {}).get("story_id") or (item or {}).get("guid") or "").strip()
     if explicit:
+        m_hn_exp = re.search(r"ycombinator\.com/item\?id=(\d{5,})", explicit, re.I)
+        if m_hn_exp:
+            return f"hn:{m_hn_exp.group(1)}"
         if explicit.startswith("http"):
             norm = normalize_story_url(explicit)
             if norm:
                 return f"url:{norm}"
         else:
-            return f"id:{explicit.lower()}"
+            return explicit.lower() if ":" in explicit else f"id:{explicit.lower()}"
     url = str((item or {}).get("url") or "").strip()
     if not url:
         return ""
@@ -500,8 +519,9 @@ def load_posted_stories(path: str = DEFAULT_POSTED_HISTORY) -> list:
 
 
 def is_story_posted(candidate: dict, posted_entries: list) -> tuple:
-    cand_url = normalize_story_url(candidate.get("url", ""))
+    cand_url = normalize_story_url(candidate.get("canonical_url") or candidate.get("url", ""))
     cand_id = extract_story_id(candidate)
+    cand_hn = str(candidate.get("hnId") or candidate.get("hn_id") or "").strip()
     cand_title = candidate.get("title") or candidate.get("headline") or ""
     cand_key = normalize_story_key(candidate.get("normalized_key") or cand_title)
     cand_tokens = tokenize_title(cand_title)
@@ -509,12 +529,15 @@ def is_story_posted(candidate: dict, posted_entries: list) -> tuple:
     for entry in posted_entries or []:
         if not isinstance(entry, dict):
             continue
-        ent_url = normalize_story_url(entry.get("url", ""))
+        ent_url = normalize_story_url(entry.get("canonical_url") or entry.get("url", ""))
         ent_id = extract_story_id(entry)
+        ent_hn = str(entry.get("hnId") or entry.get("hn_id") or "").strip()
         ent_title = entry.get("title") or ""
         ent_key = normalize_story_key(entry.get("normalized_key") or ent_title)
         ent_tokens = tokenize_title(ent_title)
 
+        if cand_hn and ent_hn and cand_hn == ent_hn:
+            return True, f"hn_id match ({cand_hn})"
         if cand_url and ent_url and cand_url == ent_url:
             return True, f"url match ({cand_url})"
         if cand_id and ent_id and cand_id == ent_id:
@@ -555,23 +578,32 @@ def record_posted_story(
     url: str = "",
     title: str = "",
     posted_at: str = "",
+    story_id: str = "",
+    hn_id: str = "",
+    youtube_video_id: str = "",
 ) -> bool:
     clean_title = re.sub(r"\s+#shorts\b", "", (title or "").strip(), flags=re.I).strip()
     clean_url = (url or "").strip()
-    if not clean_title and not clean_url:
+    clean_hn = str(hn_id or "").strip()
+    if not clean_title and not clean_url and not story_id and not clean_hn:
         return False
 
     entries = load_posted_stories(path)
-    candidate = {"url": clean_url, "title": clean_title}
+    candidate = {"id": story_id, "hnId": clean_hn, "url": clean_url, "title": clean_title}
     matched, _ = is_story_posted(candidate, entries)
     if matched:
         return False
 
+    canon_id = story_id.strip() or extract_story_id(candidate)
     entry = {
+        "id": canon_id,
+        "hn_id": clean_hn,
         "url": clean_url,
+        "canonical_url": normalize_story_url(clean_url),
         "title": clean_title,
         "normalized_key": normalize_story_key(clean_title),
         "posted_at": posted_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "youtube_video_id": str(youtube_video_id or "").strip(),
     }
     entries.append(entry)
     write_json(path, entries)
@@ -961,6 +993,8 @@ def build_payload(ranked_stories):
     return {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "lead": {
+            "id": lead.get("id", ""),
+            "hnId": lead.get("hnId", ""),
             "headline": lead["title"],
             "summary": lead["summary"] or lead["title"],
             "summarySentences": lead.get("summarySentences", []),
@@ -1062,6 +1096,8 @@ def main():
         "tags": payload["video"]["tags"],
         "hashtags": payload["video"]["hashtags"],
         "sourceUrl": payload["lead"].get("url", ""),
+        "storyId": payload["lead"].get("id", ""),
+        "hnId": payload["lead"].get("hnId", ""),
         "categoryId": "28",
         "privacyStatus": "public",
     }

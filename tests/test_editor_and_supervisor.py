@@ -185,10 +185,24 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
             self.assertGreaterEqual(pb_after["minJournalismScore"], 9.0)
             self.assertTrue(pb_after["requireVisualCriticPass"])
 
-            # 3. Valid allowlisted patch applies, saves backupBefore, and auto-reverts on score drop!
+            # 3. Valid allowlisted patch waits for >=2 consecutive same-bottleneck runs, then applies, saves backupBefore, and auto-reverts on score drop!
             opt_before = json.loads((td / "config" / "optimization_rules.json").read_text())
             old_hook = opt_before["introHookSec"]
             new_hook = 1.9 if old_hook != 1.9 else 1.75
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(sum_path)}):
+                res_first = supervisor.run_supervisor(
+                    report_paths={"editor_chief": str(ec_path), "vision_critic": str(vc_path)},
+                    decisions_path=str(decisions_path),
+                    repo_root=str(td),
+                    skip_tests=True,
+                    proposed_override={
+                        "weakestAgent": "vision_critic",
+                        "diagnosis": "Tighten intro hook",
+                        "proposedFile": "config/optimization_rules.json",
+                        "proposedPatch": {"introHookSec": new_hook},
+                    },
+                )
+            self.assertEqual(res_first["decision"]["status"], "skipped_streak")
             with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(sum_path)}):
                 res_ok = supervisor.run_supervisor(
                     report_paths={"editor_chief": str(ec_path), "vision_critic": str(vc_path)},
@@ -227,6 +241,8 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
         # Confirm real repo protected files remain untouched in tests
         ok, _ = supervisor.is_path_allowed("data/posted_stories.json")
         self.assertFalse(ok)
+        ok_hist, _ = supervisor.is_path_allowed("data/posted_history.json")
+        self.assertFalse(ok_hist)
         ok2, _ = supervisor.is_path_allowed("remotion/src/components/Presenter.tsx")
         self.assertFalse(ok2)
         ok3, _ = supervisor.is_path_allowed("generate_audio.py")
