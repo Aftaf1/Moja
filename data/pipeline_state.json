@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 7,
+  "iteration": 8,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -56,50 +56,15 @@
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
   "lastOverallScore": 78.0,
-  "lastCompetitorScore": 86.6,
-  "lastQualityGap": -8.6,
-  "lastRunAt": "2026-12-28T18:24:57Z",
+  "lastCompetitorScore": 87.1,
+  "lastQualityGap": -9.1,
+  "lastRunAt": "2026-12-28T18:45:46Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
-      "key": "introHookSec",
-      "before": 2.5,
-      "after": 1.85
-    },
-    {
-      "key": "zoomIntensity",
-      "before": "medium",
-      "after": "high"
-    },
-    {
       "key": "maxMicroFrameHoldSec",
-      "before": 2.1,
-      "after": 1.9
-    },
-    {
-      "key": "cutRhythm",
-      "before": "punchy",
-      "after": "rapid"
-    },
-    {
-      "key": "chapterBeatSec",
-      "before": 5.0,
-      "after": 3.8
-    },
-    {
-      "key": "textWordCountMax",
-      "before": 4,
-      "after": 3
-    },
-    {
-      "key": "fontStyle",
-      "before": "inter_bold",
-      "after": "space_grotesk"
-    },
-    {
-      "key": "highlightColor",
-      "before": "#ef4444",
-      "after": "#facc15"
+      "before": 1.9,
+      "after": 1.7
     }
   ],
   "history": [
@@ -215,9 +180,27 @@
         "visualPacing",
         "captionReadability"
       ]
+    },
+    {
+      "iteration": 8,
+      "timestamp": "2026-12-28T18:45:46Z",
+      "runType": "local_bootcamp",
+      "ourScore": 78.0,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 87.1,
+      "visualPassed": false,
+      "journalismScore": 3.83,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 1,
+      "weakDimensions": [
+        "visualPacing"
+      ]
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 3.32,
+  "lastJournalismScore": 3.83,
   "lastJournalismPassed": false
 }

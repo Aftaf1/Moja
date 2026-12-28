@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-28T18:24:25Z",
+  "generatedAt": "2026-12-28T18:45:10Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=15.6h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 14,
+  "cacheStatus": "CACHE HIT (age=15.9h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 16,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-28T18:20:25Z",
+      "checkedAt": "2026-12-28T18:39:54Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -55,7 +55,7 @@
     "storyboardPresent": true,
     "hookWords": 9,
     "hookVerdict": 49,
-    "avgSubFrameHoldSec": 1.65,
+    "avgSubFrameHoldSec": 1.67,
     "subFrameCount": 11,
     "totalScriptWords": 50,
     "avgSentenceWords": 10.0,
@@ -69,81 +69,99 @@
       "hasAudio": true,
       "sampleRate": 48000,
       "meanVolumeDb": -19.4,
-      "maxVolumeDb": -4.5,
-      "durationSec": 18.166667
+      "maxVolumeDb": -4.1,
+      "durationSec": 18.368
+    },
+    "audioBeatAlignment": {
+      "hasAudio": true,
+      "audioDurationSec": 18.37,
+      "expectedDurationSec": 17.76,
+      "durationDeltaSec": 0.6,
+      "wordCoverageRatio": 0.98,
+      "beatTransitionCount": 4,
+      "detectedCutCount": 0,
+      "beatCutSyncRatio": 0.0,
+      "sfxEventCount": 18,
+      "audioBeatAligned": true
     },
     "videoCuts": {
-      "durationSec": 18.17,
+      "durationSec": 18.37,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 18.17,
+      "avgShotLengthSec": 18.37,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_side_by_side_keyframes",
-    "ourKeyframesCount": 3,
-    "refKeyframesCount": 3,
+    "sideBySideMode": "gemini_full_video_side_by_side",
+    "ourVideoUploaded": true,
+    "refVideoUploaded": true,
+    "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
+    "fallbackReason": "",
+    "overallVideoMetrics": {
+      "audioMixVision": 85.0,
+      "motionAndTransitions": 75.0,
+      "kineticTextTiming": 90.0,
+      "overallVibe": 80.0
+    },
+    "ourKeyframesCount": 10,
+    "refKeyframesCount": 10,
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
     "frameMotionStats": {
-      "frameCount": 3,
-      "meanAbsDiff": 14.82,
-      "histogramDiff": 0.106,
-      "avgContrastStd": 43.4,
-      "avgEdgeDensity": 15.4,
+      "frameCount": 10,
+      "meanAbsDiff": 17.98,
+      "histogramDiff": 0.111,
+      "avgContrastStd": 44.9,
+      "avgEdgeDensity": 15.5,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
     },
     "flatStaticCardDetected": true,
-    "duplicateLayoutDetected": true,
+    "duplicateLayoutDetected": false,
     "genericStockBgDetected": true,
+    "audioDesyncDetected": false,
     "visionPenalties": [
       "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "Severe lack of visual variety across consecutive frames (identical layout structure with only text changes)",
-      "Generic, static gradient/stripe background lacking depth and engagement compared to the 3D rendered reference video",
-      "Overlapping caption elements causing readability strain and cramped hierarchy",
+      "Background uses generic static/repeating vector pattern rather than immersive 3D space seen in reference video",
+      "Lower visual variety due to repeating avatar and static layout containers",
       "vision_flat_static_card_detected",
-      "vision_duplicate_layout_detected",
       "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
       "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "Incorporate 3D environment assets, dynamic camera moves, or varied object interactions matching the depth of the reference video",
-      "Vary the layout structure between beats instead of keeping the identical card positioning and avatar placement",
-      "Refine caption contrast and placement to ensure text elements do not clash with central UI boxes or avatar graphics"
+      "Incorporate dynamic 3D elements, moving camera perspective, or interactive UI components matching the reference video depth",
+      "Vary the visual background beyond a simple repeating gradient mesh pattern"
     ],
-    "critiqueSummary": "The rendered short suffers from repetitive layout structures and a flat, static background that lacks the high-end 3D visual engagement seen in the reference keyframes. While the hook is clear, the lack of visual variety and stagnant card design severely hurts retention."
+    "critiqueSummary": "The rendered short has clean kinetic text timing and strong caption hierarchy with precise audio sync. However, compared to the reference video which features immersive 3D cityscapes and dynamic motion graphics, the rendered video relies heavily on a static avatar and flat informational cards over a repeating gradient background, reducing overall visual engagement."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 84.2,
-      "visualPacing": 50.0,
-      "captionReadability": 73.8,
-      "audioMix": 98.0,
+      "hookClarity": 86.2,
+      "visualPacing": 68.0,
+      "captionReadability": 91.6,
+      "audioMix": 90.9,
       "scriptTightness": 94.0,
       "overallScore": 78.0
     },
     "competitorQuality": {
       "hookClarity": 87.2,
       "visualPacing": 83.6,
-      "captionReadability": 87.6,
-      "audioMix": 88.0,
-      "scriptTightness": 87.0,
-      "overallScore": 86.6
+      "captionReadability": 89.2,
+      "audioMix": 88.8,
+      "scriptTightness": 87.8,
+      "overallScore": 87.1
     },
     "deltas": {
-      "hookClarity": -3.0,
-      "visualPacing": -33.6,
-      "captionReadability": -13.8,
-      "audioMix": 10.0,
-      "scriptTightness": 7.0,
-      "overallScore": -8.6
+      "hookClarity": -1.0,
+      "visualPacing": -15.6,
+      "captionReadability": 2.4,
+      "audioMix": 2.1,
+      "scriptTightness": 6.2,
+      "overallScore": -9.1
     },
     "weakDimensions": [
-      "hookClarity",
-      "visualPacing",
-      "captionReadability"
+      "visualPacing"
     ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
