@@ -926,14 +926,16 @@ def build_subframes(
     dur: float,
     hook_sfx: str,
     opt_rules: dict,
+    is_ending: bool | None = None,
 ) -> list:
     max_hold = max(1.2, min(3.0, float(opt_rules.get("maxMicroFrameHoldSec", 2.2))))
     hook_intensity = opt_rules.get("hookIntensity", "high")
     ending_style = opt_rules.get("endingStyle", "comment_bait_split")
+    ending_flag = (beat_idx == 4) if is_ending is None else bool(is_ending)
 
     words = seg["text"].split()
     ws_base = seg["wordStart"]
-    n_sub = 2 if (beat_idx in (0, 4) or len(words) < 11) else min(3, max(2, int(math.ceil(dur / max(1.1, max_hold * 0.8)))))
+    n_sub = 2 if (beat_idx == 0 or ending_flag or len(words) < 11) else min(3, max(2, int(math.ceil(dur / max(1.1, max_hold * 0.8)))))
     spans = _split_words_into_chunks(words, n_sub)
     total_w = max(1, len(words))
     subj = facts["subject"]
@@ -987,7 +989,7 @@ def build_subframes(
             pose = "pointing_up" if idx == 1 else "thinking_chin"
             sfx = hook_sfx if idx == 0 else "tick_soft"
             zoom = hook_zoom if idx == 0 else 1.04
-        elif beat_idx == 4:
+        elif ending_flag:
             mode = "main_card" if idx == 0 else ("loop_bridge" if ending_style == "seamless_loop" else "stage_focus")
             pose = "explaining" if idx == 0 else "thumbs_up"
             sfx = "pop_crisp" if idx == 0 else "chime_payoff"
@@ -1164,6 +1166,118 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
     }
 
 
+def choose_target_duration(facts: dict, theme: str, opt_rules: dict | None = None) -> dict:
+    """Dynamically pick optimal trending Shorts duration strictly from story content depth
+    and retention targets (typically 25-45s; up to 60s ONLY when content depth genuinely needs it).
+    Never copies total length from competitor/reference videos."""
+    rules = opt_rules or {}
+    sents = list(facts.get("sents") or [])
+    sent_count = len(sents)
+    summary_words = len(" ".join(sents).split())
+    numeric_signals = (
+        len(facts.get("prices") or [])
+        + len(facts.get("pcts") or [])
+        + len(facts.get("mults") or [])
+        + (1 if facts.get("stars_compact") else 0)
+    )
+    entity_count = len(facts.get("entities") or [])
+    high_stakes_theme = theme in ("safety_policy", "benchmarks_funding", "debate_opinion", "ai_research")
+
+    depth_score = min(35, sent_count * 7)
+    depth_score += min(25, summary_words / 8.0)
+    depth_score += min(20, numeric_signals * 6)
+    depth_score += min(10, max(0, entity_count - 1) * 4)
+    if high_stakes_theme:
+        depth_score += 10
+    depth_score = round(min(100.0, depth_score), 1)
+
+    if depth_score < 38:
+        base_sec = 25 + round((depth_score / 38.0) * 5)
+        tier = "tight_news_brief"
+        rationale = "Sparse/single-angle story — keep tight (25-30s) to protect completion rate."
+    elif depth_score < 68:
+        base_sec = 31 + round(((depth_score - 38.0) / 30.0) * 9)
+        tier = "standard_explainer"
+        rationale = "Moderate context depth — target 31-40s to explain what happened and why it matters."
+    elif depth_score < 85:
+        base_sec = 41 + round(((depth_score - 68.0) / 17.0) * 4)
+        tier = "detailed_explainer"
+        rationale = "Multi-fact story with rich context — target 41-45s for clear breakdown without fluff."
+    elif sent_count >= 5 and summary_words >= 120:
+        base_sec = min(60, 46 + round(((depth_score - 85.0) / 15.0) * 12))
+        tier = "deep_story_extended"
+        rationale = "High-depth multi-point story (>=5 sentences, >=120 words) — extend to 46-60s only because depth justifies it."
+    else:
+        base_sec = 45
+        tier = "detailed_explainer"
+        rationale = "High signal density but compact source text — cap at 45s to avoid filler."
+
+    # Retention-tempo adjustment: rapid rhythm nudges 2s tighter (respecting 25s typical floor)
+    cut_rhythm = str(rules.get("cutRhythm") or "punchy").lower()
+    if cut_rhythm == "rapid" and tier != "tight_news_brief":
+        base_sec = max(25, base_sec - 2)
+
+    target_sec = int(max(25, min(60, base_sec)))
+    # Conversational cadence ~2.55 words/sec after Edge TTS silence trimming + 0.48s tail hold
+    ideal_words = max(58, int(round((target_sec - 0.5) * 2.55)))
+    word_min = max(50, ideal_words - 10)
+    word_max = min(158, ideal_words + 10)
+
+    extra_beats = 0
+    if tier == "deep_story_extended" and sent_count >= 5:
+        extra_beats = 2 if target_sec >= 52 and sent_count >= 6 else 1
+    elif target_sec >= 34 and sent_count >= 4:
+        extra_beats = 1
+
+    return {
+        "policy": "dynamic_per_story_25_45s_max_60s",
+        "ignoreReferenceDuration": True,
+        "targetDurationSec": target_sec,
+        "typicalRangeSec": [25, 45],
+        "hardMaxSec": 60,
+        "tier": tier,
+        "depthScore": depth_score,
+        "targetWordRange": [word_min, word_max],
+        "extraGroundedBeats": extra_beats,
+        "signals": {
+            "summarySentences": sent_count,
+            "summaryWords": summary_words,
+            "numericSignals": numeric_signals,
+            "entityCount": entity_count,
+            "highStakesTheme": high_stakes_theme,
+            "cutRhythm": cut_rhythm,
+        },
+        "rationale": rationale,
+    }
+
+
+def _select_extra_grounded_sentences(facts: dict, existing_texts: list[str], count: int) -> list[str]:
+    """Pick up to `count` unused, distinct real article sentences for deeper 34-60s explainers."""
+    if count <= 0:
+        return []
+    existing_norm = [re.sub(r"[^a-z0-9]", "", t.lower()) for t in existing_texts]
+    chosen = []
+    for sent in facts.get("sents") or []:
+        clean = sent.strip().rstrip(".")
+        words = clean.split()
+        if len(words) < 7:
+            continue
+        if len(words) > 22:
+            clean = trim_dangling_words(" ".join(words[:22]))
+        if not clean:
+            continue
+        norm = re.sub(r"[^a-z0-9]", "", clean.lower())
+        if len(norm) < 20:
+            continue
+        if any(norm[:28] in ex or ex[:28] in norm for ex in existing_norm if len(ex) >= 20):
+            continue
+        chosen.append(clean + ".")
+        existing_norm.append(norm)
+        if len(chosen) >= count:
+            break
+    return chosen
+
+
 def build_storyboard(
     news: dict,
     state_path: str = STATE_PATH,
@@ -1187,8 +1301,9 @@ def build_storyboard(
     hook_pool = [h for h in HOOK_ARCHETYPES if h != prev_state.get("last_hook_style")]
     hook_style = rng.choice(hook_pool or HOOK_ARCHETYPES)
     story = build_eli10_story(facts, theme, hook_style)
+    duration_plan = choose_target_duration(facts, theme, opt_rules)
 
-    # Bias Beat 2-4 module selection using agent-controlled layoutTemplate (still 3 distinct silhouettes)
+    # Bias Beat 2-4 module selection using agent-controlled layoutTemplate (still distinct silhouettes)
     preferred_by_layout = {
         "stacked_comparison": "comparison_cards",
         "orbiting_icons_hero": "workflow_diagram",
@@ -1202,11 +1317,18 @@ def build_storyboard(
         if preferred_mod in pool:
             pool.remove(preferred_mod)
         pool.insert(0, preferred_mod)
+    extra_sents = _select_extra_grounded_sentences(
+        facts,
+        [story["hook"], story["b2"], story["b3"], story["b4"], story["b5"]],
+        int(duration_plan.get("extraGroundedBeats") or 0),
+    )
+    middle_needed = 3 + len(extra_sents)
+    fallback_mods = ["timeline_scrubber", "quote_debate", "comparison_cards", "pillar_chart", "browser_window", "workflow_diagram"]
     middle = []
-    for mod in pool:
+    for mod in pool + fallback_mods:
         if mod not in middle:
             middle.append(mod)
-        if len(middle) == 3:
+        if len(middle) == middle_needed:
             break
     scene_sequence = ["kinetic_headline"] + middle + ["closing_split"]
 
@@ -1214,9 +1336,15 @@ def build_storyboard(
         {"role": "hook", "text": story["hook"], "keywords": story["keywords"]},
         {"role": "what", "text": story["b2"], "keywords": [facts["subject"]]},
         {"role": "why", "text": story["b3"], "keywords": facts["prices"][:1] + facts["pcts"][:1] + [facts["subject"]]},
-        {"role": "now", "text": story["b4"], "keywords": [facts["subject"]]},
-        {"role": "ending", "text": story["b5"], "keywords": [facts["subject"]]},
     ]
+    for ex_idx, ex_text in enumerate(extra_sents):
+        segments.append({"role": f"detail_{ex_idx + 1}", "text": ex_text, "keywords": [facts["subject"]]})
+    segments.extend(
+        [
+            {"role": "now", "text": story["b4"], "keywords": [facts["subject"]]},
+            {"role": "ending", "text": story["b5"], "keywords": [facts["subject"]]},
+        ]
+    )
     all_words = []
     for seg in segments:
         ws = seg["text"].split()
@@ -1229,11 +1357,13 @@ def build_storyboard(
 
     beats = []
     cursor = 0.04
+    last_beat_idx = len(scene_sequence) - 1
     for i, (mod, seg) in enumerate(zip(scene_sequence, segments)):
         text = seg["text"]
-        dur = max(1.85, len(text.split()) * 0.29)
+        dur = max(2.0, len(text.split()) * 0.37)
         payload = build_module_payload(mod, story, facts, theme, text, opt_rules["endingStyle"])
-        sub_frames = build_subframes(i, seg, story, facts, theme_cfg["label"], cursor, dur, hook_sfx, opt_rules)
+        sub_frames = build_subframes(i, seg, story, facts, theme_cfg["label"], cursor, dur, hook_sfx, opt_rules, is_ending=(i == last_beat_idx))
+        beat_pose = poses.get(seg["role"], "explaining" if i % 2 == 1 else "pointing_up")
         beats.append(
             {
                 "id": f"beat_{i + 1}",
@@ -1245,11 +1375,11 @@ def build_storyboard(
                 "wordEnd": seg["wordEnd"],
                 "camera": CAMERA_MOVES[i % len(CAMERA_MOVES)],
                 "transition": TRANSITIONS[i % len(TRANSITIONS)],
-                "pose": poses[seg["role"]],
+                "pose": beat_pose,
                 "narration": text,
                 "highlight": pick_highlight_word(text, facts["entities"]),
                 "emphasisWords": [k for k in seg["keywords"] if k][:3],
-                "sfx": hook_sfx if i == 0 else ("chime_payoff" if i == 4 else "pop_crisp"),
+                "sfx": hook_sfx if i == 0 else ("chime_payoff" if i == last_beat_idx else "pop_crisp"),
                 "subFrames": sub_frames,
                 "data": payload,
             }
@@ -1335,7 +1465,10 @@ def build_storyboard(
         "voiceLocked": True,
         "voiceRate": LOCKED_VOICE_RATE,
         "voicePitch": LOCKED_VOICE_PITCH,
-        "durationSeconds": round(cursor + 0.45, 2),
+        "targetDurationSec": duration_plan["targetDurationSec"],
+        "durationPolicy": duration_plan["policy"],
+        "durationPlan": duration_plan,
+        "durationSeconds": round(min(60.0, cursor + 0.45), 2),
         "audioFile": "audio_mix.mp3",
         "ttsEnabled": False,
         "lead": {
@@ -1371,6 +1504,7 @@ def main():
 
     print(
         f"Generated storyboard: bg={plan['backgroundId']} theme={plan['theme']} "
+        f"targetDur={plan['targetDurationSec']}s ({plan['durationPlan']['tier']}) "
         f"voice={plan['voice']} (locked={plan['voiceLocked']}) "
         f"hook='{plan['beats'][0]['narration']}' words={len(plan['fullScript'].split())} "
         f"beats={plan['sceneSequence']} -> {out_abs}"

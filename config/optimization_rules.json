@@ -34,6 +34,13 @@
   "introHookSec": 2.5,
   "chapterBeatSec": 5.0,
   "endingStyle": "comment_bait_split",
+  "durationPolicy": {
+    "mode": "dynamic_per_story",
+    "typicalRangeSec": [25, 45],
+    "hardMaxSec": 60,
+    "ignoreReferenceDuration": true,
+    "referenceScope": ["visual_style", "framing", "caption_layout", "pacing"]
+  },
   "preferredBackgroundPool": [
     "indigo_nebula",
     "crimson_alert",

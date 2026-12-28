@@ -8,8 +8,10 @@ channels (never locked to one channel), ranks candidates by views + engagement:
 Shorts Track (<60s):
   - Downloads ONLY the #1 winner (<=480p) into /tmp (always deleted in finally:)
   - Measures cut density & shot lengths via scenedetect (ffmpeg fallback)
-  - Analyzes editing craft with gemini-3.5-flash-lite (when GEMINI_API_KEY is set)
-  - Updates `config/optimization_rules.json` (never touching Presenter2D or OriginalTTSVoice)
+  - Analyzes visual style, framing, caption layout, and pacing ONLY (NOT total video length)
+    with gemini-3.5-flash-lite (when GEMINI_API_KEY is set)
+  - Updates `config/optimization_rules.json` (never touching Presenter2D or OriginalTTSVoice;
+    total Short duration is chosen dynamically per story by `generate_scene_plan.py`)
 
 Long-Form Track (8-20 min):
   - Downloads winner's thumbnail (maxresdefault.jpg -> hqdefault.jpg) to /tmp
@@ -1245,16 +1247,29 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
             audio_q -= 25.0
     audio_q = _clamp_score(audio_q)
 
-    # 5. Script tightness (0-100)
+    # 5. Script tightness (0-100) — evaluated against story-specific target duration (25-45s typical, max 60s), NEVER reference length
     total_words = len(full_script.split())
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", full_script) if s.strip()]
     avg_sent_w = (sum(len(s.split()) for s in sents) / len(sents)) if sents else 0.0
+    dur_plan = sb.get("durationPlan") if isinstance(sb.get("durationPlan"), dict) else {}
+    target_word_range = dur_plan.get("targetWordRange") if isinstance(dur_plan.get("targetWordRange"), list) and len(dur_plan.get("targetWordRange")) == 2 else None
     script_q = 74.0
-    if 45 <= total_words <= 85:
+    if target_word_range:
+        lo_w, hi_w = int(target_word_range[0]), int(target_word_range[1])
+        if lo_w <= total_words <= hi_w:
+            script_q += 12.0
+        elif max(20, lo_w - 15) <= total_words <= hi_w + 18:
+            script_q += 6.0
+        elif total_words > 0:
+            script_q -= 8.0
+    elif 55 <= total_words <= 125:
         script_q += 12.0
-    elif 35 <= total_words <= 100:
+    elif 40 <= total_words <= 160:
         script_q += 5.0
     elif total_words > 0:
+        script_q -= 10.0
+    planned_dur = float(sb.get("targetDurationSec") or sb.get("durationSeconds") or 0.0)
+    if planned_dur > 60.0:
         script_q -= 10.0
     if 0 < avg_sent_w <= 15.5:
         script_q += 6.0
@@ -1287,6 +1302,8 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
             "subFrameCount": len(sub_holds),
             "totalScriptWords": total_words,
             "avgSentenceWords": round(avg_sent_w, 1),
+            "targetDurationSec": dur_plan.get("targetDurationSec") or sb.get("targetDurationSec"),
+            "targetWordRange": target_word_range,
             "audioProbe": audio_info,
             "videoCuts": video_cuts,
         },
@@ -1294,14 +1311,15 @@ def score_our_video_quality(storyboard_path: str, video_path: str, rules: dict) 
 
 
 def analyze_local_reference_videos(refs_dir: str = "assets/references") -> dict:
-    """Measure technical video quality benchmarks from Drive/local MP4 files in assets/references/."""
+    """Measure style, pacing, and audio benchmarks from local MP4 refs (IGNORING total video length)."""
     out = {
         "count": 0,
         "files": [],
         "avgCutsPerMin": None,
         "avgShotLengthSec": None,
-        "avgDurationSec": None,
         "avgMeanVolumeDb": None,
+        "durationIgnoredForBenchmark": True,
+        "benchmarkScope": ["visual_style", "framing", "caption_layout", "pacing", "audio_mix"],
         "scores": {},
     }
     if not refs_dir or not os.path.isdir(refs_dir):
@@ -1315,7 +1333,7 @@ def analyze_local_reference_videos(refs_dir: str = "assets/references") -> dict:
     if not mp4s:
         return out
 
-    cuts_list, shot_list, dur_list, vol_list = [], [], [], []
+    cuts_list, shot_list, vol_list = [], [], []
     for p in mp4s[:6]:
         c = measure_cuts(p)
         a = _probe_audio_quality(p)
@@ -1323,10 +1341,6 @@ def analyze_local_reference_videos(refs_dir: str = "assets/references") -> dict:
             cuts_list.append(float(c["cutsPerMin"]))
         if c.get("avgShotLengthSec"):
             shot_list.append(float(c["avgShotLengthSec"]))
-        if a.get("durationSec"):
-            dur_list.append(float(a["durationSec"]))
-        elif c.get("durationSec"):
-            dur_list.append(float(c["durationSec"]))
         if a.get("meanVolumeDb") is not None:
             vol_list.append(float(a["meanVolumeDb"]))
     out["count"] = len(mp4s)
@@ -1335,21 +1349,19 @@ def analyze_local_reference_videos(refs_dir: str = "assets/references") -> dict:
         out["avgCutsPerMin"] = round(sum(cuts_list) / len(cuts_list), 1)
     if shot_list:
         out["avgShotLengthSec"] = round(sum(shot_list) / len(shot_list), 2)
-    if dur_list:
-        out["avgDurationSec"] = round(sum(dur_list) / len(dur_list), 1)
     if vol_list:
         out["avgMeanVolumeDb"] = round(sum(vol_list) / len(vol_list), 1)
 
     cpm = out["avgCutsPerMin"] if out["avgCutsPerMin"] is not None else 24.0
     ash = out["avgShotLengthSec"] if out["avgShotLengthSec"] is not None else 2.2
-    dur = out["avgDurationSec"] if out["avgDurationSec"] is not None else 35.0
     mv = out["avgMeanVolumeDb"]
     out["scores"] = {
         "hookClarity": _clamp_score(88.0 if ash <= 2.4 else 82.0),
         "visualPacing": _clamp_score(89.0 if cpm >= 22 else (84.0 if cpm >= 16 else 78.0)),
         "captionReadability": 86.0,
         "audioMix": _clamp_score(88.0 if (mv is not None and -25.0 <= mv <= -11.0) else 83.0),
-        "scriptTightness": _clamp_score(88.0 if dur <= 45 else 82.0),
+        # Total duration is intentionally NOT benchmarked from reference videos; planner picks length per story.
+        "scriptTightness": 85.0,
     }
     out["scores"]["overallScore"] = _weighted_overall(out["scores"])
     return out
@@ -1362,24 +1374,25 @@ def score_competitor_reference_quality(
     gemini_info: dict,
     local_refs: dict = None,
 ) -> dict:
-    """Score reference videos across 5 quality dimensions (prioritizing assets/references/ when present; ZERO views/analytics)."""
+    """Score reference videos strictly on visual style, framing, caption layout, audio mix & pacing (NOT total video length or views)."""
     craft = gemini_info or (winner or {}).get("craftNotes") or {}
     cuts_pm = float((cuts_info or {}).get("cutsPerMin") or 24.0)
     avg_shot = float((cuts_info or {}).get("avgShotLengthSec") or 2.2)
-    dur = int((winner or {}).get("durationSec") or 35)
 
     hook_q = 84.0 + (4.0 if craft.get("hookStyle") else 0.0)
     pacing_q = 82.0 + (5.0 if cuts_pm >= 22 or avg_shot <= 2.3 else 0.0)
     cap_q = 83.0 + (4.0 if craft.get("typographyAndColors") else 0.0)
     audio_q = 82.0 + (4.0 if (spec or {}).get("sfxDensity") in ("medium", "high") else 0.0)
-    script_q = 83.0 + (4.0 if dur <= 45 else 0.0)
+    # Neutral craft-clarity score; never derive or penalize based on reference total video duration.
+    script_q = 83.0 + (4.0 if (craft.get("visualMetaphors") or craft.get("diagramChoreography")) else 0.0)
 
-    # Optional Gemini quality critique (strictly quality, zero view metrics)
+    # Optional Gemini quality critique (strictly visual style, framing, captions, pacing; zero duration/view bias)
     if _get_gemini_client() and craft:
         prompt = (
-            "Score this AI-news Short reference VIDEO QUALITY (0-100) across 5 craft dimensions only — "
-            "IGNORE views, likes, comments, and subscriber counts.\n"
-            f"Title: {(winner or {}).get('title', '')!r} | Duration: {dur}s | Cuts/min: {cuts_pm}\n"
+            "Score this AI-news Short reference VIDEO QUALITY (0-100) across 5 craft dimensions only. "
+            "Use the reference STRICTLY for visual style, framing, caption layout, audio mix, and pacing — "
+            "IGNORE total video length/duration, views, likes, comments, and subscriber counts.\n"
+            f"Title: {(winner or {}).get('title', '')!r} | Cuts/min: {cuts_pm} | Avg shot: {avg_shot}s\n"
             f"Craft notes: {json.dumps(craft)}\n"
             'Return ONLY JSON: {"hookClarity": int, "visualPacing": int, "captionReadability": int, "audioMix": int, "scriptTightness": int, "benchmarkNote": string}'
         )
@@ -1415,7 +1428,14 @@ def score_competitor_reference_quality(
         basis = f"drive_refs({local_refs['count']})+competitor_cache"
 
     scores["overallScore"] = _weighted_overall(scores)
-    return {"scores": scores, "craftNotes": craft, "referenceBasis": basis, "driveRefsCount": int((local_refs or {}).get("count") or 0)}
+    return {
+        "scores": scores,
+        "craftNotes": craft,
+        "referenceBasis": basis,
+        "driveRefsCount": int((local_refs or {}).get("count") or 0),
+        "durationIgnoredForBenchmark": True,
+        "benchmarkScope": ["visual_style", "framing", "caption_layout", "pacing", "audio_mix"],
+    }
 
 
 def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, min_dim_score: float = 75.0) -> dict:
@@ -1438,8 +1458,10 @@ def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, m
         "targetScore": float(target_score),
         "minDimensionScore": float(min_dim_score),
         "passedTarget": passed,
-        "metricBasis": "video_quality_only_no_views",
+        "metricBasis": "style_framing_captions_pacing_no_length_no_views",
+        "durationIgnoredForBenchmark": True,
         "referenceBasis": (comp_res or {}).get("referenceBasis", "competitor_cache_only"),
+        "benchmarkScope": (comp_res or {}).get("benchmarkScope", ["visual_style", "framing", "caption_layout", "pacing", "audio_mix"]),
         "driveRefsCount": int((comp_res or {}).get("driveRefsCount") or 0),
     }
 
@@ -1467,6 +1489,7 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
     lines = [
         f"## MojaWire Quality Comparison (`mode={mode}`)",
         f"- **Reference Basis:** `{comparison.get('referenceBasis', 'competitor_cache_only')}` | **Drive Refs:** {drive_str}",
+        "- **Reference Scope:** visual style, framing, caption layout, audio mix & pacing **only** (total length is chosen dynamically per story: 25-45s typical, max 60s)",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
@@ -1513,7 +1536,7 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
         cuts_info = (
             measure_cuts(clip_path)
             if downloaded
-            else {"durationSec": winner["durationSec"], "avgShotLengthSec": 2.1, "cutsPerMin": 26.0, "method": "fallback"}
+            else {"avgShotLengthSec": 2.1, "cutsPerMin": 26.0, "method": "fallback"}
         )
 
         thumb_path = os.path.join(tmp_dir, "short_thumb.jpg")
@@ -1524,7 +1547,9 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
         gemini_mode = "skipped_no_key"
         if downloaded:
             gemini_info = analyze_media_with_gemini(
-                "Analyze this winning tech/AI tool explainer Short and extract a COMPLETE editing spec so our Shorts match its craft. "
+                "Analyze this winning tech/AI tool explainer Short STRICTLY for visual style, framing, caption layout, "
+                "audio mix, and pacing (shot rhythm, transitions, micro-animations). "
+                "Do NOT copy or recommend total video length/duration — our planning agent picks Short duration dynamically per story (25-45s typical, max 60s). "
                 "Control layout, background preset, colors, glow/vignette, pacing, pan/zoom/shake, transitions, SVG stroke draw, "
                 "particle bursts, typography, captions, BGM mood/ducking, SFX pack/density, and hook/ending style. "
                 "Never suggest replacing our locked 2D host (Presenter2D) or original TTS voice (en-US-AndrewMultilingualNeural). "
@@ -1535,11 +1560,13 @@ def run_shorts_track(queries: list, cached_candidates: list = None, cache_hit: b
             gemini_mode = "video_clip" if gemini_info else ("skipped_no_key" if not _get_gemini_client() else "error_empty")
         else:
             meta_prompt = (
-                "Video stream download was blocked, so analyze this winning tech/AI tool explainer Short from its thumbnail and metadata "
-                "and output a COMPLETE editing spec (layout, background preset, colors, glow/vignette, pacing, pan/zoom/shake, "
+                "Video stream download was blocked, so analyze this winning tech/AI tool explainer Short from its thumbnail and metadata. "
+                "Focus STRICTLY on visual style, framing, caption layout, audio mix, and pacing — do NOT prescribe or copy total video length/duration "
+                "(our planning agent selects Short length dynamically per story: 25-45s typical, max 60s). "
+                "Output a COMPLETE editing spec (layout, background preset, colors, glow/vignette, pacing, pan/zoom/shake, "
                 "transitions, typography, captions, BGM mood/ducking, SFX pack/density, hook/ending style). "
                 "Never touch locked Presenter2D or en-US-AndrewMultilingualNeural. "
-                f"Title: {winner['title']!r} | Channel: {winner['channel']!r} | Duration: {winner['durationSec']}s | "
+                f"Title: {winner['title']!r} | Channel: {winner['channel']!r} | "
                 f"Views: {winner['viewCount']} | Likes: {winner['likeCount']} | Comments: {winner['commentCount']} | "
                 f"Description: {winner.get('description', '')!r}. Return JSON: {FULL_EDITING_SCHEMA}"
             )
@@ -1737,6 +1764,13 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
         sr["version"] = 3
         for k, v in shorts_rec.items():
             sr[k] = v
+        sr["durationPolicy"] = {
+            "mode": "dynamic_per_story",
+            "typicalRangeSec": [25, 45],
+            "hardMaxSec": 60,
+            "ignoreReferenceDuration": True,
+            "referenceScope": ["visual_style", "framing", "caption_layout", "pacing"],
+        }
         sr.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
         w = shorts_res["winner"]
         gi = shorts_res.get("geminiInsights") or {}
@@ -1754,6 +1788,8 @@ def update_rules_files(shorts_res: dict, long_res: dict, shorts_path: str, long_
             "comments": w["commentCount"],
             "avgShotLengthSec": shorts_res["cutMetrics"].get("avgShotLengthSec"),
             "cutsPerMin": shorts_res["cutMetrics"].get("cutsPerMin"),
+            "referenceScope": ["visual_style", "framing", "caption_layout", "pacing"],
+            "durationIgnoredForBenchmark": True,
             "geminiUsed": shorts_res["geminiUsed"],
             "geminiMode": shorts_res.get("geminiMode"),
             "craftTakeaway": gi.get("keyTakeaway") or "",

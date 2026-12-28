@@ -821,13 +821,19 @@ def main():
             ducking_depth_db=ducking_depth_db,
         )
 
+        if total_duration > 60.0:
+            print(
+                f"WARN: rendered Short audio duration={total_duration}s exceeds YouTube Shorts 60s limit "
+                f"(targetDurationSec={plan.get('targetDurationSec')})."
+            )
         with open(args.storyboard, "w", encoding="utf-8") as f:
             json.dump(plan, f, indent=2, ensure_ascii=False)
 
         print(
             f"Single-pass audio ready: voice={voice} rate={rate} pitch={pitch} "
             f"words={len(all_words)} trimmed={removed_sec:.2f}s ({len(cuts)} gaps) "
-            f"sfx={len(sfx_events)} duration={total_duration}s -> {os.path.abspath(args.output)}"
+            f"sfx={len(sfx_events)} target={plan.get('targetDurationSec', 'n/a')}s "
+            f"duration={total_duration}s -> {os.path.abspath(args.output)}"
         )
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
