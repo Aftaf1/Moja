@@ -14,5 +14,21 @@
     "points": 0,
     "comments": 0,
     "stars": 0
+  },
+  {
+    "date": "2026-12-28",
+    "headline": "Anthropic engineer confirms putting a trojan in Claude Desktop",
+    "summary": "Anthropic engineer confirms putting a trojan in Claude Desktop.",
+    "whyMatters": "In short, Anthropic engineer confirms putting a trojan in Claude Desktop.",
+    "consequence": "Over 267 comments are discussing this on twitter.com.",
+    "question": "Would you try Anthropic based on this update, or wait for more details?",
+    "theme": "ai_research",
+    "subject": "Anthropic",
+    "sourceName": "Hacker News",
+    "sourceDomain": "twitter.com",
+    "url": "https://twitter.com/addyosmani/status/2137276318526148657",
+    "points": 956,
+    "comments": 267,
+    "stars": 0
   }
 ]
