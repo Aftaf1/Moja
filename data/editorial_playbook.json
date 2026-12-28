@@ -5,10 +5,10 @@
   "requireVisualCriticPass": true,
   "rubricWeights": {
     "contextDepth": 0.25,
-    "clarityForNonExperts": 0.20,
-    "noRepetition": 0.20,
+    "clarityForNonExperts": 0.2,
+    "noRepetition": 0.2,
     "cleanMetadata": 0.15,
-    "toneMatchedCta": 0.20
+    "toneMatchedCta": 0.2
   },
   "storytellingArc": [
     "Hook (<=10 words): concrete fact or stake from the article, zero hype intros",
@@ -41,14 +41,40 @@
   "toneCtaRules": {
     "security_negative": {
       "triggers": [
-        "trojan", "malware", "hack", "hacked", "breach", "exploit", "backdoor",
-        "vulnerability", "zero-day", "phishing", "scam", "outage", "crashed",
-        "went down", "offline", "locked out", "banned", "suspended", "lawsuit",
-        "sued", "leak", "leaked", "security flaw"
+        "trojan",
+        "malware",
+        "hack",
+        "hacked",
+        "breach",
+        "exploit",
+        "backdoor",
+        "vulnerability",
+        "zero-day",
+        "phishing",
+        "scam",
+        "outage",
+        "crashed",
+        "went down",
+        "offline",
+        "locked out",
+        "banned",
+        "suspended",
+        "lawsuit",
+        "sued",
+        "leak",
+        "leaked",
+        "security flaw"
       ],
       "forbiddenCtaPhrases": [
-        "try it", "try now", "buy it", "buy at", "would you try",
-        "get ahead early", "download now", "check it out", "worth buying"
+        "try it",
+        "try now",
+        "buy it",
+        "buy at",
+        "would you try",
+        "get ahead early",
+        "download now",
+        "check it out",
+        "worth buying"
       ],
       "preferredPattern": "Would you keep using {subject} after this, or switch away? (STAY vs SWITCH / KEEP vs UNINSTALL)"
     },
@@ -78,7 +104,10 @@
   "learnedLessons": [
     "Never let a hollow headline-only item (e.g. 'Anthropic engineer confirms putting a trojan in Claude Desktop' with '267 comments' and 'twitter.com') pass to render or upload.",
     "Always explain security/coding jargon like 'trojan', 'backdoor', or 'API' in plain everyday English on first mention.",
-    "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits."
+    "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits.",
+    "Eliminate repeated headlines across beats and breakdown cards.",
+    "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
+    "Eliminate raw Hacker News points, comment counts, and domain names from card elements."
   ],
-  "updatedAt": "2026-12-28T00:00:00Z"
+  "updatedAt": "2026-12-28T14:00:40Z"
 }

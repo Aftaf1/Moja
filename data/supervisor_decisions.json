@@ -1,8 +1,34 @@
 {
   "version": 1,
-  "last_bottleneck_key": null,
-  "consecutive_bottleneck_count": 0,
-  "decisions": [],
+  "last_bottleneck_key": "editor_chief:none",
+  "consecutive_bottleneck_count": 1,
+  "decisions": [
+    {
+      "id": "sup-20261228T140043Z-1",
+      "timestamp": "2026-12-28T14:00:43Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "editor_chief",
+      "bottleneckKey": "editor_chief:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": null,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (6.18/10) due to severe card repetition and treating a personal essay as a commercial software product launch.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 76.6,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.18/10 (hardFails=1)"
+    }
+  ],
   "safetyGuards": {
     "ref_videos_synthesized_min": 1,
     "min_journalism_score_floor": 9.0,
@@ -19,5 +45,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T00:00:00Z"
+  "updatedAt": "2026-12-28T14:00:43Z"
 }

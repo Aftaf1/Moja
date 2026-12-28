@@ -1,13 +1,22 @@
 {
-  "generatedAt": "2026-12-28T02:50:31Z",
-  "mode": "daily",
-  "cacheStatus": "LIVE REFRESH (search.list used; cache updated for 24.0h)",
-  "searchListCallsSavedTotal": 2,
+  "generatedAt": "2026-12-28T14:00:26Z",
+  "mode": "bootcamp",
+  "cacheStatus": "CACHE HIT (age=11.2h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 4,
   "driveRefs": {
     "dir": "assets/references",
     "count": 0,
     "files": [],
-    "syncStatus": {}
+    "syncStatus": {
+      "checkedAt": "2026-12-28T13:57:31Z",
+      "status": "failed_fallback",
+      "syncedCount": 0,
+      "skippedCount": 0,
+      "totalLocalCount": 0,
+      "syncedFiles": [],
+      "files": [],
+      "error": "TypeError: download_folder() got an unexpected keyword argument 'remaining_ok'"
+    }
   },
   "reference": {
     "id": "8GcrUTkX9iI",
@@ -16,31 +25,38 @@
     "url": "https://www.youtube.com/watch?v=8GcrUTkX9iI"
   },
   "ourDetails": {
-    "storyboardPresent": false,
-    "hookWords": 0,
-    "hookVerdict": null,
-    "avgSubFrameHoldSec": 2.1,
-    "subFrameCount": 0,
-    "totalScriptWords": 0,
-    "avgSentenceWords": 0.0,
+    "storyboardPresent": true,
+    "hookWords": 4,
+    "hookVerdict": 47,
+    "avgSubFrameHoldSec": 1.51,
+    "subFrameCount": 11,
+    "totalScriptWords": 57,
+    "avgSentenceWords": 11.4,
     "audioProbe": {
-      "videoPresent": false,
-      "hasAudio": false,
-      "sampleRate": 0,
-      "meanVolumeDb": null,
-      "maxVolumeDb": null,
-      "durationSec": 0.0
+      "videoPresent": true,
+      "hasAudio": true,
+      "sampleRate": 48000,
+      "meanVolumeDb": -19.1,
+      "maxVolumeDb": -4.2,
+      "durationSec": 16.6
     },
-    "videoCuts": {}
+    "videoCuts": {
+      "durationSec": 16.6,
+      "cutCount": 0,
+      "shotCount": 1,
+      "avgShotLengthSec": 16.6,
+      "cutsPerMin": 0.0,
+      "method": "scenedetect"
+    }
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 70.0,
-      "visualPacing": 85.0,
-      "captionReadability": 95.0,
-      "audioMix": 87.0,
-      "scriptTightness": 77.0,
-      "overallScore": 81.8
+      "hookClarity": 87.0,
+      "visualPacing": 99.0,
+      "captionReadability": 91.0,
+      "audioMix": 98.0,
+      "scriptTightness": 100.0,
+      "overallScore": 94.6
     },
     "competitorQuality": {
       "hookClarity": 95.0,
@@ -51,20 +67,17 @@
       "overallScore": 92.2
     },
     "deltas": {
-      "hookClarity": -25.0,
-      "visualPacing": -7.0,
-      "captionReadability": 5.0,
-      "audioMix": -1.0,
-      "scriptTightness": -17.0,
-      "overallScore": -10.4
+      "hookClarity": -8.0,
+      "visualPacing": 7.0,
+      "captionReadability": 1.0,
+      "audioMix": 10.0,
+      "scriptTightness": 6.0,
+      "overallScore": 2.4
     },
-    "weakDimensions": [
-      "hookClarity",
-      "scriptTightness"
-    ],
+    "weakDimensions": [],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
-    "passedTarget": false,
+    "passedTarget": true,
     "metricBasis": "video_quality_only_no_views",
     "referenceBasis": "competitor_cache_only",
     "driveRefsCount": 0

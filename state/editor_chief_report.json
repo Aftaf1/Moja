@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-12-28T14:00:40Z",
+  "agent": "editor_chief",
+  "modelUsed": "gemini-3.5-flash-lite",
+  "geminiError": "",
+  "tone": "positive_launch",
+  "minJournalismScore": 9.0,
+  "overallScore": 6.18,
+  "rubricScores": {
+    "contextDepth": 7.9,
+    "clarityForNonExperts": 8.2,
+    "noRepetition": 1.0,
+    "cleanMetadata": 7.1,
+    "toneMatchedCta": 6.5
+  },
+  "hardFails": [
+    "no_repetition: Card comp_left duplicates timeline#01; Card metric_KEY POINT duplicates timeline#03"
+  ],
+  "issues": [
+    "Eliminate repeated headlines across beats and breakdown cards.",
+    "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
+    "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
+    "Ensure card headlines and breakdown steps introduce unique narrative progression instead of looping the exact same phrase over and over."
+  ],
+  "diagnostics": {
+    "novelContextWords": 136,
+    "summaryMirrorsHeadline": false,
+    "unexplainedJargon": [],
+    "avgSentenceWords": 11.4,
+    "cardStepsChecked": 8
+  },
+  "verdictNote": "Failed hard due to severe repetition, treating a deeply human personal essay about software burnout as if it were a commercial software product launch (\"Would you try Exhausted...\"), and surfacing raw Hacker News metrics and domains on screen.",
+  "suggestedRewrite": "Wait \u2014 a veteran software engineer just published a viral reality check titled \"I'm Exhausted.\" Here's why developers are feeling burnt out. After fifteen years in tech, he says AI is changing how we work overnight. There are no rules, no order, and everyone is suddenly expected to ship apps at a blinding pace. But the scariest part? It's bleeding into our personal lives, making us consult AI for recipes, family decisions, and even emotional advice. Are we moving too fast, or is this just the new normal? Let me know in the comments.",
+  "journalismPassed": false,
+  "requireVisualCritic": true,
+  "visualCriticStatus": "passed",
+  "visualCriticPassed": true,
+  "publishApproved": false
+}
