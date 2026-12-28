@@ -115,7 +115,9 @@
     "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
     "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
-    "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration."
+    "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration.",
+    "Never trim narration sentences mid-clause (e.g., leaving fragments like 'and more' or 'services built'); every audio beat must form a complete, grammatically sound thought.",
+    "Match the Call To Action directly to the story's core dilemma\u2014an article about startup strategy requires a strategic founder question, not a generic consumer 'Would you try OpenAI' prompt."
   ],
-  "updatedAt": "2026-12-28T20:36:17Z"
+  "updatedAt": "2026-12-28T21:40:23Z"
 }

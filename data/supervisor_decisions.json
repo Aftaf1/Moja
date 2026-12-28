@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 5,
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
+  "consecutive_bottleneck_count": 1,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -364,6 +364,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=3.89/10 (hardFails=4)"
+    },
+    {
+      "id": "sup-20261228T214027Z-10",
+      "timestamp": "2026-12-28T21:40:27Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 6,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter produced sentences that cut off mid-clause ('into the apps and services built.', 'way and more.') and triggered editor_chief hard fails for card duplication and low overall score (5.8).",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never trim narration sentences mid-clause; ensure every sentence forms a complete, grammatically sound thought."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 67.0,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.8/10 (hardFails=1)"
     }
   ],
   "safetyGuards": {
@@ -382,5 +409,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T20:36:21Z"
+  "updatedAt": "2026-12-28T21:40:27Z"
 }

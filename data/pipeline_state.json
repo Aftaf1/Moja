@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 10,
+  "iteration": 11,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -55,46 +55,16 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 73.7,
-  "lastCompetitorScore": 86.5,
-  "lastQualityGap": -12.8,
-  "lastRunAt": "2026-12-28T20:36:18Z",
+  "lastOverallScore": 78.0,
+  "lastCompetitorScore": 86.6,
+  "lastQualityGap": -8.6,
+  "lastRunAt": "2026-12-28T21:40:24Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
-      "key": "introHookSec",
-      "before": 1.7,
-      "after": 1.8
-    },
-    {
-      "key": "maxMicroFrameHoldSec",
-      "before": 1.5,
-      "after": 1.4
-    },
-    {
-      "key": "fontStyle",
-      "before": "inter_bold",
-      "after": "space_grotesk"
-    },
-    {
-      "key": "bgmVolumeDb",
-      "before": -22.0,
-      "after": -23.0
-    },
-    {
-      "key": "duckingDepthDb",
-      "before": -12.0,
-      "after": -13.5
-    },
-    {
-      "key": "sfxDensity",
-      "before": "medium",
-      "after": "high"
-    },
-    {
       "key": "sfxPack",
-      "before": "crisp_minimal",
-      "after": "cinematic_impact"
+      "before": "cinematic_impact",
+      "after": "crisp_minimal"
     }
   ],
   "history": [
@@ -269,9 +239,29 @@
         "captionReadability",
         "audioMix"
       ]
+    },
+    {
+      "iteration": 11,
+      "timestamp": "2026-12-28T21:40:24Z",
+      "runType": "local_bootcamp",
+      "ourScore": 78.0,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "visualPassed": false,
+      "journalismScore": 5.8,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 1,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing",
+        "audioMix"
+      ]
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 3.89,
+  "lastJournalismScore": 5.8,
   "lastJournalismPassed": false
 }

@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-28 20:36 UTC
+# MojaWire Daily Optimization Audit — 2026-12-28 21:39 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -14,19 +14,19 @@
 - Download: `False` (fallback reason: `ERROR: [youtube] 8GcrUTkX9iI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Split-tone professional lighting paired with a clean office backdrop, dynamic hand gestures emphasizing step-by-step guidance, and clear high-contrast instructional headers.", "diagramChoreography": "Step-by-step numbered breakdown revealing sequentially with clean slide-whip motion and glowing highlights.", "cutMotionRhythm": "punchy", "typographyAndColors": "Clean bold sans-serif headers with crisp white text and urgent red accent fills for key numerical figures.", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Dynamic whip pans and sharp flash cuts timed to dialogue beats and step reveals.", "keyTakeaway": "Master AI video generation in minutes using simple step-by-step instructions and ready-to-use prompts."}`
+- Craft Notes: `{"visualMetaphors": "Split-tone high contrast studio setup with clean horizontal window blinds background and natural interior lighting", "diagramChoreography": "Dynamic zoom-in sequence focusing on presenter's hand gestures and clear title card placement", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast black and white text over crisp red and white background banner for maximum visual readability", "hookStyle": "Learn to Create AI Videos in 55 Seconds", "transitionStyleNote": "Clean snappy cuts maintaining viewer retention through visual variety", "keyTakeaway": "Master AI video generation in under a minute with structured step-by-step instructions and ready-to-use prompts."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
   "splitRatio": 0.55,
   "hostPosition": "center_bottom",
-  "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#0d1117",
-  "accentPrimary": "#ff3333",
-  "accentSecondary": "#00ffcc",
+  "backgroundPreset": "gradient_aurora",
+  "dominantBg": "#111111",
+  "accentPrimary": "#ff0000",
+  "accentSecondary": "#ffffff",
   "glowIntensity": 0.8,
-  "vignetteOpacity": 0.5,
+  "vignetteOpacity": 0.4,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "punchy",
@@ -36,21 +36,21 @@
   "cardEntranceStyle": "spring_punch",
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
-  "particleBurstOnTransition": true,
+  "particleBurstOnTransition": false,
   "fontStyle": "inter_bold",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ff3333",
-  "badgeStyle": "pill",
-  "textWordCountMax": 4,
+  "highlightColor": "#ff0000",
+  "badgeStyle": "neon_bar",
+  "textWordCountMax": 5,
   "keywordPopScale": 1.15,
-  "bgmMood": "urgent_news",
+  "bgmMood": "optimistic_tech",
   "bgmVolumeDb": -20.0,
-  "sfxDensity": "high",
-  "sfxPack": "cinematic_impact",
+  "sfxDensity": "medium",
+  "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
-  "hookIntensity": "ultra",
+  "hookIntensity": "high",
   "introHookSec": 2.5,
-  "chapterBeatSec": 5.0,
+  "chapterBeatSec": 4.5,
   "endingStyle": "comment_bait_split"
 }
 ```
@@ -72,22 +72,22 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=17.7h < 24.0h, 0 search.list calls)`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=18.8h < 24.0h, 0 search.list calls)`
 - Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`)
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **54.8/100** | style `50` | framing `75` | 3D depth `30` | captions `65` | polish `55` | `none` |
+| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **78.0/100** | style `85` | framing `90` | 3D depth `75` | captions `88` | polish `85` | `none` |
 | **2. Live Viral / Competitor** (<=20s) | [7 Simple steps to create AI Videos #shorts](https://www.youtube.com/watch?v=8GcrUTkX9iI) (`ai workflow #shorts`) | `gemini_full_video_vs_ref_keyframes` | **56.0/100** | 2s hook `65` | pacing `40` | audio energy `70` | retention `50` | `none` |
 
 ### Combined Quality Matrix
 - Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 74.2 | 87.2 | -13.0 |
-| `visualPacing` | 45.0 | 82.8 | -37.8 |
-| `captionReadability` | 78.1 | 88.4 | -10.3 |
-| `audioMix` | 82.6 | 88.0 | -5.4 |
+| `hookClarity` | 75.4 | 87.2 | -11.8 |
+| `visualPacing` | 59.0 | 83.6 | -24.6 |
+| `captionReadability` | 88.0 | 87.6 | +0.4 |
+| `audioMix` | 83.5 | 88.0 | -4.5 |
 | `scriptTightness` | 94.0 | 87.0 | +7.0 |
-| `overallScore` | 73.7 | 86.5 | -12.8 |
+| `overallScore` | 78.0 | 86.6 | -8.6 |
