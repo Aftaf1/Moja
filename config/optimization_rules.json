@@ -19,7 +19,7 @@
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": true,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
   "highlightColor": "#facc15",
   "badgeStyle": "pill",
@@ -190,6 +190,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-29T01:15:01Z",
+  "updatedAt": "2026-12-29T03:29:58Z",
   "visualChangeSec": 2.1
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "editor_chief:none",
+  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -468,6 +468,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=2.62/10 (hardFails=3)"
+    },
+    {
+      "id": "sup-20261229T033000Z-14",
+      "timestamp": "2026-12-29T03:30:00Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "fetcher",
+      "bottleneckKey": "fetcher:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 10,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (4.63/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.77); Headline echoed verbatim across 2 beats; Card comp_right duplicates terminal",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 60.6,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=4.63/10 (hardFails=3)"
     }
   ],
   "safetyGuards": {
@@ -486,5 +513,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T01:15:05Z"
+  "updatedAt": "2026-12-29T03:30:00Z"
 }

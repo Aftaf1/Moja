@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-29T01:14:38Z",
+  "generatedAt": "2026-12-29T03:29:31Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=22.4h < 24.0h, 0 search.list calls)",
+  "cacheStatus": "LIVE REFRESH (search.list used; cache updated for 24.0h)",
   "searchListCallsSavedTotal": 28,
   "driveRefs": {
     "dir": "assets/references",
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-29T01:07:00Z",
+      "checkedAt": "2026-12-29T03:23:07Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -46,28 +46,28 @@
     }
   },
   "reference": {
-    "id": "D43pOTW_JAI",
-    "title": "4 Levels of Using Claude AI \u2014 99% Log Level 1 Par Atke Hain",
-    "channel": "Kushal Dubal",
-    "url": "https://www.youtube.com/watch?v=D43pOTW_JAI",
-    "topicQuery": "ai workflow #shorts"
+    "id": "vb0ZBtT8EbA",
+    "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
+    "channel": "Raj Shamani Shorts",
+    "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
+    "topicQuery": "claude explained #shorts"
   },
   "dualBenchmarks": {
     "driveReference": {
       "status": "scored",
-      "mode": "gemini_full_video_side_by_side",
+      "mode": "gemini_dense_keyframes_fallback",
       "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
       "videoUploaded": true,
       "keyframesCount": 10,
-      "fallbackReason": "",
-      "score": 65.8,
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 47.0,
       "rubric": {
-        "visualStyle": 65.0,
-        "framing": 80.0,
-        "depth3D": 40.0,
-        "captionHierarchy": 75.0,
-        "polish": 70.0
+        "visualStyle": 45.0,
+        "framing": 50.0,
+        "depth3D": 35.0,
+        "captionHierarchy": 60.0,
+        "polish": 45.0
       },
       "flags": {
         "flatStaticCardDetected": true,
@@ -75,63 +75,63 @@
         "genericStockBgDetected": true
       },
       "penalties": [
-        "Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
-        "Repetitive static avatar anchor at the bottom across all scenes",
-        "Generic dark gradient background lacking the rich environmental 3D elements present in reference",
+        "Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
+        "Repetitive static layout frames across consecutive keyframes.",
+        "Lack of true 3D depth and parallax camera movement compared to reference.",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
-        "Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
-        "Vary scene composition and background textures to eliminate repetitive layout beats"
+        "Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
+        "Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
+        "Improve background visuals by swapping the static gradient for a volumetric particle/city grid system."
       ],
-      "critiqueSummary": "The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference."
+      "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts."
     },
     "liveViralCompetitor": {
       "status": "scored",
-      "mode": "gemini_full_video_vs_ref_keyframes",
+      "mode": "gemini_dense_keyframes_fallback",
       "source": "competitor_youtube_frames",
-      "topicQuery": "ai workflow #shorts",
+      "topicQuery": "claude explained #shorts",
       "winner": {
-        "id": "D43pOTW_JAI",
-        "title": "4 Levels of Using Claude AI \u2014 99% Log Level 1 Par Atke Hain",
-        "channel": "Kushal Dubal",
-        "url": "https://www.youtube.com/watch?v=D43pOTW_JAI",
-        "viewCount": 354690,
-        "engagementScore": 454412.0
+        "id": "vb0ZBtT8EbA",
+        "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
+        "channel": "Raj Shamani Shorts",
+        "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
+        "viewCount": 195995,
+        "engagementScore": 236056.8
       },
       "sliceSecMax": 20,
       "videoUploaded": false,
       "keyframesCount": 1,
-      "fallbackReason": "",
-      "score": 61.0,
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 74.1,
       "rubric": {
-        "hookClarity2s": 65.0,
-        "pacingCutRhythm": 50.0,
-        "audioEnergy": 70.0,
-        "retentionFeel": 60.0
+        "hookClarity2s": 85.0,
+        "pacingCutRhythm": 65.0,
+        "audioEnergy": null,
+        "retentionFeel": 70.0
       },
       "flags": {
         "flatStaticCardDetected": false,
         "audioDesyncDetected": false
       },
       "penalties": [
-        "Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
-        "Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
+        "Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
+        "Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
-        "Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
+        "Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
+        "Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
       ],
-      "critiqueSummary": "The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
+      "critiqueSummary": "The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
     }
   },
   "ourDetails": {
     "storyboardPresent": true,
     "hookWords": 10,
-    "hookVerdict": 52,
-    "avgSubFrameHoldSec": 1.88,
+    "hookVerdict": 50,
+    "avgSubFrameHoldSec": 1.87,
     "subFrameCount": 15,
     "totalScriptWords": 79,
     "avgSentenceWords": 13.2,
@@ -145,14 +145,14 @@
       "hasAudio": true,
       "sampleRate": 48000,
       "meanVolumeDb": -19.0,
-      "maxVolumeDb": -3.9,
-      "durationSec": 28.139
+      "maxVolumeDb": -3.5,
+      "durationSec": 28.075
     },
     "audioBeatAlignment": {
       "hasAudio": true,
-      "audioDurationSec": 28.14,
-      "expectedDurationSec": 27.54,
-      "durationDeltaSec": 0.59,
+      "audioDurationSec": 28.07,
+      "expectedDurationSec": 27.49,
+      "durationDeltaSec": 0.58,
       "wordCoverageRatio": 0.949,
       "beatTransitionCount": 5,
       "detectedCutCount": 0,
@@ -161,43 +161,42 @@
       "audioBeatAligned": true
     },
     "videoCuts": {
-      "durationSec": 28.14,
+      "durationSec": 28.07,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 28.14,
+      "avgShotLengthSec": 28.07,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_full_video_side_by_side",
+    "sideBySideMode": "gemini_dense_keyframes_fallback",
     "ourVideoUploaded": true,
     "refVideoUploaded": true,
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "",
+    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
     "overallVideoMetrics": {
-      "audioMixVision": 70.0,
-      "motionAndTransitions": 45.0,
+      "motionAndTransitions": 53.5,
       "kineticTextTiming": 75.0,
-      "overallVibe": 65.0
+      "overallVibe": 57.5
     },
     "dualBenchmarks": {
       "driveReference": {
         "status": "scored",
-        "mode": "gemini_full_video_side_by_side",
+        "mode": "gemini_dense_keyframes_fallback",
         "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
         "videoUploaded": true,
         "keyframesCount": 10,
-        "fallbackReason": "",
-        "score": 65.8,
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 47.0,
         "rubric": {
-          "visualStyle": 65.0,
-          "framing": 80.0,
-          "depth3D": 40.0,
-          "captionHierarchy": 75.0,
-          "polish": 70.0
+          "visualStyle": 45.0,
+          "framing": 50.0,
+          "depth3D": 35.0,
+          "captionHierarchy": 60.0,
+          "polish": 45.0
         },
         "flags": {
           "flatStaticCardDetected": true,
@@ -205,56 +204,56 @@
           "genericStockBgDetected": true
         },
         "penalties": [
-          "Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
-          "Repetitive static avatar anchor at the bottom across all scenes",
-          "Generic dark gradient background lacking the rich environmental 3D elements present in reference",
+          "Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
+          "Repetitive static layout frames across consecutive keyframes.",
+          "Lack of true 3D depth and parallax camera movement compared to reference.",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
-          "Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
-          "Vary scene composition and background textures to eliminate repetitive layout beats"
+          "Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
+          "Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
+          "Improve background visuals by swapping the static gradient for a volumetric particle/city grid system."
         ],
-        "critiqueSummary": "The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference."
+        "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts."
       },
       "liveViralCompetitor": {
         "status": "scored",
-        "mode": "gemini_full_video_vs_ref_keyframes",
+        "mode": "gemini_dense_keyframes_fallback",
         "source": "competitor_youtube_frames",
-        "topicQuery": "ai workflow #shorts",
+        "topicQuery": "claude explained #shorts",
         "winner": {
-          "id": "D43pOTW_JAI",
-          "title": "4 Levels of Using Claude AI \u2014 99% Log Level 1 Par Atke Hain",
-          "channel": "Kushal Dubal",
-          "url": "https://www.youtube.com/watch?v=D43pOTW_JAI",
-          "viewCount": 354690,
-          "engagementScore": 454412.0
+          "id": "vb0ZBtT8EbA",
+          "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
+          "channel": "Raj Shamani Shorts",
+          "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
+          "viewCount": 195995,
+          "engagementScore": 236056.8
         },
         "sliceSecMax": 20,
         "videoUploaded": false,
         "keyframesCount": 1,
-        "fallbackReason": "",
-        "score": 61.0,
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 74.1,
         "rubric": {
-          "hookClarity2s": 65.0,
-          "pacingCutRhythm": 50.0,
-          "audioEnergy": 70.0,
-          "retentionFeel": 60.0
+          "hookClarity2s": 85.0,
+          "pacingCutRhythm": 65.0,
+          "audioEnergy": null,
+          "retentionFeel": 70.0
         },
         "flags": {
           "flatStaticCardDetected": false,
           "audioDesyncDetected": false
         },
         "penalties": [
-          "Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
-          "Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
+          "Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
+          "Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
-          "Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
+          "Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
+          "Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
         ],
-        "critiqueSummary": "The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
+        "critiqueSummary": "The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
       }
     },
     "ourKeyframesCount": 10,
@@ -262,10 +261,10 @@
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
       "frameCount": 10,
-      "meanAbsDiff": 15.88,
+      "meanAbsDiff": 16.69,
       "histogramDiff": 0.126,
-      "avgContrastStd": 40.9,
-      "avgEdgeDensity": 12.7,
+      "avgContrastStd": 42.0,
+      "avgEdgeDensity": 13.6,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
@@ -276,55 +275,53 @@
     "audioDesyncDetected": false,
     "visionPenalties": [
       "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
-      "[drive] Repetitive static avatar anchor at the bottom across all scenes",
-      "[drive] Generic dark gradient background lacking the rich environmental 3D elements present in reference",
-      "[viral] Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
-      "[viral] Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
+      "[drive] Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
+      "[drive] Repetitive static layout frames across consecutive keyframes.",
+      "[drive] Lack of true 3D depth and parallax camera movement compared to reference.",
+      "[viral] Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
+      "[viral] Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
       "vision_flat_static_card_detected",
       "vision_duplicate_layout_detected",
       "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
       "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
-      "[drive] Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
-      "[drive] Vary scene composition and background textures to eliminate repetitive layout beats",
-      "[viral] Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
-      "[viral] Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
+      "[drive] Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
+      "[drive] Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
+      "[drive] Improve background visuals by swapping the static gradient for a volumetric particle/city grid system.",
+      "[viral] Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
+      "[viral] Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference. | Viral (gemini_full_video_vs_ref_keyframes): The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
+    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts. | Viral (gemini_dense_keyframes_fallback): The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 75.4,
-      "visualPacing": 50.0,
-      "captionReadability": 82.6,
-      "audioMix": 83.5,
+      "hookClarity": 86.6,
+      "visualPacing": 45.0,
+      "captionReadability": 78.1,
+      "audioMix": 100.0,
       "scriptTightness": 94.0,
-      "overallScore": 76.0
+      "overallScore": 78.0
     },
     "competitorQuality": {
       "hookClarity": 87.2,
       "visualPacing": 83.6,
       "captionReadability": 87.6,
       "audioMix": 88.0,
-      "scriptTightness": 87.4,
+      "scriptTightness": 87.0,
       "overallScore": 86.6
     },
     "deltas": {
-      "hookClarity": -11.8,
-      "visualPacing": -33.6,
-      "captionReadability": -5.0,
-      "audioMix": -4.5,
-      "scriptTightness": 6.6,
-      "overallScore": -10.6
+      "hookClarity": -0.6,
+      "visualPacing": -38.6,
+      "captionReadability": -9.5,
+      "audioMix": 12.0,
+      "scriptTightness": 7.0,
+      "overallScore": -8.6
     },
     "weakDimensions": [
-      "hookClarity",
       "visualPacing",
-      "captionReadability",
-      "audioMix"
+      "captionReadability"
     ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
