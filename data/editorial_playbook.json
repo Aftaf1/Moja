@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
-    "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
-    "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration.",
     "Never trim narration sentences mid-clause (e.g., leaving fragments like 'and more' or 'services built'); every audio beat must form a complete, grammatically sound thought.",
@@ -121,7 +118,10 @@
     "Translating technical terms like 'Enterprise accounts' to 'big company accounts' works well for non-coding listeners.",
     "Keeping timelines clear without getting bogged down in version numbers maintains short-form momentum.",
     "Always translate enterprise-speak ('Team or Enterprise accounts') into human terms ('big company accounts') for general audiences.",
-    "Ensure security-related stories explicitly clarify what data was NOT collected early in the narrative to prevent viewer anxiety."
+    "Ensure security-related stories explicitly clarify what data was NOT collected early in the narrative to prevent viewer anxiety.",
+    "Always translate technical terms like 'Enterprise' or 'machine identifiers' into everyday equivalents like 'big company accounts' for absolute beginners.",
+    "Keep headlines unique across sequential beats to ensure visual variety and dynamic pacing.",
+    "Pair closing engagement prompts directly to the core ethical or practical tension of the story."
   ],
-  "updatedAt": "2026-12-29T11:23:18Z"
+  "updatedAt": "2026-12-29T12:15:12Z"
 }

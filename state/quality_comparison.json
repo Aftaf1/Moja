@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-29T11:23:11Z",
+  "generatedAt": "2026-12-29T12:15:08Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=7.9h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 42,
+  "cacheStatus": "CACHE HIT (age=8.8h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 44,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-29T11:17:42Z",
+      "checkedAt": "2026-12-29T12:10:08Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -55,19 +55,19 @@
   "dualBenchmarks": {
     "driveReference": {
       "status": "scored",
-      "mode": "gemini_dense_keyframes_fallback",
+      "mode": "gemini_full_video_side_by_side",
       "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
       "videoUploaded": true,
       "keyframesCount": 10,
-      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-      "score": 45.2,
+      "fallbackReason": "",
+      "score": 63.0,
       "rubric": {
-        "visualStyle": 45.0,
-        "framing": 50.0,
-        "depth3D": 30.0,
-        "captionHierarchy": 60.0,
-        "polish": 40.0
+        "visualStyle": 65.0,
+        "framing": 75.0,
+        "depth3D": 40.0,
+        "captionHierarchy": 70.0,
+        "polish": 65.0
       },
       "flags": {
         "flatStaticCardDetected": true,
@@ -75,19 +75,17 @@
         "genericStockBgDetected": true
       },
       "penalties": [
-        "Heavy reliance on a static generic animated avatar and identical diagonal line backgrounds instead of the rich 3D city/origami parallax environment seen in reference.",
-        "Duplicate layout structures across consecutive comparison/snapshot frames (frames 2 and 4, 6 and 7).",
-        "Weak spatial depth with flat UI card overlays pasted on top of a static background.",
-        "Subpar caption hierarchy with distracting highlight bounding boxes overlapping text.",
+        "Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
+        "Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
+        "Repeats static UI container cards across multiple beats with minimal scene variety.",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Replace the generic 2D avatar and flat gradient background with immersive 3D parallax environments matching the reference video's isometric city aesthetic.",
-        "Eliminate duplicate layout beats across consecutive modules by introducing varied spatial data visualizations.",
-        "Refine typography scaling and remove harsh bounding box wireframes from active captions to improve readability.",
-        "Ensure consistent asset generation and smooth camera moves across all storyboard modules."
+        "Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
+        "Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
+        "Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers."
       ],
-      "critiqueSummary": "The rendered short deviates significantly from the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with dynamic origami elements and rich floating spatial UI, the rendered version falls back on a generic 2D animated avatar with repetitive diagonal backgrounds and static floating cards. Layouts are heavily recycled across beats, resulting in low visual variety and failing to meet senior motion-design standards."
+      "critiqueSummary": "The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats."
     },
     "liveViralCompetitor": {
       "status": "scored",
@@ -106,27 +104,29 @@
       "videoUploaded": false,
       "keyframesCount": 2,
       "fallbackReason": "",
-      "score": 71.8,
+      "score": 56.0,
       "rubric": {
-        "hookClarity2s": 85.0,
+        "hookClarity2s": 65.0,
         "pacingCutRhythm": 40.0,
-        "audioEnergy": 88.0,
-        "retentionFeel": 75.0
+        "audioEnergy": 70.0,
+        "retentionFeel": 50.0
       },
       "flags": {
-        "flatStaticCardDetected": false,
+        "flatStaticCardDetected": true,
         "audioDesyncDetected": false
       },
       "penalties": [
-        "Zero hard cuts across 24 seconds (cutCount: 0) creates a stagnant slideshow/static single-shot feel.",
-        "Lack of camera zooms, angle shifts, or dynamic B-roll cutaways reduces kinetic momentum on mobile feeds.",
+        "Zero hard cuts across 24 seconds creates a static slideshow feel",
+        "Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
+        "Lack of dynamic camera zooms or scene resets leads to visual fatigue",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Introduce dynamic camera punch-ins or visual scene cuts every 2-3 seconds to match the competitor's high-energy pacing.",
-        "Incorporate rapid B-roll inserts or full-screen UI mockups to break up the static character anchor graphic."
+        "Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
+        "Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
+        "Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
       ],
-      "critiqueSummary": "The Short has strong audio mixing, clear hook phrasing within the first 2 seconds, and precise kinetic text timing. However, it suffers drastically from a complete lack of editorial cuts (0 cuts across 24 seconds), relying on a single static background and avatar layout that fails to compete with high-velocity viral formats."
+      "critiqueSummary": "The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
     }
   },
   "ourDetails": {
@@ -171,35 +171,35 @@
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_full_video_vs_ref_keyframes",
+    "sideBySideMode": "gemini_full_video_side_by_side",
     "ourVideoUploaded": true,
     "refVideoUploaded": true,
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+    "fallbackReason": "",
     "overallVideoMetrics": {
-      "audioMixVision": 88.0,
+      "audioMixVision": 70.0,
       "motionAndTransitions": 40.0,
-      "kineticTextTiming": 90.0,
+      "kineticTextTiming": 70.0,
       "overallVibe": 57.5
     },
     "dualBenchmarks": {
       "driveReference": {
         "status": "scored",
-        "mode": "gemini_dense_keyframes_fallback",
+        "mode": "gemini_full_video_side_by_side",
         "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
         "videoUploaded": true,
         "keyframesCount": 10,
-        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-        "score": 45.2,
+        "fallbackReason": "",
+        "score": 63.0,
         "rubric": {
-          "visualStyle": 45.0,
-          "framing": 50.0,
-          "depth3D": 30.0,
-          "captionHierarchy": 60.0,
-          "polish": 40.0
+          "visualStyle": 65.0,
+          "framing": 75.0,
+          "depth3D": 40.0,
+          "captionHierarchy": 70.0,
+          "polish": 65.0
         },
         "flags": {
           "flatStaticCardDetected": true,
@@ -207,19 +207,17 @@
           "genericStockBgDetected": true
         },
         "penalties": [
-          "Heavy reliance on a static generic animated avatar and identical diagonal line backgrounds instead of the rich 3D city/origami parallax environment seen in reference.",
-          "Duplicate layout structures across consecutive comparison/snapshot frames (frames 2 and 4, 6 and 7).",
-          "Weak spatial depth with flat UI card overlays pasted on top of a static background.",
-          "Subpar caption hierarchy with distracting highlight bounding boxes overlapping text.",
+          "Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
+          "Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
+          "Repeats static UI container cards across multiple beats with minimal scene variety.",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Replace the generic 2D avatar and flat gradient background with immersive 3D parallax environments matching the reference video's isometric city aesthetic.",
-          "Eliminate duplicate layout beats across consecutive modules by introducing varied spatial data visualizations.",
-          "Refine typography scaling and remove harsh bounding box wireframes from active captions to improve readability.",
-          "Ensure consistent asset generation and smooth camera moves across all storyboard modules."
+          "Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
+          "Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
+          "Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers."
         ],
-        "critiqueSummary": "The rendered short deviates significantly from the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with dynamic origami elements and rich floating spatial UI, the rendered version falls back on a generic 2D animated avatar with repetitive diagonal backgrounds and static floating cards. Layouts are heavily recycled across beats, resulting in low visual variety and failing to meet senior motion-design standards."
+        "critiqueSummary": "The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats."
       },
       "liveViralCompetitor": {
         "status": "scored",
@@ -238,27 +236,29 @@
         "videoUploaded": false,
         "keyframesCount": 2,
         "fallbackReason": "",
-        "score": 71.8,
+        "score": 56.0,
         "rubric": {
-          "hookClarity2s": 85.0,
+          "hookClarity2s": 65.0,
           "pacingCutRhythm": 40.0,
-          "audioEnergy": 88.0,
-          "retentionFeel": 75.0
+          "audioEnergy": 70.0,
+          "retentionFeel": 50.0
         },
         "flags": {
-          "flatStaticCardDetected": false,
+          "flatStaticCardDetected": true,
           "audioDesyncDetected": false
         },
         "penalties": [
-          "Zero hard cuts across 24 seconds (cutCount: 0) creates a stagnant slideshow/static single-shot feel.",
-          "Lack of camera zooms, angle shifts, or dynamic B-roll cutaways reduces kinetic momentum on mobile feeds.",
+          "Zero hard cuts across 24 seconds creates a static slideshow feel",
+          "Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
+          "Lack of dynamic camera zooms or scene resets leads to visual fatigue",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Introduce dynamic camera punch-ins or visual scene cuts every 2-3 seconds to match the competitor's high-energy pacing.",
-          "Incorporate rapid B-roll inserts or full-screen UI mockups to break up the static character anchor graphic."
+          "Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
+          "Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
+          "Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
         ],
-        "critiqueSummary": "The Short has strong audio mixing, clear hook phrasing within the first 2 seconds, and precise kinetic text timing. However, it suffers drastically from a complete lack of editorial cuts (0 cuts across 24 seconds), relying on a single static background and avatar layout that fails to compete with high-velocity viral formats."
+        "critiqueSummary": "The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
       }
     },
     "ourKeyframesCount": 10,
@@ -267,7 +267,7 @@
     "frameMotionStats": {
       "frameCount": 10,
       "meanAbsDiff": 17.87,
-      "histogramDiff": 0.164,
+      "histogramDiff": 0.165,
       "avgContrastStd": 42.1,
       "avgEdgeDensity": 13.2,
       "staticSlideshowDetected": false,
@@ -280,35 +280,35 @@
     "audioDesyncDetected": false,
     "visionPenalties": [
       "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Heavy reliance on a static generic animated avatar and identical diagonal line backgrounds instead of the rich 3D city/origami parallax environment seen in reference.",
-      "[drive] Duplicate layout structures across consecutive comparison/snapshot frames (frames 2 and 4, 6 and 7).",
-      "[drive] Weak spatial depth with flat UI card overlays pasted on top of a static background.",
-      "[drive] Subpar caption hierarchy with distracting highlight bounding boxes overlapping text.",
-      "[viral] Zero hard cuts across 24 seconds (cutCount: 0) creates a stagnant slideshow/static single-shot feel.",
-      "[viral] Lack of camera zooms, angle shifts, or dynamic B-roll cutaways reduces kinetic momentum on mobile feeds.",
+      "[drive] Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
+      "[drive] Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
+      "[drive] Repeats static UI container cards across multiple beats with minimal scene variety.",
+      "[viral] Zero hard cuts across 24 seconds creates a static slideshow feel",
+      "[viral] Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
+      "[viral] Lack of dynamic camera zooms or scene resets leads to visual fatigue",
       "vision_flat_static_card_detected",
       "vision_duplicate_layout_detected",
       "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
       "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace the generic 2D avatar and flat gradient background with immersive 3D parallax environments matching the reference video's isometric city aesthetic.",
-      "[drive] Eliminate duplicate layout beats across consecutive modules by introducing varied spatial data visualizations.",
-      "[drive] Refine typography scaling and remove harsh bounding box wireframes from active captions to improve readability.",
-      "[drive] Ensure consistent asset generation and smooth camera moves across all storyboard modules.",
-      "[viral] Introduce dynamic camera punch-ins or visual scene cuts every 2-3 seconds to match the competitor's high-energy pacing.",
-      "[viral] Incorporate rapid B-roll inserts or full-screen UI mockups to break up the static character anchor graphic."
+      "[drive] Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
+      "[drive] Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
+      "[drive] Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers.",
+      "[viral] Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
+      "[viral] Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
+      "[viral] Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
     ],
-    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): The rendered short deviates significantly from the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with dynamic origami elements and rich floating spatial UI, the rendered version falls back on a generic 2D animated avatar with repetitive diagonal backgrounds and static floating cards. Layouts are heavily recycled across beats, resulting in low visual variety and failing to meet senior motion-design standards. | Viral (gemini_full_video_vs_ref_keyframes): The Short has strong audio mixing, clear hook phrasing within the first 2 seconds, and precise kinetic text timing. However, it suffers drastically from a complete lack of editorial cuts (0 cuts across 24 seconds), relying on a single static background and avatar layout that fails to compete with high-velocity viral formats."
+    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats. | Viral (gemini_full_video_vs_ref_keyframes): The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 86.6,
-      "visualPacing": 41.0,
-      "captionReadability": 82.6,
-      "audioMix": 93.4,
+      "hookClarity": 74.6,
+      "visualPacing": 45.0,
+      "captionReadability": 79.6,
+      "audioMix": 83.5,
       "scriptTightness": 94.0,
-      "overallScore": 78.0
+      "overallScore": 74.2
     },
     "competitorQuality": {
       "hookClarity": 84.4,
@@ -319,24 +319,25 @@
       "overallScore": 84.8
     },
     "deltas": {
-      "hookClarity": 2.2,
-      "visualPacing": -40.6,
-      "captionReadability": -3.8,
-      "audioMix": 6.2,
+      "hookClarity": -9.8,
+      "visualPacing": -36.6,
+      "captionReadability": -6.8,
+      "audioMix": -3.7,
       "scriptTightness": 8.2,
-      "overallScore": -6.8
+      "overallScore": -10.6
     },
     "weakDimensions": [
       "hookClarity",
       "visualPacing",
-      "captionReadability"
+      "captionReadability",
+      "audioMix"
     ],
     "targetScore": 90.0,
     "minDimensionScore": 82.0,
     "minDriveScore": 88.0,
     "minViralScore": 88.0,
-    "driveBenchmarkScore": 45.2,
-    "viralBenchmarkScore": 71.8,
+    "driveBenchmarkScore": 63.0,
+    "viralBenchmarkScore": 56.0,
     "driveBenchmarkPassed": false,
     "viralBenchmarkPassed": false,
     "dualBenchmarksPassed": false,
