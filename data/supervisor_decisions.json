@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_bottleneck_key": "vision_critic:none",
-  "consecutive_bottleneck_count": 3,
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
+  "consecutive_bottleneck_count": 1,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -705,6 +705,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "visual_critic=False"
+    },
+    {
+      "id": "sup-20261229T125551Z-23",
+      "timestamp": "2026-12-29T12:55:51Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 19,
+      "cooldownActive": false,
+      "diagnosis": "scriptwriter generated a script copy-pasting corporate PR statements in the first person ('We did not run...') without independent journalist framing or explaining the technical hardware probing mechanism, scoring 6.76/10 against the 9.2 requirement.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never narrate press releases in the first person ('We did not run...')\u2014always frame stories from an independent journalist's perspective."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 72.3,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.76/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -723,5 +750,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T12:15:15Z"
+  "updatedAt": "2026-12-29T12:55:51Z"
 }

@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-29T12:15:08Z",
+  "generatedAt": "2026-12-29T12:55:17Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=8.8h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 44,
+  "cacheStatus": "CACHE HIT (age=9.4h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 46,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-29T12:10:08Z",
+      "checkedAt": "2026-12-29T12:52:04Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -52,22 +52,399 @@
     "url": "https://www.youtube.com/watch?v=iLNpO6kNVRQ",
     "topicQuery": "claude explained #shorts"
   },
+  "driveBlueprint": {
+    "schema_version": 2,
+    "generated_at": "2026-12-29T12:54:41Z",
+    "role": "drive",
+    "source_path": "ref_drive_slice.mp4",
+    "available": true,
+    "error": "",
+    "duration_sec": 16.12,
+    "fps": 240.0,
+    "cut_timestamps": [
+      1.583,
+      2.167,
+      2.667
+    ],
+    "cut_count": 3,
+    "cuts_per_min": 11.17,
+    "avg_shot_duration_sec": 4.03,
+    "visual_density": {
+      "avg_edge_density": 0.1131,
+      "avg_frame_coverage_ratio": 0.6873,
+      "avg_subject_clusters": 4.33,
+      "density_curve": [
+        {
+          "sec": 0,
+          "edge_density": 0.1115,
+          "coverage_ratio": 0.7323,
+          "clusters": 5.0
+        },
+        {
+          "sec": 1,
+          "edge_density": 0.1405,
+          "coverage_ratio": 0.6151,
+          "clusters": 3.0
+        },
+        {
+          "sec": 2,
+          "edge_density": 0.0874,
+          "coverage_ratio": 0.7145,
+          "clusters": 5.0
+        }
+      ]
+    },
+    "depth_motion_profile": {
+      "parallax_score": 62.0,
+      "layer_separation_ratio": 1.719,
+      "avg_flow_magnitude": 1.348,
+      "dominant_camera_mode": "parallax",
+      "per_sec": [
+        {
+          "sec": 0,
+          "center_flow": 1.614,
+          "edge_flow": 0.951,
+          "parallax_ratio": 1.85
+        },
+        {
+          "sec": 1,
+          "center_flow": 1.716,
+          "edge_flow": 1.147,
+          "parallax_ratio": 1.59
+        },
+        {
+          "sec": 2,
+          "center_flow": 2.669,
+          "edge_flow": 1.294,
+          "parallax_ratio": 1.718
+        }
+      ]
+    },
+    "transition_types": {
+      "events": [
+        {
+          "sec": 1.583,
+          "type": "scale_punch",
+          "diff_score": 36.51,
+          "luma_delta": -20.49
+        },
+        {
+          "sec": 2.167,
+          "type": "scale_punch",
+          "diff_score": 37.36,
+          "luma_delta": -3.35
+        },
+        {
+          "sec": 2.667,
+          "type": "scale_punch",
+          "diff_score": 32.46,
+          "luma_delta": -0.87
+        }
+      ],
+      "counts": {
+        "hard_cut": 0,
+        "whip_slide": 0,
+        "scale_punch": 3,
+        "flash": 0
+      },
+      "dominant": "scale_punch"
+    },
+    "typography_zones": {
+      "text_zone_ratio": 0.2336,
+      "top_band_ratio": 0.1739,
+      "mid_band_ratio": 0.335,
+      "bottom_band_ratio": 0.1914,
+      "primary_text_zone": "mid",
+      "safe_zones": {
+        "top": [
+          0.06,
+          0.3
+        ],
+        "mid": [
+          0.38,
+          0.64
+        ],
+        "bottom": [
+          0.68,
+          0.94
+        ]
+      }
+    },
+    "dominant_palette": {
+      "hex_codes": [
+        "#121116",
+        "#555159",
+        "#303a45",
+        "#35464f",
+        "#4e2b27"
+      ],
+      "primary_hex": "#4e2b27",
+      "secondary_hex": "#35464f",
+      "background_hex": "#121116",
+      "contrast_curve": [
+        {
+          "sec": 0,
+          "mean_luma": 40.96,
+          "contrast_std": 50.11,
+          "dynamic_range": 153.67
+        },
+        {
+          "sec": 1,
+          "mean_luma": 39.74,
+          "contrast_std": 49.37,
+          "dynamic_range": 161.33
+        },
+        {
+          "sec": 2,
+          "mean_luma": 49.41,
+          "contrast_std": 58.76,
+          "dynamic_range": 184.73
+        }
+      ],
+      "contrast_summary": {
+        "avg_luma": 43.37,
+        "avg_contrast_std": 52.75,
+        "peak_contrast_std": 58.76,
+        "min_contrast_std": 49.37
+      }
+    },
+    "motion_energy_curve": [
+      {
+        "sec": 0,
+        "motion_energy": 16.96,
+        "peak_delta": 53.35
+      },
+      {
+        "sec": 1,
+        "motion_energy": 16.18,
+        "peak_delta": 56.95
+      },
+      {
+        "sec": 2,
+        "motion_energy": 26.96,
+        "peak_delta": 58.39
+      }
+    ],
+    "motion_summary": {
+      "avg_energy": 20.03,
+      "peak_energy": 26.96,
+      "min_energy": 16.18,
+      "energy_std": 4.91
+    },
+    "sfx_timestamps": [
+      0.412,
+      1.125,
+      1.7,
+      2.075,
+      2.737,
+      3.263,
+      4.062,
+      5.225,
+      6.15,
+      6.975,
+      7.713,
+      8.725,
+      9.287,
+      10.113
+    ],
+    "audio_transients": {
+      "has_audio": true,
+      "peak_count": 14,
+      "peaks_per_min": 53.07,
+      "peaks": [
+        {
+          "sec": 0.412,
+          "strength": 0.536,
+          "band": "build",
+          "suggested_sfx": "riser"
+        },
+        {
+          "sec": 1.125,
+          "strength": 0.986,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 1.7,
+          "strength": 0.739,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 2.075,
+          "strength": 0.854,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 2.737,
+          "strength": 0.575,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 3.263,
+          "strength": 0.913,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        },
+        {
+          "sec": 4.062,
+          "strength": 0.841,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        },
+        {
+          "sec": 5.225,
+          "strength": 1.0,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 6.15,
+          "strength": 0.833,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        },
+        {
+          "sec": 6.975,
+          "strength": 0.871,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        },
+        {
+          "sec": 7.713,
+          "strength": 0.992,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 8.725,
+          "strength": 0.886,
+          "band": "low",
+          "suggested_sfx": "impact_hit"
+        },
+        {
+          "sec": 9.287,
+          "strength": 0.948,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        },
+        {
+          "sec": 10.113,
+          "strength": 0.583,
+          "band": "mid_wide",
+          "suggested_sfx": "whoosh"
+        }
+      ],
+      "rms_mean_db": -19.3,
+      "sample_rate": 16000
+    },
+    "recommended_pacing": {
+      "target_cuts_per_min": 18.0,
+      "target_shot_duration_sec": 3.33,
+      "hard_cut_ratio": 0.75,
+      "hook_energy_0_2s": 16.57
+    },
+    "extraction_method": "opencv_7aspect_v2"
+  },
+  "viralBlueprint": {},
+  "blueprintDiff": {
+    "drive": {
+      "label": "drive",
+      "status": "compared",
+      "parity_passed": true,
+      "hard_cap_triggered": false,
+      "reasons": [],
+      "cuts_per_min_rendered": 27.4,
+      "cuts_per_min_ref": 11.17,
+      "cuts_per_min_ratio": 2.453,
+      "avg_shot_duration_rendered": 2.007,
+      "avg_shot_duration_ref": 4.03,
+      "shot_duration_delta_sec": -2.023,
+      "motion_energy_rendered": 7.26,
+      "motion_energy_ref": 20.03,
+      "motion_energy_ratio": 0.362,
+      "edge_density_rendered": 0.0663,
+      "edge_density_ref": 0.1131,
+      "parallax_rendered": 45.1,
+      "parallax_ref": 62.0,
+      "text_zone_ratio_rendered": 0.1593,
+      "text_zone_ratio_ref": 0.2336,
+      "contrast_std_rendered": 46.71,
+      "contrast_std_ref": 52.75,
+      "sfx_peaks_per_min_rendered": 84.7,
+      "sfx_peaks_per_min_ref": 53.07,
+      "transition_types_rendered": {
+        "hard_cut": 6,
+        "whip_slide": 0,
+        "scale_punch": 1,
+        "flash": 4
+      },
+      "transition_types_ref": {
+        "hard_cut": 0,
+        "whip_slide": 0,
+        "scale_punch": 3,
+        "flash": 0
+      },
+      "palette_overlap_score": 91.0
+    },
+    "viral": {
+      "label": "viral",
+      "status": "unavailable",
+      "parity_passed": true,
+      "hard_cap_triggered": false,
+      "reasons": [],
+      "cuts_per_min_rendered": 27.4,
+      "cuts_per_min_ref": 0.0,
+      "cuts_per_min_ratio": null,
+      "avg_shot_duration_rendered": 2.007,
+      "avg_shot_duration_ref": 0.0,
+      "shot_duration_delta_sec": null,
+      "motion_energy_rendered": 7.26,
+      "motion_energy_ref": 0.0,
+      "motion_energy_ratio": null,
+      "edge_density_rendered": 0.0663,
+      "edge_density_ref": 0.0,
+      "parallax_rendered": 45.1,
+      "parallax_ref": 0.0,
+      "text_zone_ratio_rendered": 0.1593,
+      "text_zone_ratio_ref": 0.0,
+      "contrast_std_rendered": 46.71,
+      "contrast_std_ref": 0.0,
+      "sfx_peaks_per_min_rendered": 84.7,
+      "sfx_peaks_per_min_ref": 0.0,
+      "transition_types_rendered": {
+        "hard_cut": 6,
+        "whip_slide": 0,
+        "scale_punch": 1,
+        "flash": 4
+      },
+      "transition_types_ref": {},
+      "palette_overlap_score": 0.0
+    },
+    "driveHardCapTriggered": false,
+    "viralHardCapTriggered": false,
+    "anyHardCapTriggered": false,
+    "parityPassed": true,
+    "reasons": []
+  },
   "dualBenchmarks": {
     "driveReference": {
       "status": "scored",
-      "mode": "gemini_full_video_side_by_side",
+      "mode": "gemini_dense_keyframes_fallback",
       "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
       "videoUploaded": true,
       "keyframesCount": 10,
-      "fallbackReason": "",
-      "score": 63.0,
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 55.0,
       "rubric": {
         "visualStyle": 65.0,
-        "framing": 75.0,
-        "depth3D": 40.0,
-        "captionHierarchy": 70.0,
-        "polish": 65.0
+        "framing": 70.0,
+        "depth3D": 55.0,
+        "captionHierarchy": 60.0,
+        "polish": 58.0
       },
       "flags": {
         "flatStaticCardDetected": true,
@@ -75,17 +452,16 @@
         "genericStockBgDetected": true
       },
       "penalties": [
-        "Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
-        "Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
-        "Repeats static UI container cards across multiple beats with minimal scene variety.",
-        "low_real_scene_cuts_cap"
+        "Over-reliance on generic animated character avatar at bottom instead of dynamic 3D elements seen in reference",
+        "Flat, static card layouts used repetitively across consecutive beats",
+        "Weak caption contrast and hierarchy with overlapping yellow bounding boxes"
       ],
       "concreteFixes": [
-        "Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
-        "Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
-        "Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers."
+        "Replace static bottom avatar with immersive 3D scene elements matching the reference video's isometric city style",
+        "Eliminate duplicate layout templates across sequential frames to ensure high visual variety",
+        "Redesign caption pop-ups to improve legibility and eliminate overlapping yellow bounding box UI glitches"
       ],
-      "critiqueSummary": "The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats."
+      "critiqueSummary": "The rendered short falls short of the curated drive reference by relying heavily on generic vector avatar talking-head templates and flat UI cards rather than the immersive 3D isometric city depth and fluid parallax motion found in the reference. Layout duplication and distracting bounding box artifacts on captions further reduce the overall polish."
     },
     "liveViralCompetitor": {
       "status": "scored",
@@ -104,29 +480,23 @@
       "videoUploaded": false,
       "keyframesCount": 2,
       "fallbackReason": "",
-      "score": 56.0,
+      "score": 78.0,
       "rubric": {
-        "hookClarity2s": 65.0,
-        "pacingCutRhythm": 40.0,
-        "audioEnergy": 70.0,
-        "retentionFeel": 50.0
+        "hookClarity2s": 85.0,
+        "pacingCutRhythm": 90.0,
+        "audioEnergy": 88.0,
+        "retentionFeel": 86.0
       },
       "flags": {
-        "flatStaticCardDetected": true,
+        "flatStaticCardDetected": false,
         "audioDesyncDetected": false
       },
-      "penalties": [
-        "Zero hard cuts across 24 seconds creates a static slideshow feel",
-        "Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
-        "Lack of dynamic camera zooms or scene resets leads to visual fatigue",
-        "low_real_scene_cuts_cap"
-      ],
+      "penalties": [],
       "concreteFixes": [
-        "Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
-        "Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
-        "Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
+        "Maintain high visual contrast across dark background gradients during mid-video transitions.",
+        "Add more dynamic camera zooms on key stat cards to boost scroll-stopping power."
       ],
-      "critiqueSummary": "The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
+      "critiqueSummary": "Strong kinetic pacing and excellent audio-beat synchronization drive high retention throughout. The hook is clear and lands within the critical 2-second window, utilizing clean text overlays and smooth modular scene transitions."
     }
   },
   "ourDetails": {
@@ -146,60 +516,1435 @@
       "videoPresent": true,
       "hasAudio": true,
       "sampleRate": 48000,
-      "meanVolumeDb": -19.0,
-      "maxVolumeDb": -4.3,
-      "durationSec": 24.066667
+      "meanVolumeDb": -18.9,
+      "maxVolumeDb": -3.9,
+      "durationSec": 24.085
     },
     "audioBeatAlignment": {
       "hasAudio": true,
-      "audioDurationSec": 24.07,
+      "audioDurationSec": 24.09,
       "expectedDurationSec": 23.52,
-      "durationDeltaSec": 0.54,
+      "durationDeltaSec": 0.56,
       "wordCoverageRatio": 0.987,
       "beatTransitionCount": 5,
-      "detectedCutCount": 0,
-      "beatCutSyncRatio": 0.0,
+      "detectedCutCount": 11,
+      "beatCutSyncRatio": 1.0,
       "sfxEventCount": 26,
       "audioBeatAligned": true
     },
     "videoCuts": {
-      "durationSec": 24.07,
-      "cutCount": 0,
-      "shotCount": 1,
-      "avgShotLengthSec": 24.07,
-      "cutsPerMin": 0.0,
+      "durationSec": 24.09,
+      "cutCount": 11,
+      "shotCount": 12,
+      "avgShotLengthSec": 2.01,
+      "cutsPerMin": 27.4,
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_full_video_side_by_side",
+    "sideBySideMode": "gemini_full_video_vs_ref_keyframes",
     "ourVideoUploaded": true,
     "refVideoUploaded": true,
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "",
+    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
     "overallVideoMetrics": {
-      "audioMixVision": 70.0,
-      "motionAndTransitions": 40.0,
-      "kineticTextTiming": 70.0,
-      "overallVibe": 57.5
+      "audioMixVision": 88.0,
+      "motionAndTransitions": 72.0,
+      "kineticTextTiming": 92.0,
+      "overallVibe": 72.0
+    },
+    "driveBlueprint": {
+      "schema_version": 2,
+      "generated_at": "2026-12-29T12:54:41Z",
+      "role": "drive",
+      "source_path": "ref_drive_slice.mp4",
+      "available": true,
+      "error": "",
+      "duration_sec": 16.12,
+      "fps": 240.0,
+      "cut_timestamps": [
+        1.583,
+        2.167,
+        2.667
+      ],
+      "cut_count": 3,
+      "cuts_per_min": 11.17,
+      "avg_shot_duration_sec": 4.03,
+      "visual_density": {
+        "avg_edge_density": 0.1131,
+        "avg_frame_coverage_ratio": 0.6873,
+        "avg_subject_clusters": 4.33,
+        "density_curve": [
+          {
+            "sec": 0,
+            "edge_density": 0.1115,
+            "coverage_ratio": 0.7323,
+            "clusters": 5.0
+          },
+          {
+            "sec": 1,
+            "edge_density": 0.1405,
+            "coverage_ratio": 0.6151,
+            "clusters": 3.0
+          },
+          {
+            "sec": 2,
+            "edge_density": 0.0874,
+            "coverage_ratio": 0.7145,
+            "clusters": 5.0
+          }
+        ]
+      },
+      "depth_motion_profile": {
+        "parallax_score": 62.0,
+        "layer_separation_ratio": 1.719,
+        "avg_flow_magnitude": 1.348,
+        "dominant_camera_mode": "parallax",
+        "per_sec": [
+          {
+            "sec": 0,
+            "center_flow": 1.614,
+            "edge_flow": 0.951,
+            "parallax_ratio": 1.85
+          },
+          {
+            "sec": 1,
+            "center_flow": 1.716,
+            "edge_flow": 1.147,
+            "parallax_ratio": 1.59
+          },
+          {
+            "sec": 2,
+            "center_flow": 2.669,
+            "edge_flow": 1.294,
+            "parallax_ratio": 1.718
+          }
+        ]
+      },
+      "transition_types": {
+        "events": [
+          {
+            "sec": 1.583,
+            "type": "scale_punch",
+            "diff_score": 36.51,
+            "luma_delta": -20.49
+          },
+          {
+            "sec": 2.167,
+            "type": "scale_punch",
+            "diff_score": 37.36,
+            "luma_delta": -3.35
+          },
+          {
+            "sec": 2.667,
+            "type": "scale_punch",
+            "diff_score": 32.46,
+            "luma_delta": -0.87
+          }
+        ],
+        "counts": {
+          "hard_cut": 0,
+          "whip_slide": 0,
+          "scale_punch": 3,
+          "flash": 0
+        },
+        "dominant": "scale_punch"
+      },
+      "typography_zones": {
+        "text_zone_ratio": 0.2336,
+        "top_band_ratio": 0.1739,
+        "mid_band_ratio": 0.335,
+        "bottom_band_ratio": 0.1914,
+        "primary_text_zone": "mid",
+        "safe_zones": {
+          "top": [
+            0.06,
+            0.3
+          ],
+          "mid": [
+            0.38,
+            0.64
+          ],
+          "bottom": [
+            0.68,
+            0.94
+          ]
+        }
+      },
+      "dominant_palette": {
+        "hex_codes": [
+          "#121116",
+          "#555159",
+          "#303a45",
+          "#35464f",
+          "#4e2b27"
+        ],
+        "primary_hex": "#4e2b27",
+        "secondary_hex": "#35464f",
+        "background_hex": "#121116",
+        "contrast_curve": [
+          {
+            "sec": 0,
+            "mean_luma": 40.96,
+            "contrast_std": 50.11,
+            "dynamic_range": 153.67
+          },
+          {
+            "sec": 1,
+            "mean_luma": 39.74,
+            "contrast_std": 49.37,
+            "dynamic_range": 161.33
+          },
+          {
+            "sec": 2,
+            "mean_luma": 49.41,
+            "contrast_std": 58.76,
+            "dynamic_range": 184.73
+          }
+        ],
+        "contrast_summary": {
+          "avg_luma": 43.37,
+          "avg_contrast_std": 52.75,
+          "peak_contrast_std": 58.76,
+          "min_contrast_std": 49.37
+        }
+      },
+      "motion_energy_curve": [
+        {
+          "sec": 0,
+          "motion_energy": 16.96,
+          "peak_delta": 53.35
+        },
+        {
+          "sec": 1,
+          "motion_energy": 16.18,
+          "peak_delta": 56.95
+        },
+        {
+          "sec": 2,
+          "motion_energy": 26.96,
+          "peak_delta": 58.39
+        }
+      ],
+      "motion_summary": {
+        "avg_energy": 20.03,
+        "peak_energy": 26.96,
+        "min_energy": 16.18,
+        "energy_std": 4.91
+      },
+      "sfx_timestamps": [
+        0.412,
+        1.125,
+        1.7,
+        2.075,
+        2.737,
+        3.263,
+        4.062,
+        5.225,
+        6.15,
+        6.975,
+        7.713,
+        8.725,
+        9.287,
+        10.113
+      ],
+      "audio_transients": {
+        "has_audio": true,
+        "peak_count": 14,
+        "peaks_per_min": 53.07,
+        "peaks": [
+          {
+            "sec": 0.412,
+            "strength": 0.536,
+            "band": "build",
+            "suggested_sfx": "riser"
+          },
+          {
+            "sec": 1.125,
+            "strength": 0.986,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 1.7,
+            "strength": 0.739,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 2.075,
+            "strength": 0.854,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 2.737,
+            "strength": 0.575,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 3.263,
+            "strength": 0.913,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 4.062,
+            "strength": 0.841,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 5.225,
+            "strength": 1.0,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 6.15,
+            "strength": 0.833,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 6.975,
+            "strength": 0.871,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 7.713,
+            "strength": 0.992,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 8.725,
+            "strength": 0.886,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 9.287,
+            "strength": 0.948,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 10.113,
+            "strength": 0.583,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          }
+        ],
+        "rms_mean_db": -19.3,
+        "sample_rate": 16000
+      },
+      "recommended_pacing": {
+        "target_cuts_per_min": 18.0,
+        "target_shot_duration_sec": 3.33,
+        "hard_cut_ratio": 0.75,
+        "hook_energy_0_2s": 16.57
+      },
+      "extraction_method": "opencv_7aspect_v2"
+    },
+    "viralBlueprint": {},
+    "renderedBlueprint": {
+      "schema_version": 2,
+      "generated_at": "2026-12-29T12:54:44Z",
+      "role": "rendered",
+      "source_path": "bootcamp_render.mp4",
+      "available": true,
+      "error": "",
+      "duration_sec": 24.085,
+      "fps": 30.0,
+      "cut_timestamps": [
+        2.133,
+        4.2,
+        6.333,
+        8.4,
+        10.067,
+        12.6,
+        14.533,
+        16.8,
+        18.933,
+        21.0,
+        23.133
+      ],
+      "cut_count": 11,
+      "cuts_per_min": 27.4,
+      "avg_shot_duration_sec": 2.007,
+      "visual_density": {
+        "avg_edge_density": 0.0663,
+        "avg_frame_coverage_ratio": 0.6478,
+        "avg_subject_clusters": 5.24,
+        "density_curve": [
+          {
+            "sec": 0,
+            "edge_density": 0.0502,
+            "coverage_ratio": 0.3309,
+            "clusters": 8.0
+          },
+          {
+            "sec": 1,
+            "edge_density": 0.0664,
+            "coverage_ratio": 0.6907,
+            "clusters": 7.0
+          },
+          {
+            "sec": 2,
+            "edge_density": 0.0673,
+            "coverage_ratio": 0.4993,
+            "clusters": 6.0
+          },
+          {
+            "sec": 3,
+            "edge_density": 0.066,
+            "coverage_ratio": 0.6302,
+            "clusters": 7.0
+          },
+          {
+            "sec": 4,
+            "edge_density": 0.0688,
+            "coverage_ratio": 0.686,
+            "clusters": 7.0
+          },
+          {
+            "sec": 5,
+            "edge_density": 0.0727,
+            "coverage_ratio": 0.8283,
+            "clusters": 4.0
+          },
+          {
+            "sec": 6,
+            "edge_density": 0.0778,
+            "coverage_ratio": 0.9883,
+            "clusters": 2.0
+          },
+          {
+            "sec": 7,
+            "edge_density": 0.048,
+            "coverage_ratio": 0.2885,
+            "clusters": 4.0
+          },
+          {
+            "sec": 8,
+            "edge_density": 0.0466,
+            "coverage_ratio": 0.3438,
+            "clusters": 4.0
+          },
+          {
+            "sec": 9,
+            "edge_density": 0.0602,
+            "coverage_ratio": 0.5675,
+            "clusters": 7.0
+          },
+          {
+            "sec": 10,
+            "edge_density": 0.0539,
+            "coverage_ratio": 0.4888,
+            "clusters": 6.0
+          },
+          {
+            "sec": 11,
+            "edge_density": 0.0713,
+            "coverage_ratio": 0.6616,
+            "clusters": 5.0
+          },
+          {
+            "sec": 12,
+            "edge_density": 0.0692,
+            "coverage_ratio": 0.6708,
+            "clusters": 6.0
+          },
+          {
+            "sec": 13,
+            "edge_density": 0.0667,
+            "coverage_ratio": 1.0,
+            "clusters": 2.0
+          },
+          {
+            "sec": 14,
+            "edge_density": 0.086,
+            "coverage_ratio": 0.8909,
+            "clusters": 3.0
+          },
+          {
+            "sec": 15,
+            "edge_density": 0.0582,
+            "coverage_ratio": 0.3202,
+            "clusters": 5.0
+          },
+          {
+            "sec": 16,
+            "edge_density": 0.0553,
+            "coverage_ratio": 0.4514,
+            "clusters": 7.0
+          },
+          {
+            "sec": 17,
+            "edge_density": 0.0614,
+            "coverage_ratio": 0.6498,
+            "clusters": 4.0
+          },
+          {
+            "sec": 18,
+            "edge_density": 0.0599,
+            "coverage_ratio": 0.5261,
+            "clusters": 8.0
+          },
+          {
+            "sec": 19,
+            "edge_density": 0.0715,
+            "coverage_ratio": 0.5901,
+            "clusters": 6.0
+          },
+          {
+            "sec": 20,
+            "edge_density": 0.0683,
+            "coverage_ratio": 0.6553,
+            "clusters": 8.0
+          },
+          {
+            "sec": 21,
+            "edge_density": 0.0797,
+            "coverage_ratio": 1.0,
+            "clusters": 3.0
+          },
+          {
+            "sec": 22,
+            "edge_density": 0.0873,
+            "coverage_ratio": 1.0,
+            "clusters": 4.0
+          },
+          {
+            "sec": 23,
+            "edge_density": 0.0845,
+            "coverage_ratio": 1.0,
+            "clusters": 4.0
+          },
+          {
+            "sec": 24,
+            "edge_density": 0.0597,
+            "coverage_ratio": 0.4356,
+            "clusters": 4.0
+          }
+        ]
+      },
+      "depth_motion_profile": {
+        "parallax_score": 45.1,
+        "layer_separation_ratio": 1.653,
+        "avg_flow_magnitude": 0.425,
+        "dominant_camera_mode": "parallax",
+        "per_sec": [
+          {
+            "sec": 0,
+            "center_flow": 0.482,
+            "edge_flow": 0.293,
+            "parallax_ratio": 1.168
+          },
+          {
+            "sec": 1,
+            "center_flow": 0.327,
+            "edge_flow": 0.254,
+            "parallax_ratio": 1.409
+          },
+          {
+            "sec": 2,
+            "center_flow": 0.777,
+            "edge_flow": 0.689,
+            "parallax_ratio": 1.466
+          },
+          {
+            "sec": 3,
+            "center_flow": 0.455,
+            "edge_flow": 0.232,
+            "parallax_ratio": 1.986
+          },
+          {
+            "sec": 4,
+            "center_flow": 1.024,
+            "edge_flow": 0.743,
+            "parallax_ratio": 2.452
+          },
+          {
+            "sec": 5,
+            "center_flow": 0.626,
+            "edge_flow": 0.086,
+            "parallax_ratio": 2.881
+          },
+          {
+            "sec": 6,
+            "center_flow": 0.584,
+            "edge_flow": 0.275,
+            "parallax_ratio": 2.176
+          },
+          {
+            "sec": 7,
+            "center_flow": 0.322,
+            "edge_flow": 0.186,
+            "parallax_ratio": 1.895
+          },
+          {
+            "sec": 8,
+            "center_flow": 0.806,
+            "edge_flow": 0.494,
+            "parallax_ratio": 1.699
+          },
+          {
+            "sec": 9,
+            "center_flow": 0.304,
+            "edge_flow": 0.173,
+            "parallax_ratio": 1.298
+          },
+          {
+            "sec": 10,
+            "center_flow": 0.92,
+            "edge_flow": 0.429,
+            "parallax_ratio": 2.232
+          },
+          {
+            "sec": 11,
+            "center_flow": 0.317,
+            "edge_flow": 0.12,
+            "parallax_ratio": 2.115
+          },
+          {
+            "sec": 12,
+            "center_flow": 1.331,
+            "edge_flow": 0.612,
+            "parallax_ratio": 2.286
+          },
+          {
+            "sec": 13,
+            "center_flow": 0.123,
+            "edge_flow": 0.534,
+            "parallax_ratio": 0.522
+          },
+          {
+            "sec": 14,
+            "center_flow": 0.574,
+            "edge_flow": 0.757,
+            "parallax_ratio": 1.406
+          },
+          {
+            "sec": 15,
+            "center_flow": 0.442,
+            "edge_flow": 0.136,
+            "parallax_ratio": 2.698
+          },
+          {
+            "sec": 16,
+            "center_flow": 1.599,
+            "edge_flow": 1.312,
+            "parallax_ratio": 1.323
+          },
+          {
+            "sec": 17,
+            "center_flow": 0.377,
+            "edge_flow": 0.203,
+            "parallax_ratio": 1.922
+          },
+          {
+            "sec": 18,
+            "center_flow": 0.442,
+            "edge_flow": 0.327,
+            "parallax_ratio": 0.601
+          },
+          {
+            "sec": 19,
+            "center_flow": 0.384,
+            "edge_flow": 0.247,
+            "parallax_ratio": 1.794
+          },
+          {
+            "sec": 20,
+            "center_flow": 0.59,
+            "edge_flow": 0.546,
+            "parallax_ratio": 1.387
+          },
+          {
+            "sec": 21,
+            "center_flow": 0.803,
+            "edge_flow": 0.386,
+            "parallax_ratio": 2.118
+          },
+          {
+            "sec": 22,
+            "center_flow": 0.095,
+            "edge_flow": 0.064,
+            "parallax_ratio": 0.635
+          },
+          {
+            "sec": 23,
+            "center_flow": 0.287,
+            "edge_flow": 0.215,
+            "parallax_ratio": 1.067
+          },
+          {
+            "sec": 24,
+            "center_flow": 0.117,
+            "edge_flow": 0.148,
+            "parallax_ratio": 0.779
+          }
+        ]
+      },
+      "transition_types": {
+        "events": [
+          {
+            "sec": 2.133,
+            "type": "hard_cut",
+            "diff_score": 23.52,
+            "luma_delta": 2.11
+          },
+          {
+            "sec": 4.2,
+            "type": "hard_cut",
+            "diff_score": 43.03,
+            "luma_delta": 34.26
+          },
+          {
+            "sec": 6.333,
+            "type": "hard_cut",
+            "diff_score": 22.73,
+            "luma_delta": 17.47
+          },
+          {
+            "sec": 8.4,
+            "type": "flash",
+            "diff_score": 83.83,
+            "luma_delta": 83.39
+          },
+          {
+            "sec": 10.067,
+            "type": "scale_punch",
+            "diff_score": 27.94,
+            "luma_delta": -3.78
+          },
+          {
+            "sec": 12.6,
+            "type": "flash",
+            "diff_score": 52.89,
+            "luma_delta": 42.46
+          },
+          {
+            "sec": 14.533,
+            "type": "hard_cut",
+            "diff_score": 21.2,
+            "luma_delta": 2.17
+          },
+          {
+            "sec": 16.8,
+            "type": "flash",
+            "diff_score": 74.74,
+            "luma_delta": 73.94
+          },
+          {
+            "sec": 18.933,
+            "type": "hard_cut",
+            "diff_score": 19.04,
+            "luma_delta": 3.43
+          },
+          {
+            "sec": 21.0,
+            "type": "flash",
+            "diff_score": 48.66,
+            "luma_delta": 42.5
+          },
+          {
+            "sec": 23.133,
+            "type": "hard_cut",
+            "diff_score": 24.03,
+            "luma_delta": 17.05
+          }
+        ],
+        "counts": {
+          "hard_cut": 6,
+          "whip_slide": 0,
+          "scale_punch": 1,
+          "flash": 4
+        },
+        "dominant": "hard_cut"
+      },
+      "typography_zones": {
+        "text_zone_ratio": 0.1593,
+        "top_band_ratio": 0.2066,
+        "mid_band_ratio": 0.0935,
+        "bottom_band_ratio": 0.1782,
+        "primary_text_zone": "top",
+        "safe_zones": {
+          "top": [
+            0.06,
+            0.3
+          ],
+          "mid": [
+            0.38,
+            0.64
+          ],
+          "bottom": [
+            0.68,
+            0.94
+          ]
+        }
+      },
+      "dominant_palette": {
+        "hex_codes": [
+          "#1c0d11",
+          "#592627",
+          "#a05258",
+          "#654a1e",
+          "#893945"
+        ],
+        "primary_hex": "#654a1e",
+        "secondary_hex": "#893945",
+        "background_hex": "#1c0d11",
+        "contrast_curve": [
+          {
+            "sec": 0,
+            "mean_luma": 58.32,
+            "contrast_std": 49.94,
+            "dynamic_range": 159.8
+          },
+          {
+            "sec": 1,
+            "mean_luma": 55.27,
+            "contrast_std": 46.86,
+            "dynamic_range": 147.54
+          },
+          {
+            "sec": 2,
+            "mean_luma": 40.55,
+            "contrast_std": 48.0,
+            "dynamic_range": 155.07
+          },
+          {
+            "sec": 3,
+            "mean_luma": 41.36,
+            "contrast_std": 53.93,
+            "dynamic_range": 167.0
+          },
+          {
+            "sec": 4,
+            "mean_luma": 49.63,
+            "contrast_std": 45.28,
+            "dynamic_range": 153.6
+          },
+          {
+            "sec": 5,
+            "mean_luma": 50.21,
+            "contrast_std": 42.33,
+            "dynamic_range": 137.73
+          },
+          {
+            "sec": 6,
+            "mean_luma": 40.58,
+            "contrast_std": 44.42,
+            "dynamic_range": 136.6
+          },
+          {
+            "sec": 7,
+            "mean_luma": 35.85,
+            "contrast_std": 50.31,
+            "dynamic_range": 162.87
+          },
+          {
+            "sec": 8,
+            "mean_luma": 53.3,
+            "contrast_std": 48.64,
+            "dynamic_range": 160.87
+          },
+          {
+            "sec": 9,
+            "mean_luma": 54.3,
+            "contrast_std": 45.88,
+            "dynamic_range": 139.47
+          },
+          {
+            "sec": 10,
+            "mean_luma": 35.59,
+            "contrast_std": 49.08,
+            "dynamic_range": 149.67
+          },
+          {
+            "sec": 11,
+            "mean_luma": 33.53,
+            "contrast_std": 50.89,
+            "dynamic_range": 157.0
+          },
+          {
+            "sec": 12,
+            "mean_luma": 43.0,
+            "contrast_std": 47.63,
+            "dynamic_range": 144.93
+          },
+          {
+            "sec": 13,
+            "mean_luma": 49.76,
+            "contrast_std": 46.62,
+            "dynamic_range": 145.87
+          },
+          {
+            "sec": 14,
+            "mean_luma": 43.89,
+            "contrast_std": 44.6,
+            "dynamic_range": 136.61
+          },
+          {
+            "sec": 15,
+            "mean_luma": 33.48,
+            "contrast_std": 47.95,
+            "dynamic_range": 145.0
+          },
+          {
+            "sec": 16,
+            "mean_luma": 37.88,
+            "contrast_std": 43.82,
+            "dynamic_range": 119.87
+          },
+          {
+            "sec": 17,
+            "mean_luma": 50.53,
+            "contrast_std": 43.48,
+            "dynamic_range": 128.93
+          },
+          {
+            "sec": 18,
+            "mean_luma": 52.93,
+            "contrast_std": 44.62,
+            "dynamic_range": 136.0
+          },
+          {
+            "sec": 19,
+            "mean_luma": 33.24,
+            "contrast_std": 44.02,
+            "dynamic_range": 141.07
+          },
+          {
+            "sec": 20,
+            "mean_luma": 31.74,
+            "contrast_std": 46.38,
+            "dynamic_range": 143.8
+          },
+          {
+            "sec": 21,
+            "mean_luma": 53.4,
+            "contrast_std": 43.73,
+            "dynamic_range": 138.4
+          },
+          {
+            "sec": 22,
+            "mean_luma": 51.27,
+            "contrast_std": 44.77,
+            "dynamic_range": 142.13
+          },
+          {
+            "sec": 23,
+            "mean_luma": 37.66,
+            "contrast_std": 46.79,
+            "dynamic_range": 134.6
+          },
+          {
+            "sec": 24,
+            "mean_luma": 32.68,
+            "contrast_std": 47.83,
+            "dynamic_range": 135.0
+          }
+        ],
+        "contrast_summary": {
+          "avg_luma": 44.0,
+          "avg_contrast_std": 46.71,
+          "peak_contrast_std": 53.93,
+          "min_contrast_std": 42.33
+        }
+      },
+      "motion_energy_curve": [
+        {
+          "sec": 0,
+          "motion_energy": 6.3,
+          "peak_delta": 15.29
+        },
+        {
+          "sec": 1,
+          "motion_energy": 4.41,
+          "peak_delta": 15.87
+        },
+        {
+          "sec": 2,
+          "motion_energy": 10.57,
+          "peak_delta": 38.95
+        },
+        {
+          "sec": 3,
+          "motion_energy": 3.78,
+          "peak_delta": 6.21
+        },
+        {
+          "sec": 4,
+          "motion_energy": 10.97,
+          "peak_delta": 67.13
+        },
+        {
+          "sec": 5,
+          "motion_energy": 2.65,
+          "peak_delta": 5.89
+        },
+        {
+          "sec": 6,
+          "motion_energy": 9.53,
+          "peak_delta": 57.33
+        },
+        {
+          "sec": 7,
+          "motion_energy": 3.16,
+          "peak_delta": 8.04
+        },
+        {
+          "sec": 8,
+          "motion_energy": 15.41,
+          "peak_delta": 100.0
+        },
+        {
+          "sec": 9,
+          "motion_energy": 3.22,
+          "peak_delta": 18.67
+        },
+        {
+          "sec": 10,
+          "motion_energy": 10.39,
+          "peak_delta": 43.58
+        },
+        {
+          "sec": 11,
+          "motion_energy": 5.26,
+          "peak_delta": 19.07
+        },
+        {
+          "sec": 12,
+          "motion_energy": 13.1,
+          "peak_delta": 82.51
+        },
+        {
+          "sec": 13,
+          "motion_energy": 3.36,
+          "peak_delta": 21.58
+        },
+        {
+          "sec": 14,
+          "motion_energy": 8.94,
+          "peak_delta": 33.08
+        },
+        {
+          "sec": 15,
+          "motion_energy": 5.24,
+          "peak_delta": 23.33
+        },
+        {
+          "sec": 16,
+          "motion_energy": 16.96,
+          "peak_delta": 100.0
+        },
+        {
+          "sec": 17,
+          "motion_energy": 3.98,
+          "peak_delta": 24.37
+        },
+        {
+          "sec": 18,
+          "motion_energy": 5.18,
+          "peak_delta": 29.7
+        },
+        {
+          "sec": 19,
+          "motion_energy": 4.4,
+          "peak_delta": 25.26
+        },
+        {
+          "sec": 20,
+          "motion_energy": 6.25,
+          "peak_delta": 17.77
+        },
+        {
+          "sec": 21,
+          "motion_energy": 11.23,
+          "peak_delta": 75.9
+        },
+        {
+          "sec": 22,
+          "motion_energy": 3.46,
+          "peak_delta": 11.47
+        },
+        {
+          "sec": 23,
+          "motion_energy": 9.39,
+          "peak_delta": 54.33
+        },
+        {
+          "sec": 24,
+          "motion_energy": 4.43,
+          "peak_delta": 4.43
+        }
+      ],
+      "motion_summary": {
+        "avg_energy": 7.26,
+        "peak_energy": 16.96,
+        "min_energy": 2.65,
+        "energy_std": 4.01
+      },
+      "sfx_timestamps": [
+        0.512,
+        1.375,
+        3.513,
+        4.412,
+        4.9,
+        5.487,
+        6.15,
+        6.625,
+        7.075,
+        7.438,
+        8.0,
+        8.387,
+        8.8,
+        9.488,
+        9.875,
+        10.863,
+        11.662,
+        12.787,
+        13.525,
+        14.025,
+        14.438,
+        14.95,
+        15.787,
+        16.75,
+        17.1,
+        17.938,
+        18.538,
+        19.788,
+        20.7,
+        21.1,
+        21.512,
+        21.9,
+        22.5,
+        22.938
+      ],
+      "audio_transients": {
+        "has_audio": true,
+        "peak_count": 34,
+        "peaks_per_min": 84.7,
+        "peaks": [
+          {
+            "sec": 0.512,
+            "strength": 0.748,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 1.375,
+            "strength": 0.624,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 3.513,
+            "strength": 0.7,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 4.412,
+            "strength": 0.58,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 4.9,
+            "strength": 0.408,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 5.487,
+            "strength": 0.617,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 6.15,
+            "strength": 0.305,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 6.625,
+            "strength": 0.616,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 7.075,
+            "strength": 0.683,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 7.438,
+            "strength": 0.407,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 8.0,
+            "strength": 0.609,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 8.387,
+            "strength": 0.543,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 8.8,
+            "strength": 0.313,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 9.488,
+            "strength": 0.942,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 9.875,
+            "strength": 0.283,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 10.863,
+            "strength": 0.656,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 11.662,
+            "strength": 1.0,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 12.787,
+            "strength": 0.826,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 13.525,
+            "strength": 0.752,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 14.025,
+            "strength": 0.42,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 14.438,
+            "strength": 0.688,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 14.95,
+            "strength": 0.556,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 15.787,
+            "strength": 0.77,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 16.75,
+            "strength": 0.95,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 17.1,
+            "strength": 0.321,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 17.938,
+            "strength": 0.353,
+            "band": "high",
+            "suggested_sfx": "ui_pop"
+          },
+          {
+            "sec": 18.538,
+            "strength": 0.656,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 19.788,
+            "strength": 0.879,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 20.7,
+            "strength": 0.906,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
+            "sec": 21.1,
+            "strength": 0.586,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 21.512,
+            "strength": 0.53,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 21.9,
+            "strength": 0.541,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 22.5,
+            "strength": 0.498,
+            "band": "mid_wide",
+            "suggested_sfx": "whoosh"
+          },
+          {
+            "sec": 22.938,
+            "strength": 0.473,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          }
+        ],
+        "rms_mean_db": -18.94,
+        "sample_rate": 16000
+      },
+      "recommended_pacing": {
+        "target_cuts_per_min": 27.4,
+        "target_shot_duration_sec": 2.19,
+        "hard_cut_ratio": 1.0,
+        "hook_energy_0_2s": 5.36
+      },
+      "extraction_method": "opencv_7aspect_v2"
+    },
+    "blueprintDiff": {
+      "drive": {
+        "label": "drive",
+        "status": "compared",
+        "parity_passed": true,
+        "hard_cap_triggered": false,
+        "reasons": [],
+        "cuts_per_min_rendered": 27.4,
+        "cuts_per_min_ref": 11.17,
+        "cuts_per_min_ratio": 2.453,
+        "avg_shot_duration_rendered": 2.007,
+        "avg_shot_duration_ref": 4.03,
+        "shot_duration_delta_sec": -2.023,
+        "motion_energy_rendered": 7.26,
+        "motion_energy_ref": 20.03,
+        "motion_energy_ratio": 0.362,
+        "edge_density_rendered": 0.0663,
+        "edge_density_ref": 0.1131,
+        "parallax_rendered": 45.1,
+        "parallax_ref": 62.0,
+        "text_zone_ratio_rendered": 0.1593,
+        "text_zone_ratio_ref": 0.2336,
+        "contrast_std_rendered": 46.71,
+        "contrast_std_ref": 52.75,
+        "sfx_peaks_per_min_rendered": 84.7,
+        "sfx_peaks_per_min_ref": 53.07,
+        "transition_types_rendered": {
+          "hard_cut": 6,
+          "whip_slide": 0,
+          "scale_punch": 1,
+          "flash": 4
+        },
+        "transition_types_ref": {
+          "hard_cut": 0,
+          "whip_slide": 0,
+          "scale_punch": 3,
+          "flash": 0
+        },
+        "palette_overlap_score": 91.0
+      },
+      "viral": {
+        "label": "viral",
+        "status": "unavailable",
+        "parity_passed": true,
+        "hard_cap_triggered": false,
+        "reasons": [],
+        "cuts_per_min_rendered": 27.4,
+        "cuts_per_min_ref": 0.0,
+        "cuts_per_min_ratio": null,
+        "avg_shot_duration_rendered": 2.007,
+        "avg_shot_duration_ref": 0.0,
+        "shot_duration_delta_sec": null,
+        "motion_energy_rendered": 7.26,
+        "motion_energy_ref": 0.0,
+        "motion_energy_ratio": null,
+        "edge_density_rendered": 0.0663,
+        "edge_density_ref": 0.0,
+        "parallax_rendered": 45.1,
+        "parallax_ref": 0.0,
+        "text_zone_ratio_rendered": 0.1593,
+        "text_zone_ratio_ref": 0.0,
+        "contrast_std_rendered": 46.71,
+        "contrast_std_ref": 0.0,
+        "sfx_peaks_per_min_rendered": 84.7,
+        "sfx_peaks_per_min_ref": 0.0,
+        "transition_types_rendered": {
+          "hard_cut": 6,
+          "whip_slide": 0,
+          "scale_punch": 1,
+          "flash": 4
+        },
+        "transition_types_ref": {},
+        "palette_overlap_score": 0.0
+      },
+      "driveHardCapTriggered": false,
+      "viralHardCapTriggered": false,
+      "anyHardCapTriggered": false,
+      "parityPassed": true,
+      "reasons": []
     },
     "dualBenchmarks": {
       "driveReference": {
         "status": "scored",
-        "mode": "gemini_full_video_side_by_side",
+        "mode": "gemini_dense_keyframes_fallback",
         "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
         "videoUploaded": true,
         "keyframesCount": 10,
-        "fallbackReason": "",
-        "score": 63.0,
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 55.0,
         "rubric": {
           "visualStyle": 65.0,
-          "framing": 75.0,
-          "depth3D": 40.0,
-          "captionHierarchy": 70.0,
-          "polish": 65.0
+          "framing": 70.0,
+          "depth3D": 55.0,
+          "captionHierarchy": 60.0,
+          "polish": 58.0
         },
         "flags": {
           "flatStaticCardDetected": true,
@@ -207,17 +1952,16 @@
           "genericStockBgDetected": true
         },
         "penalties": [
-          "Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
-          "Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
-          "Repeats static UI container cards across multiple beats with minimal scene variety.",
-          "low_real_scene_cuts_cap"
+          "Over-reliance on generic animated character avatar at bottom instead of dynamic 3D elements seen in reference",
+          "Flat, static card layouts used repetitively across consecutive beats",
+          "Weak caption contrast and hierarchy with overlapping yellow bounding boxes"
         ],
         "concreteFixes": [
-          "Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
-          "Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
-          "Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers."
+          "Replace static bottom avatar with immersive 3D scene elements matching the reference video's isometric city style",
+          "Eliminate duplicate layout templates across sequential frames to ensure high visual variety",
+          "Redesign caption pop-ups to improve legibility and eliminate overlapping yellow bounding box UI glitches"
         ],
-        "critiqueSummary": "The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats."
+        "critiqueSummary": "The rendered short falls short of the curated drive reference by relying heavily on generic vector avatar talking-head templates and flat UI cards rather than the immersive 3D isometric city depth and fluid parallax motion found in the reference. Layout duplication and distracting bounding box artifacts on captions further reduce the overall polish."
       },
       "liveViralCompetitor": {
         "status": "scored",
@@ -236,29 +1980,23 @@
         "videoUploaded": false,
         "keyframesCount": 2,
         "fallbackReason": "",
-        "score": 56.0,
+        "score": 78.0,
         "rubric": {
-          "hookClarity2s": 65.0,
-          "pacingCutRhythm": 40.0,
-          "audioEnergy": 70.0,
-          "retentionFeel": 50.0
+          "hookClarity2s": 85.0,
+          "pacingCutRhythm": 90.0,
+          "audioEnergy": 88.0,
+          "retentionFeel": 86.0
         },
         "flags": {
-          "flatStaticCardDetected": true,
+          "flatStaticCardDetected": false,
           "audioDesyncDetected": false
         },
-        "penalties": [
-          "Zero hard cuts across 24 seconds creates a static slideshow feel",
-          "Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
-          "Lack of dynamic camera zooms or scene resets leads to visual fatigue",
-          "low_real_scene_cuts_cap"
-        ],
+        "penalties": [],
         "concreteFixes": [
-          "Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
-          "Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
-          "Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
+          "Maintain high visual contrast across dark background gradients during mid-video transitions.",
+          "Add more dynamic camera zooms on key stat cards to boost scroll-stopping power."
         ],
-        "critiqueSummary": "The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
+        "critiqueSummary": "Strong kinetic pacing and excellent audio-beat synchronization drive high retention throughout. The hook is clear and lands within the critical 2-second window, utilizing clean text overlays and smooth modular scene transitions."
       }
     },
     "ourKeyframesCount": 10,
@@ -266,10 +2004,10 @@
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
       "frameCount": 10,
-      "meanAbsDiff": 17.87,
-      "histogramDiff": 0.165,
-      "avgContrastStd": 42.1,
-      "avgEdgeDensity": 13.2,
+      "meanAbsDiff": 36.06,
+      "histogramDiff": 0.504,
+      "avgContrastStd": 47.7,
+      "avgEdgeDensity": 14.5,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
@@ -278,66 +2016,60 @@
     "duplicateLayoutDetected": true,
     "genericStockBgDetected": true,
     "audioDesyncDetected": false,
+    "blueprintParityFailed": false,
     "visionPenalties": [
-      "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Lacks the complex 3D isometric environment and rich parallax layering seen in the Drive reference video.",
-      "[drive] Relies on a generic gradient background with animated horizontal scanlines instead of immersive 3D world-building.",
-      "[drive] Repeats static UI container cards across multiple beats with minimal scene variety.",
-      "[viral] Zero hard cuts across 24 seconds creates a static slideshow feel",
-      "[viral] Hook phrasing 'Wait \u2014 Removing a fraud...' drags past the crucial 2s mark without an immediate visual punch",
-      "[viral] Lack of dynamic camera zooms or scene resets leads to visual fatigue",
+      "[drive] Over-reliance on generic animated character avatar at bottom instead of dynamic 3D elements seen in reference",
+      "[drive] Flat, static card layouts used repetitively across consecutive beats",
+      "[drive] Weak caption contrast and hierarchy with overlapping yellow bounding boxes",
       "vision_flat_static_card_detected",
       "vision_duplicate_layout_detected",
       "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
-      "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace the static gradient background with a fully realized 3D isometric city or depth-mapped environment matching the reference style.",
-      "[drive] Incorporate dynamic floating 3D props, badges, and spatial elements (like origami or floating UI cards) rather than flat 2D cards.",
-      "[drive] Introduce greater scene variety and unique visual layouts for each story beat instead of reusing identical card headers.",
-      "[viral] Introduce dynamic camera punch-ins or visual resets every 2.5 to 3 seconds to maintain kinetic momentum",
-      "[viral] Replace the single unbroken shot architecture with aggressive scene cuts synced to beat transitions",
-      "[viral] Tighten the opening 2 seconds by leading with an explosive text-on-screen hook and immediate B-roll zoom"
+      "[drive] Replace static bottom avatar with immersive 3D scene elements matching the reference video's isometric city style",
+      "[drive] Eliminate duplicate layout templates across sequential frames to ensure high visual variety",
+      "[drive] Redesign caption pop-ups to improve legibility and eliminate overlapping yellow bounding box UI glitches",
+      "[viral] Maintain high visual contrast across dark background gradients during mid-video transitions.",
+      "[viral] Add more dynamic camera zooms on key stat cards to boost scroll-stopping power."
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short successfully hits the audio sync and caption timing, but falls short on aesthetic craft and 3D depth when benchmarked against the Drive reference. While the reference features complex isometric 3D environments, floating props, and rich spatial layering, the generated video relies on a flat gradient background and repetitive UI cards. To reach professional art director standards, the production needs true 3D depth, immersive world elements, and varied composition across beats. | Viral (gemini_full_video_vs_ref_keyframes): The Short suffers from a complete lack of camera cuts (0 cuts across 24 seconds), causing it to feel like a static slideshow rather than a high-retention viral video. While audio synchronization and kinetic text timing are functional, the absence of visual pacing and dynamic motion results in steep drop-offs after the initial seconds."
+    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): The rendered short falls short of the curated drive reference by relying heavily on generic vector avatar talking-head templates and flat UI cards rather than the immersive 3D isometric city depth and fluid parallax motion found in the reference. Layout duplication and distracting bounding box artifacts on captions further reduce the overall polish. | Viral (gemini_full_video_vs_ref_keyframes): Strong kinetic pacing and excellent audio-beat synchronization drive high retention throughout. The hook is clear and lands within the critical 2-second window, utilizing clean text overlays and smooth modular scene transitions."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 74.6,
-      "visualPacing": 45.0,
-      "captionReadability": 79.6,
-      "audioMix": 83.5,
+      "hookClarity": 86.6,
+      "visualPacing": 65.0,
+      "captionReadability": 83.2,
+      "audioMix": 93.4,
       "scriptTightness": 94.0,
-      "overallScore": 74.2
+      "overallScore": 78.0
     },
     "competitorQuality": {
-      "hookClarity": 84.4,
-      "visualPacing": 81.6,
-      "captionReadability": 86.4,
-      "audioMix": 87.2,
-      "scriptTightness": 85.8,
-      "overallScore": 84.8
+      "hookClarity": 87.2,
+      "visualPacing": 83.6,
+      "captionReadability": 87.6,
+      "audioMix": 88.0,
+      "scriptTightness": 87.0,
+      "overallScore": 86.6
     },
     "deltas": {
-      "hookClarity": -9.8,
-      "visualPacing": -36.6,
-      "captionReadability": -6.8,
-      "audioMix": -3.7,
-      "scriptTightness": 8.2,
-      "overallScore": -10.6
+      "hookClarity": -0.6,
+      "visualPacing": -18.6,
+      "captionReadability": -4.4,
+      "audioMix": 5.4,
+      "scriptTightness": 7.0,
+      "overallScore": -8.6
     },
     "weakDimensions": [
       "hookClarity",
       "visualPacing",
-      "captionReadability",
-      "audioMix"
+      "captionReadability"
     ],
     "targetScore": 90.0,
     "minDimensionScore": 82.0,
     "minDriveScore": 88.0,
     "minViralScore": 88.0,
-    "driveBenchmarkScore": 63.0,
-    "viralBenchmarkScore": 56.0,
+    "driveBenchmarkScore": 55.0,
+    "viralBenchmarkScore": 78.0,
     "driveBenchmarkPassed": false,
     "viralBenchmarkPassed": false,
     "dualBenchmarksPassed": false,
