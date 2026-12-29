@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Always include the concrete details that make a story real \u2014 specify the exact telemetry collected (serial numbers, PC specs, antivirus status) rather than vague PR disclaimers.",
-    "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames.",
-    "Never speak in the first person ('We updated') when reporting on a third-party company's press release.",
     "Explain the actual substance of the controversy (e.g., scraping hardware serial numbers and encryption status) rather than just repeating corporate defensive lines.",
     "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof').",
     "Always translate abstract legal changes (like privacy policy updates) into tangible user impacts (mandatory data harvesting with no opt-out).",
@@ -121,7 +118,10 @@
     "Ensure UI metadata and burned-in visual captions dynamically reflect spoken narration rather than static stock phrases or duplicate labels across subframes.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Never stitch raw verbatim quotes out of order; summarize the narrative arc clearly for a casual listener.",
-    "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls)."
+    "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls).",
+    "Tell stories in chronological order: introduce the subject and action before delivering the punchline or account ban.",
+    "Do not mix distinct narrative threads (e.g., the blog author's background vs. the startup case study) without clear transitions.",
+    "Ensure visual card metadata reflects beat-specific facts rather than repeating generic placeholders across multiple cards."
   ],
-  "updatedAt": "2026-12-29T20:39:48Z"
+  "updatedAt": "2026-12-29T21:44:50Z"
 }

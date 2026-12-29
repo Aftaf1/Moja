@@ -1,33 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T140043Z-1",
-      "timestamp": "2026-12-28T14:00:43Z",
-      "modelUsed": "gemini-3.5-flash-lite",
-      "geminiError": "",
-      "health": "YELLOW",
-      "weakestAgent": "editor_chief",
-      "bottleneckKey": "editor_chief:none",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": null,
-      "cooldownActive": false,
-      "diagnosis": "editor_chief blocked script (6.18/10) due to severe card repetition and treating a personal essay as a commercial software product launch.",
-      "targetFile": "",
-      "proposedPatch": {},
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "observe_only",
-      "scoreBefore": 76.6,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=6.18/10 (hardFails=1)"
-    },
     {
       "id": "sup-20261228T145417Z-2",
       "timestamp": "2026-12-28T14:54:17Z",
@@ -930,6 +905,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=5.34/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261229T214453Z-31",
+      "timestamp": "2026-12-29T21:44:53Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 27,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter produced a narrative with poor chronological order and mixed narrative threads, leading Editor Chief to reject the script with a score of 6.78 (below the 9.2 threshold).",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Tell stories in chronological order: introduce the subject and action before delivering the punchline or account ban."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 64.3,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.78/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -948,5 +950,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T20:39:57Z"
+  "updatedAt": "2026-12-29T21:44:53Z"
 }
