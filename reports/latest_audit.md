@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-29 08:13 UTC
+# MojaWire Daily Optimization Audit — 2026-12-29 09:28 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -14,19 +14,19 @@
 - Download: `False` (fallback reason: `ERROR: [youtube] iLNpO6kNVRQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "AI assistants aligned head-to-head for supremacy ranking", "diagramChoreography": "Top AI icons floating above host with side-by-side device framing", "cutMotionRhythm": "punchy", "typographyAndColors": "Bold white captions with vibrant yellow highlight and angry red accent", "hookStyle": "Hey Muttal! Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok\ud83d\udd25", "transitionStyleNote": "Fast whip-pan between phone screen demonstration and facial reactions", "keyTakeaway": "Comparing major LLM assistants to find out which one reigns supreme against Apple Siri."}`
+- Craft Notes: `{"visualMetaphors": "Floating app icons for ChatGPT, Claude, Gemini, Grok lined up above the presenter competing for dominance", "diagramChoreography": "Dynamic side-by-side icon pop-ins with glow highlights pointing to phone screen comparison", "cutMotionRhythm": "punchy", "typographyAndColors": "High contrast white text with aggressive warning red/yellow highlights over dark backing cards", "hookStyle": "Bold punchy confrontation calling out bad AI assistants with high-energy expression", "transitionStyleNote": "Fast whip-slide cuts paired with subtle zoom impacts on brand logos", "keyTakeaway": "Apple Siri falls behind while ChatGPT, Claude, Gemini, and Grok battle for ultimate smartphone AI supremacy."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
   "splitRatio": 0.55,
-  "hostPosition": "right",
+  "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#121824",
-  "accentPrimary": "#00ff66",
-  "accentSecondary": "#ff3b30",
+  "dominantBg": "#0d1b2a",
+  "accentPrimary": "#00f5d4",
+  "accentSecondary": "#ff007f",
   "glowIntensity": 1.2,
-  "vignetteOpacity": 0.5,
+  "vignetteOpacity": 0.6,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "rapid",
@@ -37,11 +37,11 @@
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": true,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ffd700",
-  "badgeStyle": "pill",
-  "textWordCountMax": 3,
+  "highlightColor": "#ff5964",
+  "badgeStyle": "neon_bar",
+  "textWordCountMax": 4,
   "keywordPopScale": 1.15,
   "bgmMood": "cyber_drive",
   "bgmVolumeDb": -20.0,
@@ -72,22 +72,22 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=4.7h < 24.0h, 0 search.list calls)`
-- Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`)
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=6.0h < 24.0h, 0 search.list calls)`
+- Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`viral:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **71.5/100** | style `72` | framing `80` | 3D depth `60` | captions `75` | polish `70` | `none` |
-| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_full_video_vs_ref_keyframes` | **56.0/100** | 2s hook `65` | pacing `40` | audio energy `70` | retention `50` | `none` |
+| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **60.2/100** | style `62` | framing `70` | 3D depth `45` | captions `65` | polish `58` | `none` |
+| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_dense_keyframes_fallback` | **54.1/100** | 2s hook `65` | pacing `40` | audio energy `n/a` | retention `55` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
 
 ### Combined Quality Matrix
 - Target: overall `>= 90.0` / min dim `>= 82.0` / drive `>= 88.0` (`False`) / viral `>= 88.0` (`False`) | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
 | `hookClarity` | 74.6 | 87.2 | -12.6 |
-| `visualPacing` | 54.5 | 83.6 | -29.1 |
-| `captionReadability` | 81.1 | 87.6 | -6.5 |
-| `audioMix` | 83.5 | 88.0 | -4.5 |
-| `scriptTightness` | 80.0 | 87.4 | -7.4 |
-| `overallScore` | 73.8 | 86.6 | -12.8 |
+| `visualPacing` | 46.0 | 83.6 | -37.6 |
+| `captionReadability` | 65.0 | 87.6 | -22.6 |
+| `audioMix` | 100.0 | 88.0 | +12.0 |
+| `scriptTightness` | 94.0 | 87.0 | +7.0 |
+| `overallScore` | 74.3 | 86.6 | -12.3 |

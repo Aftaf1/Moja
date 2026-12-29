@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Eliminate repeated headlines across beats and breakdown cards.",
-    "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
     "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
     "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
     "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
@@ -121,7 +119,9 @@
     "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats.",
     "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact.",
     "Never repeat the exact same headline or title phrasing across consecutive visual cards or audio beats.",
-    "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone."
+    "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone.",
+    "Always translate corporate PR speak ('Team or Enterprise accounts') into plain terms ('big company accounts') for general audiences.",
+    "Ensure that when dealing with privacy stories, the script explicitly calls out what data was or wasn't touched early on."
   ],
-  "updatedAt": "2026-12-29T08:13:12Z"
+  "updatedAt": "2026-12-29T09:28:26Z"
 }

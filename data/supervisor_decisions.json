@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "editor_chief:data/editorial_playbook.json",
+  "last_bottleneck_key": "vision_critic/renderer:config/optimization_rules.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -599,6 +599,37 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.4/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261229T092829Z-19",
+      "timestamp": "2026-12-29T09:28:29Z",
+      "modelUsed": "deterministic_supervisor",
+      "geminiError": "gemini-3.5-flash-lite:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "health": "YELLOW",
+      "weakestAgent": "vision_critic/renderer",
+      "bottleneckKey": "vision_critic/renderer:config/optimization_rules.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 15,
+      "cooldownActive": false,
+      "diagnosis": "Visual quality below bar (74.3/90.0); weak=['hookClarity', 'visualPacing', 'captionReadability']",
+      "targetFile": "config/optimization_rules.json",
+      "proposedPatch": {
+        "introHookSec": 1.9,
+        "hookIntensity": "ultra",
+        "maxMicroFrameHoldSec": 1.8,
+        "cutRhythm": "rapid",
+        "textWordCountMax": 3
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 85.9,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "visual_critic=False"
     }
   ],
   "safetyGuards": {
@@ -617,5 +648,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T08:13:15Z"
+  "updatedAt": "2026-12-29T09:28:29Z"
 }
