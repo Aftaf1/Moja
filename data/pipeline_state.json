@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 15,
+  "iteration": 16,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 85.0,
@@ -55,16 +55,71 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 78.0,
+  "lastOverallScore": 73.2,
   "lastCompetitorScore": 86.6,
-  "lastQualityGap": -8.6,
-  "lastRunAt": "2026-12-29T03:29:58Z",
+  "lastQualityGap": -13.4,
+  "lastRunAt": "2026-12-29T05:31:58Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
+    {
+      "key": "introHookSec",
+      "before": 2.2,
+      "after": 1.85
+    },
+    {
+      "key": "hookIntensity",
+      "before": "high",
+      "after": "ultra"
+    },
+    {
+      "key": "zoomIntensity",
+      "before": "medium",
+      "after": "high"
+    },
+    {
+      "key": "cameraShakeOnImpact",
+      "before": false,
+      "after": true
+    },
+    {
+      "key": "maxMicroFrameHoldSec",
+      "before": 2.1,
+      "after": 1.9
+    },
+    {
+      "key": "cutRhythm",
+      "before": "punchy",
+      "after": "rapid"
+    },
+    {
+      "key": "chapterBeatSec",
+      "before": 4.5,
+      "after": 3.8
+    },
+    {
+      "key": "textWordCountMax",
+      "before": 4,
+      "after": 3
+    },
     {
       "key": "fontStyle",
       "before": "inter_bold",
       "after": "space_grotesk"
+    },
+    {
+      "key": "captionAnimation",
+      "before": "selection_snap",
+      "after": "pop_bounce"
+    },
+    {
+      "key": "keywordPopScale",
+      "before": 1.08,
+      "after": 1.14
+    },
+    {
+      "key": "highlightColor",
+      "before": "#314845",
+      "after": "#facc15"
     }
   ],
   "history": [
@@ -341,9 +396,29 @@
         "visualPacing",
         "captionReadability"
       ]
+    },
+    {
+      "iteration": 16,
+      "timestamp": "2026-12-29T05:31:58Z",
+      "runType": "local_bootcamp",
+      "ourScore": 73.2,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "visualPassed": false,
+      "journalismScore": 5.96,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 12,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing",
+        "captionReadability"
+      ]
     }
   ],
   "minJournalismScore": 9.0,
-  "lastJournalismScore": 4.63,
+  "lastJournalismScore": 5.96,
   "lastJournalismPassed": false
 }

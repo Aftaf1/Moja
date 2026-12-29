@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
+  "last_bottleneck_key": "scriptwriter:none",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -495,6 +495,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=4.63/10 (hardFails=3)"
+    },
+    {
+      "id": "sup-20261229T053205Z-15",
+      "timestamp": "2026-12-29T05:32:05Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 11,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter produced a script with duplicate card overlays, incomplete sentences, and failed to deliver the promised 5 lessons, triggering a hard fail by the editor_chief.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 65.7,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.96/10 (hardFails=1)"
     }
   ],
   "safetyGuards": {
@@ -513,5 +538,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T03:30:00Z"
+  "updatedAt": "2026-12-29T05:32:05Z"
 }

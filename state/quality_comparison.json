@@ -1,13 +1,49 @@
 {
-  "generatedAt": "2026-12-29T04:01:40Z",
-  "mode": "daily",
-  "cacheStatus": "CACHE HIT (age=0.5h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 30,
+  "generatedAt": "2026-12-29T05:31:44Z",
+  "mode": "bootcamp",
+  "cacheStatus": "CACHE HIT (age=2.0h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 32,
   "driveRefs": {
     "dir": "assets/references",
-    "count": 0,
-    "files": [],
-    "syncStatus": {}
+    "count": 8,
+    "files": [
+      "Screenrecording_20261221_163019.mp4",
+      "Screenrecording_20261221_163538.mp4",
+      "Screenrecording_20261221_171448.mp4",
+      "Screenrecording_20261228_150638.mp4",
+      "Screenrecording_20261228_150840.mp4",
+      "Screenrecording_20261228_150925.mp4",
+      "Screenrecording_20261228_151121.mp4",
+      "Screenrecording_20261228_151220.mp4"
+    ],
+    "syncStatus": {
+      "checkedAt": "2026-12-29T05:25:29Z",
+      "status": "synced",
+      "syncedCount": 8,
+      "skippedCount": 0,
+      "totalLocalCount": 8,
+      "syncedFiles": [
+        "Screenrecording_20261221_163019.mp4",
+        "Screenrecording_20261221_163538.mp4",
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
+      ],
+      "files": [
+        "Screenrecording_20261221_163019.mp4",
+        "Screenrecording_20261221_163538.mp4",
+        "Screenrecording_20261221_171448.mp4",
+        "Screenrecording_20261228_150638.mp4",
+        "Screenrecording_20261228_150840.mp4",
+        "Screenrecording_20261228_150925.mp4",
+        "Screenrecording_20261228_151121.mp4",
+        "Screenrecording_20261228_151220.mp4"
+      ],
+      "error": ""
+    }
   },
   "reference": {
     "id": "iLNpO6kNVRQ",
@@ -18,23 +54,42 @@
   },
   "dualBenchmarks": {
     "driveReference": {
-      "status": "unavailable",
-      "mode": "unavailable",
-      "source": "none",
+      "status": "scored",
+      "mode": "gemini_dense_keyframes_fallback",
+      "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
-      "videoUploaded": false,
-      "keyframesCount": 0,
-      "fallbackReason": "no_drive_reference_mp4",
-      "score": null,
-      "rubric": {},
-      "flags": {},
-      "penalties": [],
-      "concreteFixes": [],
-      "critiqueSummary": ""
+      "videoUploaded": true,
+      "keyframesCount": 10,
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 50.5,
+      "rubric": {
+        "visualStyle": 55.0,
+        "framing": 60.0,
+        "depth3D": 40.0,
+        "captionHierarchy": 50.0,
+        "polish": 45.0
+      },
+      "flags": {
+        "flatStaticCardDetected": true,
+        "duplicateLayoutDetected": true,
+        "genericStockBgDetected": true
+      },
+      "penalties": [
+        "Heavy reliance on a static animated character pinned at the bottom instead of immersive 3D scene elements matching the drive reference.",
+        "Repeated UI component layouts across consecutive beats failing to provide adequate visual variety.",
+        "Generic dark gradient background with simple ambient charts rather than the rich 3D isometric city model seen in the drive reference.",
+        "low_real_scene_cuts_cap"
+      ],
+      "concreteFixes": [
+        "Replace the static 2D avatar and flat cards with immersive 3D isometric environments matching the drive reference's origami bird and cityscapes.",
+        "Introduce dynamic camera moves, depth-of-field layers, and genuine parallax instead of static UI card stacking.",
+        "Redesign the caption layout to strictly follow hierarchical contrast without overlapping bounding boxes or generic subtitle boxes."
+      ],
+      "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with depth and dynamic object tracking, the rendered output falls back on a generic animated character avatar pinned to the bottom and repetitive flat UI cards. To match the drive reference quality, strip out the generic templates and build true 3D depth, richer scene variety, and immersive spatial typography."
     },
     "liveViralCompetitor": {
-      "status": "fallback_only",
-      "mode": "storyboard_only",
+      "status": "scored",
+      "mode": "gemini_dense_keyframes_fallback",
       "source": "competitor_youtube_frames",
       "topicQuery": "claude explained #shorts",
       "winner": {
@@ -48,74 +103,122 @@
       "sliceSecMax": 20,
       "videoUploaded": false,
       "keyframesCount": 2,
-      "fallbackReason": "no_viral_competitor_mp4",
-      "score": null,
-      "rubric": {},
-      "flags": {},
-      "penalties": [],
-      "concreteFixes": [],
-      "critiqueSummary": ""
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 52.5,
+      "rubric": {
+        "hookClarity2s": 65.0,
+        "pacingCutRhythm": 40.0,
+        "audioEnergy": null,
+        "retentionFeel": 50.0
+      },
+      "flags": {
+        "flatStaticCardDetected": false,
+        "audioDesyncDetected": false
+      },
+      "penalties": [
+        "Zero cuts throughout the entire 34-second video (cutCount: 0) creates a stagnant, slideshow-like viewing experience compared to dynamic viral pacing.",
+        "First-2s hook relies on cluttered cards and small text instead of immediate, punchy visual disruption.",
+        "low_real_scene_cuts_cap"
+      ],
+      "concreteFixes": [
+        "Introduce rapid-fire camera zooms, graphic scaling, and scene cuts every 2-3 seconds to match competitor kinetic energy.",
+        "Redesign the opening frame to feature massive, high-contrast hook text and eliminate small subheadings that impede readability."
+      ],
+      "critiqueSummary": "The rendered Short suffers from a complete lack of editorial cuts, relying on a single static shot for over 34 seconds. While the graphic assets and audio track show promise, the absence of kinetic momentum and camera movement causes severe viewer drop-off."
     }
   },
   "ourDetails": {
-    "storyboardPresent": false,
-    "hookWords": 0,
-    "hookVerdict": null,
-    "avgSubFrameHoldSec": 1.4,
-    "subFrameCount": 0,
-    "totalScriptWords": 0,
-    "avgSentenceWords": 0.0,
-    "targetDurationSec": null,
-    "targetWordRange": null,
+    "storyboardPresent": true,
+    "hookWords": 7,
+    "hookVerdict": 52,
+    "avgSubFrameHoldSec": 2.14,
+    "subFrameCount": 16,
+    "totalScriptWords": 101,
+    "avgSentenceWords": 16.8,
+    "targetDurationSec": 42,
+    "targetWordRange": [
+      96,
+      116
+    ],
     "audioProbe": {
-      "videoPresent": false,
-      "hasAudio": false,
-      "sampleRate": 0,
-      "meanVolumeDb": null,
-      "maxVolumeDb": null,
-      "durationSec": 0.0
+      "videoPresent": true,
+      "hasAudio": true,
+      "sampleRate": 48000,
+      "meanVolumeDb": -19.1,
+      "maxVolumeDb": -4.2,
+      "durationSec": 34.24
     },
     "audioBeatAlignment": {
-      "hasAudio": null,
-      "audioDurationSec": null,
-      "expectedDurationSec": null,
-      "durationDeltaSec": null,
-      "wordCoverageRatio": null,
-      "beatTransitionCount": 0,
-      "detectedCutCount": null,
-      "beatCutSyncRatio": null,
-      "sfxEventCount": 0,
+      "hasAudio": true,
+      "audioDurationSec": 34.24,
+      "expectedDurationSec": 33.65,
+      "durationDeltaSec": 0.59,
+      "wordCoverageRatio": 1.0,
+      "beatTransitionCount": 5,
+      "detectedCutCount": 0,
+      "beatCutSyncRatio": 0.0,
+      "sfxEventCount": 23,
       "audioBeatAligned": true
     },
-    "videoCuts": {},
-    "sideBySideUsed": false,
-    "sideBySideMode": "storyboard_only",
-    "ourVideoUploaded": false,
-    "refVideoUploaded": false,
-    "driveVideoUploaded": false,
+    "videoCuts": {
+      "durationSec": 34.24,
+      "cutCount": 0,
+      "shotCount": 1,
+      "avgShotLengthSec": 34.24,
+      "cutsPerMin": 0.0,
+      "method": "scenedetect"
+    },
+    "sideBySideUsed": true,
+    "sideBySideMode": "gemini_dense_keyframes_fallback",
+    "ourVideoUploaded": true,
+    "refVideoUploaded": true,
+    "driveVideoUploaded": true,
     "viralVideoUploaded": false,
-    "refVideoSource": "none",
-    "fallbackReason": "drive:no_drive_reference_mp4 | viral:no_viral_competitor_mp4",
-    "overallVideoMetrics": {},
+    "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
+    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+    "overallVideoMetrics": {
+      "motionAndTransitions": 45.0,
+      "kineticTextTiming": 60.0,
+      "overallVibe": 47.5
+    },
     "dualBenchmarks": {
       "driveReference": {
-        "status": "unavailable",
-        "mode": "unavailable",
-        "source": "none",
+        "status": "scored",
+        "mode": "gemini_dense_keyframes_fallback",
+        "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
-        "videoUploaded": false,
-        "keyframesCount": 0,
-        "fallbackReason": "no_drive_reference_mp4",
-        "score": null,
-        "rubric": {},
-        "flags": {},
-        "penalties": [],
-        "concreteFixes": [],
-        "critiqueSummary": ""
+        "videoUploaded": true,
+        "keyframesCount": 10,
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 50.5,
+        "rubric": {
+          "visualStyle": 55.0,
+          "framing": 60.0,
+          "depth3D": 40.0,
+          "captionHierarchy": 50.0,
+          "polish": 45.0
+        },
+        "flags": {
+          "flatStaticCardDetected": true,
+          "duplicateLayoutDetected": true,
+          "genericStockBgDetected": true
+        },
+        "penalties": [
+          "Heavy reliance on a static animated character pinned at the bottom instead of immersive 3D scene elements matching the drive reference.",
+          "Repeated UI component layouts across consecutive beats failing to provide adequate visual variety.",
+          "Generic dark gradient background with simple ambient charts rather than the rich 3D isometric city model seen in the drive reference.",
+          "low_real_scene_cuts_cap"
+        ],
+        "concreteFixes": [
+          "Replace the static 2D avatar and flat cards with immersive 3D isometric environments matching the drive reference's origami bird and cityscapes.",
+          "Introduce dynamic camera moves, depth-of-field layers, and genuine parallax instead of static UI card stacking.",
+          "Redesign the caption layout to strictly follow hierarchical contrast without overlapping bounding boxes or generic subtitle boxes."
+        ],
+        "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with depth and dynamic object tracking, the rendered output falls back on a generic animated character avatar pinned to the bottom and repetitive flat UI cards. To match the drive reference quality, strip out the generic templates and build true 3D depth, richer scene variety, and immersive spatial typography."
       },
       "liveViralCompetitor": {
-        "status": "fallback_only",
-        "mode": "storyboard_only",
+        "status": "scored",
+        "mode": "gemini_dense_keyframes_fallback",
         "source": "competitor_youtube_frames",
         "topicQuery": "claude explained #shorts",
         "winner": {
@@ -129,71 +232,104 @@
         "sliceSecMax": 20,
         "videoUploaded": false,
         "keyframesCount": 2,
-        "fallbackReason": "no_viral_competitor_mp4",
-        "score": null,
-        "rubric": {},
-        "flags": {},
-        "penalties": [],
-        "concreteFixes": [],
-        "critiqueSummary": ""
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 52.5,
+        "rubric": {
+          "hookClarity2s": 65.0,
+          "pacingCutRhythm": 40.0,
+          "audioEnergy": null,
+          "retentionFeel": 50.0
+        },
+        "flags": {
+          "flatStaticCardDetected": false,
+          "audioDesyncDetected": false
+        },
+        "penalties": [
+          "Zero cuts throughout the entire 34-second video (cutCount: 0) creates a stagnant, slideshow-like viewing experience compared to dynamic viral pacing.",
+          "First-2s hook relies on cluttered cards and small text instead of immediate, punchy visual disruption.",
+          "low_real_scene_cuts_cap"
+        ],
+        "concreteFixes": [
+          "Introduce rapid-fire camera zooms, graphic scaling, and scene cuts every 2-3 seconds to match competitor kinetic energy.",
+          "Redesign the opening frame to feature massive, high-contrast hook text and eliminate small subheadings that impede readability."
+        ],
+        "critiqueSummary": "The rendered Short suffers from a complete lack of editorial cuts, relying on a single static shot for over 34 seconds. While the graphic assets and audio track show promise, the absence of kinetic momentum and camera movement causes severe viewer drop-off."
       }
     },
-    "ourKeyframesCount": 0,
-    "refKeyframesCount": 2,
-    "refKeyframeSource": "competitor_youtube_frames",
+    "ourKeyframesCount": 10,
+    "refKeyframesCount": 10,
+    "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
-      "frameCount": 0,
-      "meanAbsDiff": null,
-      "histogramDiff": null,
-      "avgContrastStd": null,
-      "avgEdgeDensity": null,
+      "frameCount": 10,
+      "meanAbsDiff": 12.77,
+      "histogramDiff": 0.094,
+      "avgContrastStd": 41.4,
+      "avgEdgeDensity": 13.5,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
     },
-    "flatStaticCardDetected": false,
-    "duplicateLayoutDetected": false,
-    "genericStockBgDetected": false,
+    "flatStaticCardDetected": true,
+    "duplicateLayoutDetected": true,
+    "genericStockBgDetected": true,
     "audioDesyncDetected": false,
-    "visionPenalties": [],
-    "concreteFixes": [],
-    "critiqueSummary": ""
+    "visionPenalties": [
+      "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
+      "[drive] Heavy reliance on a static animated character pinned at the bottom instead of immersive 3D scene elements matching the drive reference.",
+      "[drive] Repeated UI component layouts across consecutive beats failing to provide adequate visual variety.",
+      "[drive] Generic dark gradient background with simple ambient charts rather than the rich 3D isometric city model seen in the drive reference.",
+      "[viral] Zero cuts throughout the entire 34-second video (cutCount: 0) creates a stagnant, slideshow-like viewing experience compared to dynamic viral pacing.",
+      "[viral] First-2s hook relies on cluttered cards and small text instead of immediate, punchy visual disruption.",
+      "vision_flat_static_card_detected",
+      "vision_duplicate_layout_detected",
+      "vision_generic_stock_bg_detected"
+    ],
+    "concreteFixes": [
+      "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
+      "[drive] Replace the static 2D avatar and flat cards with immersive 3D isometric environments matching the drive reference's origami bird and cityscapes.",
+      "[drive] Introduce dynamic camera moves, depth-of-field layers, and genuine parallax instead of static UI card stacking.",
+      "[drive] Redesign the caption layout to strictly follow hierarchical contrast without overlapping bounding boxes or generic subtitle boxes.",
+      "[viral] Introduce rapid-fire camera zooms, graphic scaling, and scene cuts every 2-3 seconds to match competitor kinetic energy.",
+      "[viral] Redesign the opening frame to feature massive, high-contrast hook text and eliminate small subheadings that impede readability."
+    ],
+    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): The rendered short falls significantly short of the curated drive reference. While the reference utilizes a sophisticated 3D isometric city with depth and dynamic object tracking, the rendered output falls back on a generic animated character avatar pinned to the bottom and repetitive flat UI cards. To match the drive reference quality, strip out the generic templates and build true 3D depth, richer scene variety, and immersive spatial typography. | Viral (gemini_dense_keyframes_fallback): The rendered Short suffers from a complete lack of editorial cuts, relying on a single static shot for over 34 seconds. While the graphic assets and audio track show promise, the absence of kinetic momentum and camera movement causes severe viewer drop-off."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 75.0,
-      "visualPacing": 86.0,
-      "captionReadability": 94.0,
-      "audioMix": 90.0,
-      "scriptTightness": 77.0,
-      "overallScore": 83.5
+      "hookClarity": 72.6,
+      "visualPacing": 45.0,
+      "captionReadability": 65.0,
+      "audioMix": 98.0,
+      "scriptTightness": 94.0,
+      "overallScore": 73.2
     },
     "competitorQuality": {
-      "hookClarity": 95.0,
-      "visualPacing": 92.0,
-      "captionReadability": 90.0,
+      "hookClarity": 87.2,
+      "visualPacing": 83.6,
+      "captionReadability": 87.6,
       "audioMix": 88.0,
-      "scriptTightness": 90.0,
-      "overallScore": 91.4
+      "scriptTightness": 87.4,
+      "overallScore": 86.6
     },
     "deltas": {
-      "hookClarity": -20.0,
-      "visualPacing": -6.0,
-      "captionReadability": 4.0,
-      "audioMix": 2.0,
-      "scriptTightness": -13.0,
-      "overallScore": -7.9
+      "hookClarity": -14.6,
+      "visualPacing": -38.6,
+      "captionReadability": -22.6,
+      "audioMix": 10.0,
+      "scriptTightness": 6.6,
+      "overallScore": -13.4
     },
     "weakDimensions": [
       "hookClarity",
-      "scriptTightness"
+      "visualPacing",
+      "captionReadability"
     ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
     "passedTarget": false,
     "metricBasis": "style_framing_captions_pacing_no_length_no_views",
     "durationIgnoredForBenchmark": true,
-    "referenceBasis": "competitor_cache_only",
+    "referenceBasis": "drive_refs(8)+competitor_cache",
     "benchmarkScope": [
       "visual_style",
       "framing",
@@ -201,6 +337,6 @@
       "pacing",
       "audio_mix"
     ],
-    "driveRefsCount": 0
+    "driveRefsCount": 8
   }
 }
