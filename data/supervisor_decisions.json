@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
+  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -903,6 +903,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=8.08/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261229T203957Z-30",
+      "timestamp": "2026-12-29T20:39:57Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "fetcher",
+      "bottleneckKey": "fetcher:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 26,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (5.34/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 69.7,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.34/10 (hardFails=1)"
     }
   ],
   "safetyGuards": {
@@ -921,5 +948,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T18:03:22Z"
+  "updatedAt": "2026-12-29T20:39:57Z"
 }

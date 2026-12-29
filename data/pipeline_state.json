@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 29,
+  "iteration": 30,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,29 +57,34 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 90.4,
-  "lastCompetitorScore": 86.6,
-  "lastQualityGap": 3.8,
-  "lastRunAt": "2026-12-29T18:03:19Z",
+  "lastOverallScore": 89.7,
+  "lastCompetitorScore": 87.2,
+  "lastQualityGap": 2.5,
+  "lastRunAt": "2026-12-29T20:39:49Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
-  "lastEdits": [],
-  "history": [
+  "lastEdits": [
     {
-      "iteration": 5,
-      "timestamp": "2026-12-28T16:46:39Z",
-      "runType": "local_bootcamp",
-      "ourScore": 94.6,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 92.2,
-      "visualPassed": true,
-      "journalismScore": 5.1,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 0,
-      "weakDimensions": []
+      "key": "endingStyle",
+      "before": "hybrid_loop_split",
+      "after": "comment_bait_split"
     },
+    {
+      "key": "textWordCountMax",
+      "before": 3,
+      "after": 2
+    },
+    {
+      "key": "maxMicroFrameHoldSec",
+      "before": 1.4,
+      "after": 1.2
+    },
+    {
+      "key": "cutRhythm",
+      "before": "rapid",
+      "after": "accelerating"
+    }
+  ],
+  "history": [
     {
       "iteration": 6,
       "timestamp": "2026-12-28T17:44:28Z",
@@ -570,10 +575,30 @@
       "finalized": false,
       "editCount": 0,
       "weakDimensions": []
+    },
+    {
+      "iteration": 30,
+      "timestamp": "2026-12-29T20:39:49Z",
+      "runType": "local_bootcamp",
+      "ourScore": 89.7,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 87.2,
+      "driveBenchmarkScore": 92.5,
+      "viralBenchmarkScore": 90.2,
+      "visualPassed": false,
+      "journalismScore": 5.34,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 4,
+      "weakDimensions": [
+        "scriptTightness"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 8.08,
+  "lastJournalismScore": 5.34,
   "lastJournalismPassed": false,
   "lastDriveBenchmarkScore": 92.5,
   "lastViralBenchmarkScore": 90.2

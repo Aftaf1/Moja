@@ -10,8 +10,8 @@
   "accentSecondary": "#33433b",
   "glowIntensity": 1.0,
   "vignetteOpacity": 0.52,
-  "maxMicroFrameHoldSec": 1.4,
-  "cutRhythm": "rapid",
+  "maxMicroFrameHoldSec": 1.2,
+  "cutRhythm": "accelerating",
   "zoomIntensity": "high",
   "panDirection": "alternating",
   "cameraShakeOnImpact": true,
@@ -23,7 +23,7 @@
   "captionAnimation": "pop_bounce",
   "highlightColor": "#facc15",
   "badgeStyle": "pill",
-  "textWordCountMax": 3,
+  "textWordCountMax": 2,
   "keywordPopScale": 1.14,
   "bgmMood": "ambient_pulse",
   "bgmVolumeDb": -23.0,
@@ -33,7 +33,7 @@
   "hookIntensity": "ultra",
   "introHookSec": 1.8,
   "chapterBeatSec": 3.8,
-  "endingStyle": "hybrid_loop_split",
+  "endingStyle": "comment_bait_split",
   "durationPolicy": {
     "mode": "dynamic_per_story",
     "typicalRangeSec": [
@@ -163,6 +163,37 @@
       "comment_bait_split",
       "seamless_loop",
       "hybrid_loop_split"
+    ],
+    "creativeFreedomScope": [
+      "layoutTemplate",
+      "backgroundPreset",
+      "dominantBg",
+      "accentPrimary",
+      "accentSecondary",
+      "highlightColor",
+      "fontStyle",
+      "badgeStyle",
+      "captionAnimation",
+      "keywordPopScale",
+      "textWordCountMax",
+      "blender3dStageSetup",
+      "cameraFraming",
+      "motionAndParallaxCurves",
+      "transitionStyle",
+      "cardEntranceStyle",
+      "cutRhythm",
+      "zoomIntensity",
+      "panDirection",
+      "sfxPack",
+      "sfxDensity",
+      "bgmMood",
+      "bgmVolumeDb",
+      "duckingDepthDb",
+      "glowIntensity",
+      "vignetteOpacity",
+      "splitRatio",
+      "hostPosition",
+      "maxMicroFrameHoldSec"
     ]
   },
   "lastCompetitorBenchmark": {
@@ -197,6 +228,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-29T16:11:48Z",
+  "updatedAt": "2026-12-29T20:39:49Z",
   "visualChangeSec": 2.1
 }
