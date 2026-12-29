@@ -19,7 +19,7 @@
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": false,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
   "highlightColor": "#facc15",
   "badgeStyle": "pill",
@@ -28,7 +28,7 @@
   "bgmMood": "ambient_pulse",
   "bgmVolumeDb": -23.0,
   "sfxDensity": "high",
-  "sfxPack": "cinematic_impact",
+  "sfxPack": "crisp_minimal",
   "duckingDepthDb": -13.5,
   "hookIntensity": "ultra",
   "introHookSec": 1.8,
@@ -197,6 +197,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-29T12:55:47Z",
+  "updatedAt": "2026-12-29T16:11:48Z",
   "visualChangeSec": 2.1
 }

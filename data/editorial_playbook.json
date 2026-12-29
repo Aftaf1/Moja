@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Never repeat the exact same headline or title phrasing across consecutive visual cards or audio beats.",
-    "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone.",
-    "Always translate corporate PR speak ('Team or Enterprise accounts') into plain terms ('big company accounts') for general audiences.",
     "Ensure that when dealing with privacy stories, the script explicitly calls out what data was or wasn't touched early on.",
     "Translating technical terms like 'Enterprise accounts' to 'big company accounts' works well for non-coding listeners.",
     "Keeping timelines clear without getting bogged down in version numbers maintains short-form momentum.",
@@ -121,7 +118,10 @@
     "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames.",
     "Never speak in the first person ('We updated') when reporting on a third-party company's press release.",
     "Explain the actual substance of the controversy (e.g., scraping hardware serial numbers and encryption status) rather than just repeating corporate defensive lines.",
-    "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof')."
+    "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof').",
+    "Always translate abstract legal changes (like privacy policy updates) into tangible user impacts (mandatory data harvesting with no opt-out).",
+    "Keep sentence structures brisk and conversational to match Vox/The Verge short-form pacing.",
+    "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts."
   ],
-  "updatedAt": "2026-12-29T14:48:18Z"
+  "updatedAt": "2026-12-29T16:11:48Z"
 }

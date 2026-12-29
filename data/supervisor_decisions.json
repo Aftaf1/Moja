@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 3,
+  "last_bottleneck_key": "vision_critic/renderer:config/optimization_rules.json",
+  "consecutive_bottleneck_count": 1,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -786,6 +786,39 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=7.04/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261229T161152Z-26",
+      "timestamp": "2026-12-29T16:11:52Z",
+      "modelUsed": "deterministic_supervisor",
+      "geminiError": "gemini-3.5-flash-lite:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "health": "YELLOW",
+      "weakestAgent": "vision_critic/renderer",
+      "bottleneckKey": "vision_critic/renderer:config/optimization_rules.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 22,
+      "cooldownActive": false,
+      "diagnosis": "Visual quality below bar (78.0/90.0); weak=['hookClarity', 'visualPacing', 'captionReadability', 'audioMix']",
+      "targetFile": "config/optimization_rules.json",
+      "proposedPatch": {
+        "introHookSec": 1.9,
+        "hookIntensity": "ultra",
+        "maxMicroFrameHoldSec": 1.8,
+        "cutRhythm": "rapid",
+        "textWordCountMax": 3,
+        "bgmVolumeDb": -23.0,
+        "duckingDepthDb": -13.5
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 87.1,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "visual_critic=False"
     }
   ],
   "safetyGuards": {
@@ -804,5 +837,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T14:48:21Z"
+  "updatedAt": "2026-12-29T16:11:52Z"
 }
