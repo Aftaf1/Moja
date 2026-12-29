@@ -486,7 +486,20 @@ def extract_article_body(raw_html: str, url: str = "") -> dict:
         for s in re.split(r"(?<=[.!?])\s+", clean_body)
         if len(s.strip()) >= 22
     ]
-    summary_text = re.sub(r"\s+", " ", " ".join(sents[:8])).strip()[:1600]
+    summary_parts = []
+    cur_len = 0
+    for s in sents[:8]:
+        piece = s.strip()
+        if not piece:
+            continue
+        if piece[-1] not in ".!?":
+            piece += "."
+        add_len = len(piece) + (1 if summary_parts else 0)
+        if summary_parts and cur_len + add_len > 1600:
+            break
+        summary_parts.append(piece)
+        cur_len += add_len
+    summary_text = re.sub(r"\s+", " ", " ".join(summary_parts)).strip()
     if not summary_text and meta_desc:
         summary_text = strip_raw_metadata(meta_desc)[:600]
 

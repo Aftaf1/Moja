@@ -53,6 +53,17 @@ CARD_DEDUP_PROMPT_RULE = (
     "engagement counts ('187 replies', '267 comments') or bare domains."
 )
 
+CONSUMER_IMPACT_PROMPT_RULE = (
+    "CONSUMER-IMPACT & COMPLETE-SENTENCE RULE: Prioritize concrete consumer impact — "
+    "state clearly what user data is collected or changed (e.g., voice chats, gameplay "
+    "recordings, error screenshots, account telemetry) and whether opt-out controls are "
+    "missing or mandatory — instead of listing dry corporate bureaucracy, regional legal "
+    "boilerplate, or web page version numbers. Every spoken line MUST end on a complete, "
+    "grammatically sound sentence — never truncate mid-sentence (e.g., 'under a separate.', "
+    "'covered developing and optimizing.'), and never show broken card fragments like "
+    "'UNTIL NOW NONE'."
+)
+
 STATE_PATH = "state/last_render.json"
 
 DEFAULT_OPT_RULES = {
@@ -214,6 +225,8 @@ ENTITY_PATTERNS = [
     "Windsurf", "Replit", "Suno", "Runway", "AMD", "Intel", "TSMC", "Zig",
     "Rust", "Rubin", "Blackwell", "DeepMind", "Qwen", "Gemma",
     "EU", "FTC", "FCC", "DOJ",
+    "Sony", "PlayStation", "PS5", "PS4", "Nintendo", "Xbox", "Steam",
+    "Discord", "TikTok", "Reddit", "Samsung", "Uber", "Spotify",
 ]
 
 STOPWORDS = {
@@ -231,13 +244,23 @@ DANGLING = {
     "with", "and", "or", "but", "yet", "so", "nor", "to", "for", "of", "in",
     "on", "at", "by", "from", "the", "a", "an", "as", "that", "while", "during",
     "through", "across", "against", "under", "between", "into", "onto", "via",
-    "without", "beyond", "is", "are", "was", "were", "its", "their", "your",
-    "be", "been", "being", "than", "then", "where", "who", "which", "when",
-    "they", "we", "he", "she", "i", "it", "now", "can", "could", "will",
-    "would", "should", "may", "might", "must", "just", "also", "even",
+    "without", "beyond", "within", "above", "below", "toward", "towards",
+    "is", "are", "was", "were", "its", "their", "your", "my", "our", "his", "her",
+    "be", "been", "being", "than", "then", "where", "who", "whom", "whose",
+    "which", "when", "they", "we", "he", "she", "i", "it", "now", "can", "could",
+    "will", "would", "should", "may", "might", "must", "just", "also", "even",
     "still", "already", "almost", "nearly", "about", "around", "before",
-    "after", "until", "because", "unless", "very", "really", "actually",
+    "after", "until", "since", "because", "unless", "very", "really", "actually",
+    "quite", "either", "neither", "both", "each", "every", "any", "some", "such",
+    "no", "not", "never", "always", "only", "none", "more", "less", "many", "most",
     "merge", "assign", "unveiled", "reached", "launched", "valued", "cutting",
+    "separate", "additional", "specific", "different", "following", "existing",
+    "previous", "current", "updated", "revised", "certain", "various", "multiple",
+    "several", "special", "dedicated", "broader", "wider", "newer", "older",
+    "developing", "optimizing", "improving", "including", "involving", "concerning",
+    "regarding", "covering", "allowing", "requiring", "providing", "using", "making",
+    "building", "creating", "managing", "training", "collecting", "sharing",
+    "storing", "processing",
 }
 
 JARGON_SWAPS = [
@@ -515,23 +538,309 @@ def eli10_simplify_text(text: str) -> str:
 
 def trim_dangling_words(text: str) -> str:
     words = text.strip(" ,;:-–—").split()
-    while words and words[-1].lower().strip(".,;:!?") in DANGLING:
+    while words and words[-1].lower().strip(".,;:!?\"'()") in DANGLING:
         words.pop()
     return " ".join(words)
 
 
-def crisp_label(text: str, min_w: int = 2, max_w: int = 5) -> str:
+_BUREAUCRATIC_RE = re.compile(
+    r"\b(?:"
+    r"(?:web\s+)?page\s+version\b|"
+    r"(?:version|ver\.?)\s*\d+(?:\.\d+)*\b|"
+    r"\bv\d+\.\d+(?:\.\d+)*\b|"
+    r"section\s+\d+(?:\.\d+)*\b|"
+    r"subsection\s+\d+(?:\.\d+)*\b|"
+    r"appendix\s+[a-z0-9]+\b|"
+    r"effective\s+(?:date|as\s+of|starting|from)\b|"
+    r"last\s+updated\s+(?:on\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)|"
+    r"governing\s+law\b|"
+    r"binding\s+arbitration\b|"
+    r"registered\s+(?:office|address)\b|"
+    r"jurisdiction(?:s)?\s+(?:list|table|matrix|page)\b|"
+    r"terms\s+numbering\b|"
+    r"localized\s+(?:page|version)\b|"
+    r"revision\s+history\b|"
+    r"archived\s+copy\b|"
+    r"document\s+id\b|"
+    r"cookie\s+banner\b|"
+    r"legal\s+entity\s+name\b"
+    r")",
+    re.IGNORECASE,
+)
+
+_FRAGMENT_LABEL_RE = re.compile(
+    r"(?:"
+    r"\b(?:until now|up to now|so far|right now|as of now)\s+none\b|"
+    r"^(?:until now|up to now|so far|as of|under a|in a|for a|covered)\b$|"
+    r"\b(?:under|in|on|at|for|with|from|to|by)\s+(?:a|an|the)(?:\s+separate|\s+new|\s+other)?$|"
+    r"\b(?:and|or)\s+[a-z]{4,}ing$"
+    r")",
+    re.IGNORECASE,
+)
+
+_CONSUMER_DATA_TERMS = (
+    "voice chat", "voice chats", "voice message", "voice messages", "voice data",
+    "gameplay", "recording", "recordings", "screenshot", "screenshots",
+    "microphone", "camera", "location", "biometric", "chat log", "chat logs",
+    "personal data", "user data", "messages", "photos", "audio", "history",
+    "telemetry", "serial number", "hardware", "passwords", "contacts",
+    "browsing", "private data", "train ai", "ai training", "machine learning",
+    "train its", "train models", "training data", "scraped", "scraping",
+)
+
+_CONSUMER_CONTROL_TERMS = (
+    "opt out", "opt-out", "no opt-out", "no opt out", "zero opt-out",
+    "cannot opt out", "can't opt out", "opt in", "opt-in", "consent",
+    "permission", "automatically accept", "auto-opt", "cannot turn off",
+    "can't turn off", "no switch", "mandatory", "forced", "keep using",
+    "delete", "privacy setting", "without asking", "without permission",
+    "by default", "tracking", "disable",
+)
+
+_CONSUMER_STAKE_TERMS = (
+    "your account", "your data", "your voice", "your console", "your phone",
+    "players", "users", "customers", "consumers", "gamers", "developers",
+    "builders", "locked out", "price", "cost", "free", "ban", "outage",
+    "security", "risk", "flaw", "breach", "leak", "warning", "privacy",
+)
+
+_INCOMPLETE_TAIL_RE = re.compile(
+    r"(?:"
+    r"[,;:—–-]\s*$|"
+    r"\b(?:a|an|the|this|that|their|your|our|its|under\s+a|in\s+a|for\s+a)\s+"
+    r"(?:separate|different|new|single|specific|broader|major|wider|newer|older|"
+    r"larger|smaller|legal|global|updated|revised|certain|special|dedicated|full|"
+    r"partial|similar|combined|main|primary|secondary|internal|external|public|"
+    r"private|paid|free|local|remote)$|"
+    r"\b(?:and|or)\s+[a-z]{4,}ing$|"
+    r"\b(?:covered|including|involving|requires|allows|uses|trains|collects|means|"
+    r"lets|adds|sets|gives|keeps|makes|takes|brings|faces|holds|reads|writes|runs|"
+    r"checks|tests|stores|shares|sends|pulls|pushes|starts|stops|ends|builds|"
+    r"creates|changes|updates)\s+[a-z]{4,}ing$|"
+    r"\b(?:until now|up to now|so far)\s+none$|"
+    r"\b(?:according to|based on|such as|known as|part of|due to|instead of|out of|up to|next to)$"
+    r")",
+    re.IGNORECASE,
+)
+
+_ORPHAN_PREFIX_RE = re.compile(
+    r"^(?:until now|up to now|previously|meanwhile|however|additionally|furthermore|"
+    r"as of today|as noted|according to [^,]+,\s*|under a separate [^,]+,\s*)\s*",
+    re.IGNORECASE,
+)
+
+
+def _is_bureaucratic_metadata_sentence(text: str) -> bool:
+    """Return True for dry legal/version/page-history sentences that bury consumer impact."""
+    s = (text or "").strip()
+    if not s:
+        return True
+    low = s.lower()
+    if _BUREAUCRATIC_RE.search(s):
+        # Keep only if it ALSO names strong concrete consumer data/opt-out impact
+        has_data = any(t in low for t in _CONSUMER_DATA_TERMS)
+        has_ctrl = any(t in low for t in _CONSUMER_CONTROL_TERMS)
+        if not (has_data and has_ctrl):
+            return True
+    # Pure region/version catalog sentences like "Updated privacy page in Kazakhstan, Armenia, and Georgia."
+    if re.search(r"\b(?:privacy\s+(?:page|notice|document)|terms\s+(?:page|document))\b", low) and not any(
+        t in low for t in _CONSUMER_DATA_TERMS + _CONSUMER_CONTROL_TERMS
+    ):
+        return True
+    return False
+
+
+def _is_fragment_label(text: str) -> bool:
+    """Detect truncated/broken short card labels like 'UNTIL NOW NONE' or 'UNDER A SEPARATE'."""
+    s = re.sub(r"\s+", " ", (text or "").strip()).strip(" .,:;!?—–-")
+    if not s:
+        return True
+    low = s.lower()
+    if _FRAGMENT_LABEL_RE.search(s):
+        return True
+    if low in DANGLING or low in {"none", "null", "n/a", "untitled"}:
+        return True
+    words = s.split()
+    last = words[-1].lower().strip(".,;:!?\"'()")
+    if len(words) >= 2 and last in DANGLING:
+        return True
+    if re.search(r"\b(?:until\s+now|so\s+far)\s+none\b", low):
+        return True
+    return False
+
+
+def _is_incomplete_sentence(text: str) -> bool:
+    """Return True if a spoken line is truncated mid-sentence or ends on a dangling fragment."""
+    raw = (text or "").strip()
+    if not raw:
+        return True
+    body = raw.rstrip(".!?").strip()
+    if not body:
+        return True
+    if body.count("(") > body.count(")") or body.count("[") > body.count("]"):
+        return True
+    words = body.split()
+    if len(words) < 3:
+        return True
+    if len(words) <= 4 and re.match(r"^(?:[A-Z][a-z]+,\s*)+[A-Z][a-z]+$", body):
+        return True
+    if _INCOMPLETE_TAIL_RE.search(body):
+        return True
+    last_tok = words[-1].lower().strip(".,;:!?\"'()")
+    if not last_tok or last_tok in DANGLING:
+        return True
+    if re.match(r"^[^\w$%]+$", words[-1]):
+        return True
+    return False
+
+
+def _split_complete_clause(body: str, max_words: int = 24) -> str:
+    """Return a clean, grammatically complete prefix clause up to `max_words` if one exists."""
+    # Prefer hard clause separators first (semicolon, em-dash, colon), then commas.
+    for sep_re in (r"\s*[;—–:]\s+", r",\s+(?=(?:and|but|so|yet|while|which|meaning|allowing|giving|letting)\b|[^,]{18,}$)", r",\s+"):
+        best = ""
+        for m in re.finditer(sep_re, body, re.IGNORECASE):
+            left = body[: m.start()].strip(" ,;:-–—")
+            lw = len(left.split())
+            if 6 <= lw <= max_words and not _is_incomplete_sentence(left):
+                best = left
+        if best:
+            return best
+    return ""
+
+
+def ensure_complete_sentence(text: str, fallback: str = "", max_words: int = 24) -> str:
+    """Ensure a spoken line ends on a complete, grammatically sound sentence — NEVER slicing mid-thought."""
+    raw = (text or "").strip()
+    end_punct = "?" if raw.endswith("?") else ("!" if raw.endswith("!") else ".")
+    cleaned = strip_raw_metadata(raw)
+    if not cleaned:
+        fb = strip_raw_metadata(fallback).strip()
+        if not fb:
+            return ""
+        fb_p = "?" if fb.endswith("?") else ("!" if fb.endswith("!") else ".")
+        return fb.rstrip(".!?") + fb_p
+
+    body = cleaned.rstrip(".!?").strip()
+    # If already complete and concise, keep verbatim.
+    if not _is_incomplete_sentence(body):
+        if len(body.split()) <= max_words:
+            return body + end_punct
+        clause = _split_complete_clause(body, max_words=max_words)
+        if clause:
+            return clause + end_punct
+        # Prefer keeping the full complete sentence over mutilating it mid-thought.
+        if len(body.split()) <= 34:
+            return body + end_punct
+        longer_clause = _split_complete_clause(body, max_words=34)
+        if longer_clause:
+            return longer_clause + end_punct
+
+    # Sentence was already truncated or incomplete: recover last complete clause, never guess words.
+    clause = _split_complete_clause(body, max_words=max(max_words, 30))
+    if clause and not _is_incomplete_sentence(clause):
+        return clause + end_punct
+
+    # Try stripping trailing broken prepositional/adjective tail only if remaining prefix is complete.
+    stripped = re.sub(
+        r"\s+(?:under|in|on|at|for|with|from|to|by|about|regarding|covering|including|"
+        r"such\s+as|based\s+on|according\s+to)\s+(?:a|an|the)?\s*[a-z-]*$",
+        "",
+        body,
+        flags=re.IGNORECASE,
+    ).strip(" ,;:-–—")
+    if stripped != body and len(stripped.split()) >= 6 and not _is_incomplete_sentence(stripped):
+        return stripped + end_punct
+
+    fb = strip_raw_metadata(fallback).strip()
+    if fb:
+        fb_p = "?" if fb.endswith("?") else ("!" if fb.endswith("!") else ".")
+        fb_body = fb.rstrip(".!?").strip()
+        if fb_body and not _is_incomplete_sentence(fb_body):
+            return fb_body + fb_p
+    return ""
+
+
+def _consumer_impact_score(sent: str, headline: str = "") -> float:
+    """Rank sentences favoring concrete consumer impact over dry corporate bureaucracy."""
+    s = (sent or "").strip()
+    if not s or _is_incomplete_sentence(s):
+        return -20.0
+    low = s.lower()
+    score = 0.0
+    data_hits = sum(1 for t in _CONSUMER_DATA_TERMS if t in low)
+    ctrl_hits = sum(1 for t in _CONSUMER_CONTROL_TERMS if t in low)
+    stake_hits = sum(1 for t in _CONSUMER_STAKE_TERMS if t in low)
+    score += min(3, data_hits) * 3.5
+    score += min(3, ctrl_hits) * 3.5
+    score += min(3, stake_hits) * 1.4
+    if _BUREAUCRATIC_RE.search(s):
+        score -= 5.5
+    if _is_bureaucratic_metadata_sentence(s):
+        score -= 4.5
+    # Slight preference for crisp spoken length (8-22 words)
+    wc = len(s.split())
+    if 8 <= wc <= 22:
+        score += 1.5
+    elif wc > 30:
+        score -= 2.0
+    # Avoid repeating headline verbatim
+    if headline and _card_similarity(s, headline) >= 0.72:
+        score -= 4.0
+    return score
+
+
+def _pick_ranked_sentences(facts: dict, max_n: int = 6) -> list[str]:
+    """Return complete, non-bureaucratic source sentences ordered by consumer-impact relevance."""
+    headline = facts.get("headline", "")
+    candidates = []
+    for idx, raw_s in enumerate(facts.get("sents") or []):
+        clean = ensure_complete_sentence(raw_s, fallback="", max_words=24)
+        if not clean or _is_incomplete_sentence(clean):
+            continue
+        sc = _consumer_impact_score(clean, headline=headline)
+        # Small tie-breaker preserving article order for equally strong sentences
+        candidates.append((sc, -idx, idx, clean))
+    candidates.sort(reverse=True)
+    out = []
+    seen = set()
+    for sc, _, _, clean in candidates:
+        if sc <= -10.0:
+            continue
+        key = _norm_card_text(clean)[:48]
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(clean)
+        if len(out) >= max_n:
+            break
+    return out
+
+
+def crisp_label(text: str, min_w: int = 2, max_w: int = 5, fallback: str = "Key update") -> str:
     raw = (text or "").strip()
     if re.match(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$", raw, re.I):
         return raw.lower()
     s = eli10_simplify_text(raw)
+    s = _ORPHAN_PREFIX_RE.sub("", s).strip(" ,;:-–—")
+    # Avoid slicing mid-fragment inside raw legal/version text
+    if _is_fragment_label(s):
+        return fallback
     words = [w.strip(".,;:()\"'") for w in s.split() if w.strip(".,;:()\"'")]
     if len(words) > max_w:
         words = words[:max_w]
     out = trim_dangling_words(" ".join(words))
-    if len(out.split()) < min_w:
-        out = trim_dangling_words(" ".join(s.split()[:max_w])) or s
-    return out[:1].upper() + out[1:] if out else "Key update"
+    # Strip any trailing incomplete fragment pattern left after word trimming
+    if out and _is_fragment_label(out):
+        trimmed_words = out.split()
+        while trimmed_words and _is_fragment_label(" ".join(trimmed_words)):
+            trimmed_words.pop()
+        out = trim_dangling_words(" ".join(trimmed_words))
+    if len(out.split()) < min_w or _is_fragment_label(out):
+        # Try scanning remaining non-dangling content words instead of returning broken stubs
+        fb_clean = strip_raw_metadata(fallback) or "Key update"
+        return fb_clean[:1].upper() + fb_clean[1:]
+    return out[:1].upper() + out[1:] if out else fallback
 
 
 def compact_stars(n: int) -> str:
@@ -725,30 +1034,36 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
     plain_h = eli10_simplify_text(facts["headline"])
     src_name = facts["source_name"] or dom
 
-    def _grounded_sent(idx: int, max_words: int = 20) -> str:
-        if idx >= len(facts["sents"]):
-            return ""
-        txt = strip_raw_metadata(facts["sents"][idx]).rstrip(".")
-        words = txt.split()
-        if len(words) > max_words:
-            txt = trim_dangling_words(" ".join(words[:max_words]))
-        return (txt + ".") if txt else ""
+    ranked_sents = _pick_ranked_sentences(facts, max_n=8)
 
-    def _comment_sent(idx: int = 0, max_words: int = 18) -> str:
+    def _grounded_sent(idx: int, max_words: int = 24) -> str:
+        # Prefer consumer-impact ranked complete sentences; fall back to raw order only if complete.
+        if idx < len(ranked_sents):
+            return ensure_complete_sentence(ranked_sents[idx], fallback="", max_words=max_words)
+        if idx < len(facts["sents"]):
+            return ensure_complete_sentence(facts["sents"][idx], fallback="", max_words=max_words)
+        return ""
+
+    def _comment_sent(idx: int = 0, max_words: int = 22) -> str:
         c_list = facts.get("comment_sents") or []
-        if idx >= len(c_list):
-            return ""
-        txt = strip_raw_metadata(c_list[idx]).rstrip(".")
-        words = txt.split()
-        if len(words) > max_words:
-            txt = trim_dangling_words(" ".join(words[:max_words]))
-        return (txt + ".") if txt else ""
+        scored = []
+        for c_i, raw_c in enumerate(c_list):
+            clean = ensure_complete_sentence(raw_c, fallback="", max_words=max_words)
+            if clean and not _is_incomplete_sentence(clean):
+                scored.append((_consumer_impact_score(clean, headline=facts["headline"]), -c_i, clean))
+        scored.sort(reverse=True)
+        if idx < len(scored):
+            return scored[idx][2]
+        return ""
 
     def _detail_b4(fallback_text: str) -> str:
-        return _grounded_sent(2) or _comment_sent(0) or strip_raw_metadata(fallback_text)
+        return _grounded_sent(2) or _comment_sent(0) or ensure_complete_sentence(fallback_text, fallback=f"Observers are tracking how {subj} responds next.")
 
     has_lockout = any(k in h_low for k in ("locked out", "lockout", "rate limit", "usage limit", "suspended", "blocked", "ban ", "banned"))
     has_outage = any(k in h_low for k in ("outage", "went down", "is down", "crash", "crashed", "offline"))
+    has_privacy_data = any(k in blob for k in ("privacy policy", "privacy", "terms of service", "updated terms", "opt out", "opt-out", "ai training", "train ai", "machine learning")) and any(
+        k in blob for k in _CONSUMER_DATA_TERMS + _CONSUMER_CONTROL_TERMS
+    )
     has_ethics_drama = any(k in blob for k in ("trojan", "malware", "hacked", "breach", "scam", "stolen", "stole", "without credit", "plagiar", "lawsuit", "sued", "allegation", "accused", "banned"))
     has_chip_news = theme == "hardware_infra" and any(k in h_low for k in ("chip", "chips", "gpu", "gpus", "nvidia", "silicon", "semiconductor", "amd", "intel", "tsmc", "data center", "datacenter", "server", "rack", "blackwell", "rubin", "tpu"))
     has_funding_news = bool(val) and any(k in blob for k in ("valuation", "valued", "raises", "raised", "funding", "series ", "ipo", "worth"))
@@ -887,33 +1202,74 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         side_b, side_b_sub = "TOO HIGH", "Stay cautious"
         kw = [val_total, subj]
 
-    # 6. SAFETY / POLICY / LAWSUIT / ETHICS (strictly anchored in article sentences)
+    # 6a. PRIVACY POLICY / DATA COLLECTION / OPT-OUT (strictly grounded consumer impact over bureaucracy)
+    elif has_privacy_data:
+        s0 = _grounded_sent(0)
+        s1 = _grounded_sent(1)
+        mentions_ai_train = any(k in blob for k in ("train ai", "ai training", "machine learning", "train its", "train models"))
+        mentions_no_optout = any(k in blob for k in ("no opt-out", "no opt out", "zero opt-out", "cannot opt out", "can't opt out", "without opt-out", "automatically accept", "auto-opt"))
+        if mentions_ai_train and mentions_no_optout:
+            hook = f"{subj} updated its terms for AI training, with no opt-out."
+        elif mentions_ai_train:
+            hook = f"{subj} updated its rules to cover AI training on user data."
+        elif mentions_no_optout:
+            hook = f"{subj} changed its privacy terms with no opt-out switch."
+        else:
+            hook = ensure_complete_sentence(plain_h, fallback=f"{subj} updated its privacy terms for users.", max_words=10)
+        if len(hook.split()) > 12:
+            hook = f"{subj} changed how it handles user data."
+        b2 = s0 or ensure_complete_sentence(plain_h, fallback=f"{subj} expanded its user data terms.")
+        b3 = s1 or (
+            f"Keep using {subj}, and you accept the updated terms automatically."
+            if mentions_no_optout
+            else f"This directly affects what personal data {subj} can access and use."
+        )
+        b4 = _detail_b4(f"Users are weighing what this change means for privacy on {subj}.")
+        if mentions_ai_train or mentions_no_optout:
+            b5 = f"Should {subj} make opting out mandatory, or are these terms fair?"
+            side_a, side_a_sub = "REQUIRE OPT-OUT", "Give users control"
+            side_b, side_b_sub = "TERMS ARE FAIR", "Accept as written"
+        else:
+            b5 = f"Should {subj} give users stricter privacy controls here?"
+            side_a, side_a_sub = "STRICTER RULES", "Protect user data"
+            side_b, side_b_sub = "CURRENT TERMS", "Keep as written"
+        data_card = "AI TRAINING" if mentions_ai_train else "USER DATA"
+        ctrl_card = "NO OPT-OUT" if mentions_no_optout else "TERMS UPDATE"
+        cards = [
+            ("PRIVACY", data_card),
+            ("CONTROL", ctrl_card),
+            ("IMPACT", crisp_label(b3, 2, 4, fallback="User data stakes")),
+            ("REPORTED BY", src_name),
+        ]
+        kw = [subj, "opt-out" if mentions_no_optout else "privacy"]
+
+    # 6b. SAFETY / POLICY / LAWSUIT / ETHICS (strictly anchored in article sentences)
     elif has_ethics_drama or (theme in ("safety_policy", "debate_opinion") and any(
         k in blob for k in ("lawsuit", "sued", "copyright", "policy", "regulation", "safety", "alignment", "drift", "security", "breach", "leak", "ethics", "debate", "privacy")
     )):
         s0 = _grounded_sent(0)
         s1 = _grounded_sent(1)
-        hook = f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
-        b2 = s0 or f"{plain_h.rstrip('.')}."
+        hook = f"{crisp_label(plain_h, 3, 8, fallback=f'{subj} faces scrutiny').rstrip('.')}."
+        b2 = s0 or ensure_complete_sentence(plain_h, fallback=f"{subj} faces new scrutiny over its actions.")
         b3 = s1 or f"The core issue raises accountability questions around {subj}."
         b4 = _detail_b4(f"Builders and researchers are demanding clearer answers from {subj}.")
         b5 = f"Should {subj} face tighter oversight here, or wait for more proof?"
         cards = [
-            ("ISSUE", crisp_label(plain_h, 2, 4)),
-            ("CLAIM", crisp_label(b2, 2, 4)),
-            ("STAKES", crisp_label(b3, 2, 4)),
+            ("ISSUE", crisp_label(plain_h, 2, 4, fallback=f"{subj} issue")),
+            ("CLAIM", crisp_label(b2, 2, 4, fallback="Reported policy shift")),
+            ("STAKES", crisp_label(b3, 2, 4, fallback="Accountability stakes")),
             ("REPORTED BY", src_name),
         ]
         side_a, side_a_sub = "TIGHTER RULES", "Hold teams accountable"
         side_b, side_b_sub = "WAIT FOR PROOF", "Hear full response"
-        kw = [subj, crisp_label(plain_h, 1, 1)]
+        kw = [subj, crisp_label(plain_h, 1, 1, fallback=subj)]
 
     # 7. STRICTLY GROUNDED DEFAULT (all product, OS, phone, open-source-without-stars, and general stories)
     else:
         s0 = _grounded_sent(0)
         s1 = _grounded_sent(1)
-        hook = plain_h.rstrip(".") + "." if 3 <= len(plain_h.split()) <= 9 else crisp_label(plain_h, 3, 8).rstrip(".") + "."
-        b2 = s0 or f"{plain_h.rstrip('.')}."
+        hook = plain_h.rstrip(".") + "." if 3 <= len(plain_h.split()) <= 9 else crisp_label(plain_h, 3, 8, fallback=f"{subj} shared an update").rstrip(".") + "."
+        b2 = s0 or ensure_complete_sentence(plain_h, fallback=f"{subj} announced a new update.")
         b3 = s1 or f"The shift affects how builders and everyday users interact with {subj}."
         b4 = _detail_b4(f"Follow-up details from {src_name} will show how quickly {subj} rolls this out.")
 
@@ -935,25 +1291,30 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
             first_card = ("STAT", pct)
         else:
             b5 = f"Would you try {subj} based on this update, or wait for more details?"
-            side_a, side_a_sub = "TRY IT", crisp_label(subj, 1, 2)
+            side_a, side_a_sub = "TRY IT", crisp_label(subj, 1, 2, fallback=subj)
             side_b, side_b_sub = "WAIT & SEE", "Need more details"
-            first_card = ("HEADLINE", crisp_label(plain_h, 2, 5))
+            first_card = ("HEADLINE", crisp_label(plain_h, 2, 5, fallback=f"{subj} update"))
 
         cards = [
             first_card,
-            ("DETAIL", crisp_label(b2, 2, 5)),
-            ("KEY POINT", crisp_label(b3, 2, 5)),
+            ("DETAIL", crisp_label(b2, 2, 5, fallback="Core change")),
+            ("KEY POINT", crisp_label(b3, 2, 5, fallback="User impact")),
             ("REPORTED BY", src_name),
         ]
-        kw = [k for k in [val or pct or stars_c, subj, crisp_label(plain_h, 1, 1)] if k][:2]
+        kw = [k for k in [val or pct or stars_c, subj, crisp_label(plain_h, 1, 1, fallback=subj)] if k][:2]
 
-    # Final safety scrub on every spoken line & card value
-    hook = strip_raw_metadata(hook).rstrip(".") + "."
-    b2 = strip_raw_metadata(b2).rstrip(".") + "."
-    b3 = strip_raw_metadata(b3).rstrip(".") + "."
-    b4 = strip_raw_metadata(b4).rstrip(".") + "."
-    b5 = strip_raw_metadata(b5)
-    clean_cards = [(lbl, strip_raw_metadata(str(val_txt)) or src_name) for lbl, val_txt in cards]
+    # Final safety scrub on every spoken line & card value (enforce complete sentences + clean labels)
+    hook = ensure_complete_sentence(hook, fallback=f"{subj} made headlines over a major user change.", max_words=14)
+    b2 = ensure_complete_sentence(b2, fallback=f"{subj} shared updates affecting how people use its platform.", max_words=24)
+    b3 = ensure_complete_sentence(b3, fallback=f"The change matters for anyone relying on {subj} day to day.", max_words=24)
+    b4 = ensure_complete_sentence(b4, fallback=f"Observers are tracking how {subj} handles user feedback next.", max_words=24)
+    b5 = ensure_complete_sentence(b5, fallback=f"How should {subj} handle this change for users?", max_words=22)
+    clean_cards = []
+    for lbl, val_txt in cards:
+        cv = strip_raw_metadata(str(val_txt))
+        if not cv or _is_fragment_label(cv):
+            cv = f"{subj} update" if lbl != "REPORTED BY" else src_name
+        clean_cards.append((lbl, cv))
 
     return {
         "hook": hook,
@@ -1270,12 +1631,14 @@ def _build_complementary_card_pool(facts: dict, storyboard: dict) -> list[str]:
 
     def _add(txt: str):
         c = strip_raw_metadata(normalize_stat_text(txt))
-        if not c:
+        if not c or _is_fragment_label(c):
             return
         words = c.split()
         if len(words) > 6:
-            c = trim_dangling_words(" ".join(words[:6])) or " ".join(words[:6])
-        if c and c.lower() not in {p.lower() for p in pool}:
+            c = trim_dangling_words(" ".join(words[:6])) or ""
+        if not c or _is_fragment_label(c):
+            return
+        if c.lower() not in {p.lower() for p in pool}:
             pool.append(c)
 
     # 1. Exact numeric/stat facts first (super punchy & complementary to spoken pillars)
@@ -1290,12 +1653,14 @@ def _build_complementary_card_pool(facts: dict, storyboard: dict) -> list[str]:
     if sec and sec.lower() != subj.lower():
         _add(f"{subj} vs {sec} angle")
 
-    # 2. Short grounded clauses from article sentences & comments
-    for sent in list(facts.get("sents") or []) + list(facts.get("comment_sents") or []):
+    # 2. Short grounded clauses from consumer-impact-ranked complete sentences & comments
+    for sent in _pick_ranked_sentences(facts, max_n=8) + list(facts.get("comment_sents") or []):
+        if _is_bureaucratic_metadata_sentence(str(sent)):
+            continue
         parts = [p.strip() for p in re.split(r"[,;:—–]", str(sent)) if len(p.strip().split()) >= 3]
         for seg in parts:
-            _add(crisp_label(seg, 3, 5))
-        _add(crisp_label(str(sent), 3, 5))
+            _add(crisp_label(seg, 3, 5, fallback=""))
+        _add(crisp_label(str(sent), 3, 5, fallback=""))
 
     # 3. Distinct compact analytical labels strictly scoped to subject/theme (never echoing pillar prose)
     concise_angles = [
@@ -1565,26 +1930,28 @@ def build_module_payload(
         s_list = facts.get("sents") or []
         c_list = facts.get("comment_sents") or []
         if 0 <= preferred_idx < len(s_list) and preferred_idx not in used_idx:
-            cand = strip_raw_metadata(crisp_label(s_list[preferred_idx], min_w, max_w))
-            if cand:
-                used_idx.add(preferred_idx)
-                return cand
+            raw_s = s_list[preferred_idx]
+            if not _is_bureaucratic_metadata_sentence(raw_s) and not _is_incomplete_sentence(raw_s):
+                cand = strip_raw_metadata(crisp_label(raw_s, min_w, max_w, fallback=""))
+                if cand and not _is_fragment_label(cand):
+                    used_idx.add(preferred_idx)
+                    return cand
         for i, s in enumerate(s_list):
-            if i in used_idx:
+            if i in used_idx or _is_bureaucratic_metadata_sentence(s) or _is_incomplete_sentence(s):
                 continue
-            cand = strip_raw_metadata(crisp_label(s, min_w, max_w))
-            if cand:
+            cand = strip_raw_metadata(crisp_label(s, min_w, max_w, fallback=""))
+            if cand and not _is_fragment_label(cand):
                 used_idx.add(i)
                 return cand
         for j, c in enumerate(c_list):
             ck = 1000 + j
-            if ck in used_idx:
+            if ck in used_idx or _is_bureaucratic_metadata_sentence(c) or _is_incomplete_sentence(c):
                 continue
-            cand = strip_raw_metadata(crisp_label(c, min_w, max_w))
-            if cand:
+            cand = strip_raw_metadata(crisp_label(c, min_w, max_w, fallback=""))
+            if cand and not _is_fragment_label(cand):
                 used_idx.add(ck)
                 return cand
-        return strip_raw_metadata(crisp_label(fallback, min_w, max_w))
+        return strip_raw_metadata(crisp_label(fallback, min_w, max_w, fallback=f"{subj} update"))
 
     if mod == "terminal_diff":
         # Punchy 3-5 word structured deltas distinct from pillars/workflow/timeline (never echo cards[0..2]!)
@@ -1802,30 +2169,143 @@ def choose_target_duration(facts: dict, theme: str, opt_rules: dict | None = Non
 
 
 def _select_extra_grounded_sentences(facts: dict, existing_texts: list[str], count: int) -> list[str]:
-    """Pick up to `count` unused, distinct real article sentences for deeper 34-60s explainers."""
+    """Pick up to `count` unused, distinct, COMPLETE consumer-impact-ranked article sentences."""
     if count <= 0:
         return []
     existing_norm = [re.sub(r"[^a-z0-9]", "", t.lower()) for t in existing_texts]
     chosen = []
-    for sent in facts.get("sents") or []:
-        clean = sent.strip().rstrip(".")
-        words = clean.split()
-        if len(words) < 7:
+    ranked = _pick_ranked_sentences(facts, max_n=10)
+    for sent in ranked + list(facts.get("sents") or []):
+        clean = ensure_complete_sentence(sent, fallback="", max_words=24)
+        if not clean or _is_incomplete_sentence(clean):
             continue
-        if len(words) > 22:
-            clean = trim_dangling_words(" ".join(words[:22]))
-        if not clean:
+        if _is_bureaucratic_metadata_sentence(clean):
+            continue
+        if len(clean.split()) < 7:
             continue
         norm = re.sub(r"[^a-z0-9]", "", clean.lower())
         if len(norm) < 20:
             continue
         if any(norm[:28] in ex or ex[:28] in norm for ex in existing_norm if len(ex) >= 20):
             continue
-        chosen.append(clean + ".")
+        chosen.append(clean)
         existing_norm.append(norm)
         if len(chosen) >= count:
             break
     return chosen
+
+
+def ensure_complete_storyboard_sentences(storyboard: dict, facts: dict | None = None) -> dict:
+    """Post-generation guard ensuring EVERY spoken line ends on a complete sentence
+    and no card/sub-frame displays truncated raw fragments (like 'UNTIL NOW NONE'),
+    then re-syncs `fullScript` verbatim with beat narrations before TTS / editor_chief."""
+    if not isinstance(storyboard, dict):
+        return storyboard
+    if facts is None:
+        facts = extract_facts(storyboard.get("lead") or {})
+    subj = strip_raw_metadata(str(facts.get("subject") or "Update")) or "Update"
+    src_name = strip_raw_metadata(str(facts.get("source_name") or "tech reports")) or "tech reports"
+    ranked_pool = _pick_ranked_sentences(facts, max_n=10)
+    used_norms = set()
+
+    def _next_complete_fallback(role_idx: int, total_beats: int) -> str:
+        if role_idx == 0:
+            return f"{subj} updated its terms in a move affecting users."
+        if role_idx == total_beats - 1:
+            return f"Should {subj} change course here for users?"
+        for cand in ranked_pool:
+            nk = _norm_card_text(cand)[:48]
+            if nk not in used_norms and not _is_incomplete_sentence(cand) and not _is_bureaucratic_metadata_sentence(cand):
+                used_norms.add(nk)
+                return cand
+        return f"This change matters for anyone using {subj} regularly."
+
+    beats = storyboard.get("beats") or []
+    repaired = []
+    for idx, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            continue
+        raw_narr = str(beat.get("narration") or "").strip()
+        if raw_narr:
+            cleaned = ensure_complete_sentence(raw_narr, fallback="", max_words=28)
+            if not cleaned or _is_incomplete_sentence(cleaned):
+                cleaned = ensure_complete_sentence(
+                    _next_complete_fallback(idx, len(beats)),
+                    fallback=f"This update affects how people use {subj}.",
+                    max_words=28,
+                )
+                repaired.append({"beat": idx + 1, "before": raw_narr, "after": cleaned})
+            elif cleaned != raw_narr:
+                repaired.append({"beat": idx + 1, "before": raw_narr, "after": cleaned})
+            beat["narration"] = cleaned
+            used_norms.add(_norm_card_text(cleaned)[:48])
+
+        # Clean card text & sub-frame stat fragments like 'UNTIL NOW NONE'
+        for sf in beat.get("subFrames") or []:
+            if not isinstance(sf, dict):
+                continue
+            for fld in ("statValue", "detail"):
+                val = str(sf.get(fld) or "").strip()
+                if val and _is_fragment_label(val):
+                    sf[fld] = f"{subj.upper()} UPDATE" if fld == "statValue" else f"{subj} user impact"
+                    repaired.append({"beat": idx + 1, "subFrame": fld, "before": val, "after": sf[fld]})
+
+        data = beat.get("data")
+        if not isinstance(data, dict):
+            continue
+        mod = beat.get("module") or ""
+        if mod == "kinetic_headline" and data.get("headline") and beat.get("narration"):
+            if _is_incomplete_sentence(str(data["headline"])):
+                data["headline"] = beat["narration"]
+        elif mod == "quote_debate" and data.get("quote") and beat.get("narration"):
+            if _is_incomplete_sentence(str(data["quote"])):
+                data["quote"] = beat["narration"]
+        elif mod == "browser_window" and data.get("snippet") and beat.get("narration"):
+            if _is_incomplete_sentence(str(data["snippet"])):
+                data["snippet"] = beat["narration"]
+        elif mod == "closing_split" and data.get("question") and beat.get("narration"):
+            if _is_incomplete_sentence(str(data["question"])):
+                data["question"] = beat["narration"]
+        elif mod == "comparison_cards":
+            comp = data.get("comparison")
+            if isinstance(comp, dict):
+                for side in ("left", "right"):
+                    v = str(comp.get(f"{side}Value") or "").strip()
+                    if v and _is_fragment_label(v):
+                        comp[f"{side}Value"] = f"{subj.upper()} SHIFT" if side == "left" else "USER IMPACT"
+            for m in data.get("metrics") or []:
+                if isinstance(m, dict):
+                    mv = str(m.get("value") or "").strip()
+                    if mv and _is_fragment_label(mv):
+                        m["value"] = src_name if str(m.get("label") or "").upper() == "SOURCE" else f"{subj} update"
+        elif mod == "pillar_chart":
+            for st in data.get("steps") or []:
+                if isinstance(st, dict) and _is_fragment_label(str(st.get("desc") or "")):
+                    st["desc"] = f"{subj} user takeaway"
+        elif mod == "workflow_diagram":
+            for n in data.get("nodes") or []:
+                if isinstance(n, dict) and _is_fragment_label(str(n.get("sub") or "")):
+                    n["sub"] = f"{subj} impact step"
+        elif mod == "timeline_scrubber":
+            for ev in data.get("events") or []:
+                if isinstance(ev, dict) and str(ev.get("label") or "").upper() != "SOURCE" and _is_fragment_label(str(ev.get("desc") or "")):
+                    ev["desc"] = f"{subj} policy shift"
+
+    # Re-sync fullScript & word index metadata verbatim with final beat narrations
+    narrs = [str(b.get("narration") or "").strip() for b in beats if isinstance(b, dict) and str(b.get("narration") or "").strip()]
+    if narrs:
+        storyboard["fullScript"] = " ".join(narrs)
+        wc = 0
+        for b in beats:
+            if not isinstance(b, dict) or not b.get("narration"):
+                continue
+            bw = str(b["narration"]).split()
+            b["wordStart"] = wc
+            wc += len(bw)
+            b["wordEnd"] = max(wc - 1, b["wordStart"])
+    if repaired:
+        storyboard["sentenceCompletenessFixes"] = repaired
+    return storyboard
 
 
 def build_storyboard(
@@ -2000,8 +2480,16 @@ def build_storyboard(
 
         hook_audit = _score_hook(beats[0]["narration"], mode="short", min_score=48)
         if not hook_audit["passed"]:
-            grounded_h = strip_raw_metadata(crisp_label(eli10_simplify_text(facts["headline"]), 3, 8)).rstrip(".")
-            alt_hook = f"Wait — {grounded_h}."
+            orig_hook = ensure_complete_sentence(beats[0]["narration"], fallback="", max_words=14)
+            if orig_hook and not _is_incomplete_sentence(orig_hook) and len(orig_hook.split()) <= 12:
+                alt_hook = orig_hook if orig_hook.lower().startswith("wait") else f"Wait — {orig_hook}"
+            else:
+                grounded_h = ensure_complete_sentence(
+                    eli10_simplify_text(facts["headline"]),
+                    fallback=f"{facts['subject']} made a major change for users.",
+                    max_words=12,
+                )
+                alt_hook = grounded_h if grounded_h.lower().startswith("wait") else f"Wait — {grounded_h}"
             alt_res = _score_hook(alt_hook, mode="short", min_score=48)
             if alt_res["verdict"] > hook_audit["verdict"]:
                 beats[0]["narration"] = alt_hook
@@ -2092,6 +2580,7 @@ def build_storyboard(
         "themeLabel": theme_cfg["label"],
         "groundingRule": GROUNDING_PROMPT_RULE,
         "cardDedupRule": CARD_DEDUP_PROMPT_RULE,
+        "consumerImpactRule": CONSUMER_IMPACT_PROMPT_RULE,
         "hookStyle": hook_style,
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],
@@ -2123,7 +2612,11 @@ def build_storyboard(
             "sourceName": facts["source_name"],
             "sourceDomain": facts["domain"],
             "url": lead.get("url", ""),
-            "summary": facts["raw_summary"][:1600] if len(facts["raw_summary"].split()) > len(story["b2"].split()) else story["b2"],
+            "summary": (
+                " ".join(s for s in facts["sents"][:8] if s)[:1600]
+                if len(facts["raw_summary"].split()) > len(story["b2"].split()) and facts["sents"]
+                else (facts["raw_summary"] if len(facts["raw_summary"].split()) > len(story["b2"].split()) else story["b2"])
+            ),
             "summarySentences": facts["sents"][:10],
             "articleWordCount": facts["article_word_count"],
             "commentsText": facts["comments_text"][:1600],
@@ -2135,6 +2628,7 @@ def build_storyboard(
     }
     sanitize_storyboard_metadata(plan)
     deduplicate_storyboard_cards(plan, facts)
+    ensure_complete_storyboard_sentences(plan, facts)
     return plan
 
 

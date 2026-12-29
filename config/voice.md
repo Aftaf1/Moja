@@ -42,6 +42,11 @@
 - On-screen cards (`comp_left`, `comp_right`, `terminal`, `metric_*` including `metric_KEY POINT`, `workflow#*`, `timeline#*`) MUST use **short, distinct, punchy 3–6 word stats, labels, or takeaways** that *complement* the voiceover pillars instead of copying `pillar#1` / `pillar#3` text or mirroring another card.
 - Never repeat the same phrase across two visual cards or between a pillar step and a comparison/terminal/metric overlay.
 
+## Consumer Impact & Complete Sentences (Mandatory)
+- **Complete sentences only:** Never truncate a spoken line mid-sentence or leave a trailing fragment (e.g., `"under a separate."`, `"covered developing and optimizing."`, `"Free, Pro."`). Every spoken line must end on a complete, grammatically sound sentence with `.`, `?`, or `!`.
+- **Consumer impact over bureaucracy:** Lead with what actually affects normal users — what data is collected (e.g., voice chats, gameplay recordings, screenshots, telemetry) and whether opt-out controls are missing or mandatory — instead of listing dry corporate bureaucracy, web page version numbers, or regional legal notice metadata.
+- **No fragment card stats:** Card values and sub-frame callouts must never show broken raw text fragments like `"UNTIL NOW NONE"`.
+
 ## Banned Phrases & Anti-Patterns
 - "Hey guys", "Welcome back", "Today in AI news", "In this video we're going to"
 - "Revolutionary", "game-changer", "mind-blowing", "insane" without a real number

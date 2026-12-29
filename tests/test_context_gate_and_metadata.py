@@ -487,5 +487,107 @@ class TestRepliesSanitizerAndCardDedup(unittest.TestCase):
         self.assertEqual(editor_chief.check_audio_script_alignment(sb)["duplicatedCards"], [])
 
 
+class TestSentenceCompletenessAndConsumerImpact(unittest.TestCase):
+    def test_ensure_complete_sentence_never_truncates_mid_thought(self) -> None:
+        # Known broken fragments from run 52566162852 must be flagged and repaired (never kept).
+        self.assertTrue(generate_scene_plan._is_incomplete_sentence("Sony updated its terms under a separate."))
+        self.assertTrue(generate_scene_plan._is_incomplete_sentence("Previous rules covered developing and optimizing."))
+        self.assertTrue(generate_scene_plan._is_incomplete_sentence("Free, Pro."))
+        self.assertTrue(generate_scene_plan._is_fragment_label("UNTIL NOW NONE"))
+
+        # Complete long sentence (26 words) stays intact or splits at a complete clause, NEVER at word 20.
+        long_sent = (
+            "Sony expanded its global privacy policy to allow machine learning on voice chats, "
+            "gameplay clips, and error screenshots, and players cannot opt out if they keep using the console."
+        )
+        res = generate_scene_plan.ensure_complete_sentence(long_sent, max_words=20)
+        self.assertTrue(res.endswith((".", "?", "!")), res)
+        self.assertFalse(generate_scene_plan._is_incomplete_sentence(res), res)
+        self.assertNotIn("under a separate", res.lower())
+
+        # Broken source fragments fall back cleanly to a complete sentence.
+        fixed = generate_scene_plan.ensure_complete_sentence(
+            "Previous rules covered developing and optimizing.",
+            fallback="Sony now reserves rights to train AI on user gameplay data.",
+        )
+        self.assertEqual(fixed, "Sony now reserves rights to train AI on user gameplay data.")
+        self.assertFalse(generate_scene_plan._is_incomplete_sentence(fixed))
+
+        # crisp_label never emits 'UNTIL NOW NONE'
+        self.assertNotEqual(
+            generate_scene_plan.crisp_label("until now none", 2, 4, fallback="User data stakes").upper(),
+            "UNTIL NOW NONE",
+        )
+
+    def test_consumer_impact_beats_corporate_bureaucracy_and_passes_editor_det(self) -> None:
+        sony_news = {
+            "generatedAt": "2026-12-29T16:45:00Z",
+            "lead": {
+                "headline": "PlayStation updates privacy policy to cover AI training with no opt-out",
+                "summary": (
+                    "Sony posted revised web page version 4.2 of its regional privacy notice in Kazakhstan effective January 15. "
+                    "Section 3.1 updates the localized page numbering and legal entity name across regional appendices. "
+                    "Sony expanded its terms to cover AI training and machine learning using personal data such as voice chats, gameplay recordings, and error screenshots. "
+                    "Players have no opt-out switch, meaning anyone who keeps using a PS5 automatically accepts the new terms. "
+                    "Previously, policies focused on fixing bugs and improving games rather than general AI model training. "
+                    "Privacy advocates urged Sony to add clear opt-out controls before expanding console data collection further."
+                ),
+                "articleWordCount": 320,
+                "commentsText": "Console owners said voice chats and gameplay clips should never enter AI training without an explicit opt-out switch.",
+                "sourceName": "The Verge",
+                "sourceDomain": "theverge.com",
+                "url": "https://theverge.com/2026/12/29/playstation-privacy-ai/",
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            sb = generate_scene_plan.build_storyboard(sony_news, state_path=str(Path(td) / "last.json"), persist_state=False)
+
+        self.assertIn("consumerImpactRule", sb)
+        self.assertIn("voice chats", sb["consumerImpactRule"].lower())
+        self.assertIn("PlayStation", sb["tools"])
+        full_low = sb["fullScript"].lower()
+        # Consumer impact prioritized over Kazakhstan version bureaucracy
+        self.assertNotIn("web page version", full_low, sb["fullScript"])
+        self.assertNotIn("version 4.2", full_low, sb["fullScript"])
+        self.assertTrue(
+            any(tok in full_low for tok in ("voice chat", "gameplay", "opt-out", "opt out", "ai training")),
+            sb["fullScript"],
+        )
+        # Every single spoken beat ends on a complete sentence
+        for b in sb["beats"]:
+            narr = b["narration"]
+            self.assertTrue(narr.endswith((".", "?", "!")), narr)
+            self.assertFalse(generate_scene_plan._is_incomplete_sentence(narr), narr)
+            self.assertNotIn("under a separate", narr.lower())
+            self.assertNotIn("covered developing and optimizing", narr.lower())
+        self.assertEqual(sb["fullScript"], " ".join(b["narration"] for b in sb["beats"]))
+
+        # Inject broken fragments and confirm post-generation guard repairs them & clears UNTIL NOW NONE
+        sb["beats"][1]["narration"] = "Sony updated terms under a separate."
+        sb["beats"][2]["narration"] = "Previous rules covered developing and optimizing."
+        sb["beats"][1]["subFrames"][0]["statValue"] = "UNTIL NOW NONE"
+        generate_scene_plan.ensure_complete_storyboard_sentences(sb)
+        for b in sb["beats"]:
+            self.assertFalse(generate_scene_plan._is_incomplete_sentence(b["narration"]), b["narration"])
+        self.assertNotIn("UNTIL NOW NONE", json.dumps(sb["beats"]).upper())
+        self.assertEqual(sb["fullScript"], " ".join(b["narration"] for b in sb["beats"]))
+
+        det = editor_chief.deterministic_grade(sb, sony_news, editor_chief.DEFAULT_PLAYBOOK)
+        self.assertEqual(det["hardFails"], [], det)
+        self.assertGreaterEqual(det["overallScore"], 9.2, det)
+
+
+    def test_extract_article_body_preserves_complete_summary_sentences(self) -> None:
+        paras = [
+            f"<p>Engineers reviewed update {i} covering voice chats, gameplay recordings, error screenshots, and opt-out controls for console owners worldwide.</p>"
+            for i in range(1, 22)
+        ]
+        html = f"<html><body><article>{''.join(paras)}</article></body></html>"
+        out = fetch_news.extract_article_body(html, url="https://theverge.com/2026/12/29/privacy/")
+        self.assertTrue(out["summary"], out)
+        self.assertTrue(out["summary"].endswith("."), out["summary"][-40:])
+        self.assertLessEqual(len(out["summary"]), 1600)
+
+
 if __name__ == "__main__":
     unittest.main()
