@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts.",
-    "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
     "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
     "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'.",
     "Translate legal/corporate boilerplate ('personal information') into concrete everyday examples ('voice and text messages') to instantly resonate with non-technical viewers.",
@@ -121,7 +119,9 @@
     "Unexplained technical jargon for non-coders: vulnerability.",
     "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments like 'CONTRIBUTING.md' or 'eval_results/'.",
     "Translate raw benchmark names like 'HumanEval' and 'GSM8K' into conversational concepts like 'coding tests' and 'math problem solving'.",
-    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts."
+    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts.",
+    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) aloud in a tech explainer script.",
+    "Translate raw technical specs (like model weights and parameter counts) into everyday impacts that non-coders can easily understand."
   ],
-  "updatedAt": "2026-12-29T22:58:05Z"
+  "updatedAt": "2026-12-29T23:53:23Z"
 }

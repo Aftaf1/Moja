@@ -1,35 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 2,
+  "last_bottleneck_key": "scriptwriter:none",
+  "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T154806Z-3",
-      "timestamp": "2026-12-28T15:48:06Z",
-      "modelUsed": "gemini-3.5-flash",
-      "geminiError": "",
-      "health": "YELLOW",
-      "weakestAgent": "scriptwriter",
-      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 2,
-      "runsSinceLastEdit": null,
-      "cooldownActive": false,
-      "diagnosis": "editor_chief rejected script (score 5.75/10) due to timeline card headline duplication and misinterpreting viral blog post 'I'm Exhausted' as a product launch.",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Eliminate repeated headlines across beats and breakdown cards."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "noop_already_set",
-      "scoreBefore": 74.2,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=5.75/10 (hardFails=1)"
-    },
     {
       "id": "sup-20261228T164642Z-4",
       "timestamp": "2026-12-28T16:46:42Z",
@@ -1054,12 +1027,37 @@
       },
       "rejectedReasons": [],
       "validation": "py_compile + unittest passed",
-      "status": "applied",
+      "status": "kept_verified",
       "scoreBefore": 63.9,
-      "scoreAfter": null,
-      "evaluated": false,
+      "scoreAfter": 65.2,
+      "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.71/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261229T235328Z-31",
+      "timestamp": "2026-12-29T23:53:28Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 1,
+      "cooldownActive": true,
+      "diagnosis": "Scriptwriter included raw developer documentation lines (e.g., CONTRIBUTING.md) and unexplained technical jargon, failing journalism standards (score 6.95/10). However, cooldown rules prevent configuration file modifications at this time.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 65.2,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.95/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1078,5 +1076,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T22:57:00Z"
+  "updatedAt": "2026-12-29T23:53:28Z"
 }
