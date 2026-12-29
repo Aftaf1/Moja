@@ -1,334 +1,199 @@
 {
-  "generatedAt": "2026-12-29T03:29:31Z",
-  "mode": "bootcamp",
-  "cacheStatus": "LIVE REFRESH (search.list used; cache updated for 24.0h)",
-  "searchListCallsSavedTotal": 28,
+  "generatedAt": "2026-12-29T04:01:40Z",
+  "mode": "daily",
+  "cacheStatus": "CACHE HIT (age=0.5h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 30,
   "driveRefs": {
     "dir": "assets/references",
-    "count": 8,
-    "files": [
-      "Screenrecording_20261221_163019.mp4",
-      "Screenrecording_20261221_163538.mp4",
-      "Screenrecording_20261221_171448.mp4",
-      "Screenrecording_20261228_150638.mp4",
-      "Screenrecording_20261228_150840.mp4",
-      "Screenrecording_20261228_150925.mp4",
-      "Screenrecording_20261228_151121.mp4",
-      "Screenrecording_20261228_151220.mp4"
-    ],
-    "syncStatus": {
-      "checkedAt": "2026-12-29T03:23:07Z",
-      "status": "synced",
-      "syncedCount": 8,
-      "skippedCount": 0,
-      "totalLocalCount": 8,
-      "syncedFiles": [
-        "Screenrecording_20261221_163019.mp4",
-        "Screenrecording_20261221_163538.mp4",
-        "Screenrecording_20261221_171448.mp4",
-        "Screenrecording_20261228_150638.mp4",
-        "Screenrecording_20261228_150840.mp4",
-        "Screenrecording_20261228_150925.mp4",
-        "Screenrecording_20261228_151121.mp4",
-        "Screenrecording_20261228_151220.mp4"
-      ],
-      "files": [
-        "Screenrecording_20261221_163019.mp4",
-        "Screenrecording_20261221_163538.mp4",
-        "Screenrecording_20261221_171448.mp4",
-        "Screenrecording_20261228_150638.mp4",
-        "Screenrecording_20261228_150840.mp4",
-        "Screenrecording_20261228_150925.mp4",
-        "Screenrecording_20261228_151121.mp4",
-        "Screenrecording_20261228_151220.mp4"
-      ],
-      "error": ""
-    }
+    "count": 0,
+    "files": [],
+    "syncStatus": {}
   },
   "reference": {
-    "id": "vb0ZBtT8EbA",
-    "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
-    "channel": "Raj Shamani Shorts",
-    "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
+    "id": "iLNpO6kNVRQ",
+    "title": "Hey Muttal\ud83d\ude21 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok\ud83d\udd25 Best AI Assistant?",
+    "channel": "Tech Satire",
+    "url": "https://www.youtube.com/watch?v=iLNpO6kNVRQ",
     "topicQuery": "claude explained #shorts"
   },
   "dualBenchmarks": {
     "driveReference": {
-      "status": "scored",
-      "mode": "gemini_dense_keyframes_fallback",
-      "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
+      "status": "unavailable",
+      "mode": "unavailable",
+      "source": "none",
       "sliceSecMax": 20,
-      "videoUploaded": true,
-      "keyframesCount": 10,
-      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-      "score": 47.0,
-      "rubric": {
-        "visualStyle": 45.0,
-        "framing": 50.0,
-        "depth3D": 35.0,
-        "captionHierarchy": 60.0,
-        "polish": 45.0
-      },
-      "flags": {
-        "flatStaticCardDetected": true,
-        "duplicateLayoutDetected": true,
-        "genericStockBgDetected": true
-      },
-      "penalties": [
-        "Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
-        "Repetitive static layout frames across consecutive keyframes.",
-        "Lack of true 3D depth and parallax camera movement compared to reference.",
-        "low_real_scene_cuts_cap"
-      ],
-      "concreteFixes": [
-        "Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
-        "Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
-        "Improve background visuals by swapping the static gradient for a volumetric particle/city grid system."
-      ],
-      "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts."
+      "videoUploaded": false,
+      "keyframesCount": 0,
+      "fallbackReason": "no_drive_reference_mp4",
+      "score": null,
+      "rubric": {},
+      "flags": {},
+      "penalties": [],
+      "concreteFixes": [],
+      "critiqueSummary": ""
     },
     "liveViralCompetitor": {
-      "status": "scored",
-      "mode": "gemini_dense_keyframes_fallback",
+      "status": "fallback_only",
+      "mode": "storyboard_only",
       "source": "competitor_youtube_frames",
       "topicQuery": "claude explained #shorts",
       "winner": {
-        "id": "vb0ZBtT8EbA",
-        "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
-        "channel": "Raj Shamani Shorts",
-        "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
-        "viewCount": 195995,
-        "engagementScore": 236056.8
+        "id": "iLNpO6kNVRQ",
+        "title": "Hey Muttal\ud83d\ude21 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok\ud83d\udd25 Best AI Assistant?",
+        "channel": "Tech Satire",
+        "url": "https://www.youtube.com/watch?v=iLNpO6kNVRQ",
+        "viewCount": 1417711,
+        "engagementScore": 1853209.1
       },
       "sliceSecMax": 20,
       "videoUploaded": false,
-      "keyframesCount": 1,
-      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-      "score": 74.1,
-      "rubric": {
-        "hookClarity2s": 85.0,
-        "pacingCutRhythm": 65.0,
-        "audioEnergy": null,
-        "retentionFeel": 70.0
-      },
-      "flags": {
-        "flatStaticCardDetected": false,
-        "audioDesyncDetected": false
-      },
-      "penalties": [
-        "Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
-        "Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
-        "low_real_scene_cuts_cap"
-      ],
-      "concreteFixes": [
-        "Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
-        "Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
-      ],
-      "critiqueSummary": "The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
+      "keyframesCount": 2,
+      "fallbackReason": "no_viral_competitor_mp4",
+      "score": null,
+      "rubric": {},
+      "flags": {},
+      "penalties": [],
+      "concreteFixes": [],
+      "critiqueSummary": ""
     }
   },
   "ourDetails": {
-    "storyboardPresent": true,
-    "hookWords": 10,
-    "hookVerdict": 50,
-    "avgSubFrameHoldSec": 1.87,
-    "subFrameCount": 15,
-    "totalScriptWords": 79,
-    "avgSentenceWords": 13.2,
-    "targetDurationSec": 40,
-    "targetWordRange": [
-      91,
-      111
-    ],
+    "storyboardPresent": false,
+    "hookWords": 0,
+    "hookVerdict": null,
+    "avgSubFrameHoldSec": 1.4,
+    "subFrameCount": 0,
+    "totalScriptWords": 0,
+    "avgSentenceWords": 0.0,
+    "targetDurationSec": null,
+    "targetWordRange": null,
     "audioProbe": {
-      "videoPresent": true,
-      "hasAudio": true,
-      "sampleRate": 48000,
-      "meanVolumeDb": -19.0,
-      "maxVolumeDb": -3.5,
-      "durationSec": 28.075
+      "videoPresent": false,
+      "hasAudio": false,
+      "sampleRate": 0,
+      "meanVolumeDb": null,
+      "maxVolumeDb": null,
+      "durationSec": 0.0
     },
     "audioBeatAlignment": {
-      "hasAudio": true,
-      "audioDurationSec": 28.07,
-      "expectedDurationSec": 27.49,
-      "durationDeltaSec": 0.58,
-      "wordCoverageRatio": 0.949,
-      "beatTransitionCount": 5,
-      "detectedCutCount": 0,
-      "beatCutSyncRatio": 0.0,
-      "sfxEventCount": 28,
+      "hasAudio": null,
+      "audioDurationSec": null,
+      "expectedDurationSec": null,
+      "durationDeltaSec": null,
+      "wordCoverageRatio": null,
+      "beatTransitionCount": 0,
+      "detectedCutCount": null,
+      "beatCutSyncRatio": null,
+      "sfxEventCount": 0,
       "audioBeatAligned": true
     },
-    "videoCuts": {
-      "durationSec": 28.07,
-      "cutCount": 0,
-      "shotCount": 1,
-      "avgShotLengthSec": 28.07,
-      "cutsPerMin": 0.0,
-      "method": "scenedetect"
-    },
-    "sideBySideUsed": true,
-    "sideBySideMode": "gemini_dense_keyframes_fallback",
-    "ourVideoUploaded": true,
-    "refVideoUploaded": true,
-    "driveVideoUploaded": true,
+    "videoCuts": {},
+    "sideBySideUsed": false,
+    "sideBySideMode": "storyboard_only",
+    "ourVideoUploaded": false,
+    "refVideoUploaded": false,
+    "driveVideoUploaded": false,
     "viralVideoUploaded": false,
-    "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-    "overallVideoMetrics": {
-      "motionAndTransitions": 53.5,
-      "kineticTextTiming": 75.0,
-      "overallVibe": 57.5
-    },
+    "refVideoSource": "none",
+    "fallbackReason": "drive:no_drive_reference_mp4 | viral:no_viral_competitor_mp4",
+    "overallVideoMetrics": {},
     "dualBenchmarks": {
       "driveReference": {
-        "status": "scored",
-        "mode": "gemini_dense_keyframes_fallback",
-        "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
+        "status": "unavailable",
+        "mode": "unavailable",
+        "source": "none",
         "sliceSecMax": 20,
-        "videoUploaded": true,
-        "keyframesCount": 10,
-        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-        "score": 47.0,
-        "rubric": {
-          "visualStyle": 45.0,
-          "framing": 50.0,
-          "depth3D": 35.0,
-          "captionHierarchy": 60.0,
-          "polish": 45.0
-        },
-        "flags": {
-          "flatStaticCardDetected": true,
-          "duplicateLayoutDetected": true,
-          "genericStockBgDetected": true
-        },
-        "penalties": [
-          "Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
-          "Repetitive static layout frames across consecutive keyframes.",
-          "Lack of true 3D depth and parallax camera movement compared to reference.",
-          "low_real_scene_cuts_cap"
-        ],
-        "concreteFixes": [
-          "Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
-          "Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
-          "Improve background visuals by swapping the static gradient for a volumetric particle/city grid system."
-        ],
-        "critiqueSummary": "The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts."
+        "videoUploaded": false,
+        "keyframesCount": 0,
+        "fallbackReason": "no_drive_reference_mp4",
+        "score": null,
+        "rubric": {},
+        "flags": {},
+        "penalties": [],
+        "concreteFixes": [],
+        "critiqueSummary": ""
       },
       "liveViralCompetitor": {
-        "status": "scored",
-        "mode": "gemini_dense_keyframes_fallback",
+        "status": "fallback_only",
+        "mode": "storyboard_only",
         "source": "competitor_youtube_frames",
         "topicQuery": "claude explained #shorts",
         "winner": {
-          "id": "vb0ZBtT8EbA",
-          "title": "Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai",
-          "channel": "Raj Shamani Shorts",
-          "url": "https://www.youtube.com/watch?v=vb0ZBtT8EbA",
-          "viewCount": 195995,
-          "engagementScore": 236056.8
+          "id": "iLNpO6kNVRQ",
+          "title": "Hey Muttal\ud83d\ude21 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok\ud83d\udd25 Best AI Assistant?",
+          "channel": "Tech Satire",
+          "url": "https://www.youtube.com/watch?v=iLNpO6kNVRQ",
+          "viewCount": 1417711,
+          "engagementScore": 1853209.1
         },
         "sliceSecMax": 20,
         "videoUploaded": false,
-        "keyframesCount": 1,
-        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
-        "score": 74.1,
-        "rubric": {
-          "hookClarity2s": 85.0,
-          "pacingCutRhythm": 65.0,
-          "audioEnergy": null,
-          "retentionFeel": 70.0
-        },
-        "flags": {
-          "flatStaticCardDetected": false,
-          "audioDesyncDetected": false
-        },
-        "penalties": [
-          "Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
-          "Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
-          "low_real_scene_cuts_cap"
-        ],
-        "concreteFixes": [
-          "Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
-          "Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
-        ],
-        "critiqueSummary": "The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
+        "keyframesCount": 2,
+        "fallbackReason": "no_viral_competitor_mp4",
+        "score": null,
+        "rubric": {},
+        "flags": {},
+        "penalties": [],
+        "concreteFixes": [],
+        "critiqueSummary": ""
       }
     },
-    "ourKeyframesCount": 10,
-    "refKeyframesCount": 10,
-    "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
+    "ourKeyframesCount": 0,
+    "refKeyframesCount": 2,
+    "refKeyframeSource": "competitor_youtube_frames",
     "frameMotionStats": {
-      "frameCount": 10,
-      "meanAbsDiff": 16.69,
-      "histogramDiff": 0.126,
-      "avgContrastStd": 42.0,
-      "avgEdgeDensity": 13.6,
+      "frameCount": 0,
+      "meanAbsDiff": null,
+      "histogramDiff": null,
+      "avgContrastStd": null,
+      "avgEdgeDensity": null,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
     },
-    "flatStaticCardDetected": true,
-    "duplicateLayoutDetected": true,
-    "genericStockBgDetected": true,
+    "flatStaticCardDetected": false,
+    "duplicateLayoutDetected": false,
+    "genericStockBgDetected": false,
     "audioDesyncDetected": false,
-    "visionPenalties": [
-      "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Used generic 2D cartoon avatar instead of sophisticated 3D isometric city environment from drive reference.",
-      "[drive] Repetitive static layout frames across consecutive keyframes.",
-      "[drive] Lack of true 3D depth and parallax camera movement compared to reference.",
-      "[viral] Zero cuts in 28 seconds creates a slideshow/static card feel with lack of dynamic camera movement.",
-      "[viral] Visual variety is heavily reliant on static UI cards swapping without kinetic camera transitions.",
-      "vision_flat_static_card_detected",
-      "vision_duplicate_layout_detected",
-      "vision_generic_stock_bg_detected"
-    ],
-    "concreteFixes": [
-      "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace 2D vector cartoon avatar with a 3D isometric cityscape and origami bird animation matching the reference.",
-      "[drive] Incorporate dynamic camera sweeps and true depth layers instead of flat cards.",
-      "[drive] Improve background visuals by swapping the static gradient for a volumetric particle/city grid system.",
-      "[viral] Introduce dynamic camera zooms and angle changes on beat drops to increase kinetic momentum.",
-      "[viral] Add more frequent cutaways or rapid UI highlight animations to eliminate dead holds between keyframes."
-    ],
-    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): The rendered short falls significantly short of the curated drive reference. While the reference utilizes high-end 3D isometric cityscapes and sophisticated motion design, the render resorts to a generic 2D cartoon avatar template with flat static cards and repeated layouts. | Viral (gemini_dense_keyframes_fallback): The Short features a strong hook and solid audio-visual synchronization, but suffers from a complete lack of camera cuts (0 cuts across 28 seconds), resulting in a static, presentation-like feel rather than a fast-paced viral short. Incorporating dynamic zooms, punch-ins, and rapid cutaways will drastically improve viewer retention."
+    "visionPenalties": [],
+    "concreteFixes": [],
+    "critiqueSummary": ""
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 86.6,
-      "visualPacing": 45.0,
-      "captionReadability": 78.1,
-      "audioMix": 100.0,
-      "scriptTightness": 94.0,
-      "overallScore": 78.0
+      "hookClarity": 75.0,
+      "visualPacing": 86.0,
+      "captionReadability": 94.0,
+      "audioMix": 90.0,
+      "scriptTightness": 77.0,
+      "overallScore": 83.5
     },
     "competitorQuality": {
-      "hookClarity": 87.2,
-      "visualPacing": 83.6,
-      "captionReadability": 87.6,
+      "hookClarity": 95.0,
+      "visualPacing": 92.0,
+      "captionReadability": 90.0,
       "audioMix": 88.0,
-      "scriptTightness": 87.0,
-      "overallScore": 86.6
+      "scriptTightness": 90.0,
+      "overallScore": 91.4
     },
     "deltas": {
-      "hookClarity": -0.6,
-      "visualPacing": -38.6,
-      "captionReadability": -9.5,
-      "audioMix": 12.0,
-      "scriptTightness": 7.0,
-      "overallScore": -8.6
+      "hookClarity": -20.0,
+      "visualPacing": -6.0,
+      "captionReadability": 4.0,
+      "audioMix": 2.0,
+      "scriptTightness": -13.0,
+      "overallScore": -7.9
     },
     "weakDimensions": [
-      "visualPacing",
-      "captionReadability"
+      "hookClarity",
+      "scriptTightness"
     ],
     "targetScore": 85.0,
     "minDimensionScore": 75.0,
     "passedTarget": false,
     "metricBasis": "style_framing_captions_pacing_no_length_no_views",
     "durationIgnoredForBenchmark": true,
-    "referenceBasis": "drive_refs(8)+competitor_cache",
+    "referenceBasis": "competitor_cache_only",
     "benchmarkScope": [
       "visual_style",
       "framing",
@@ -336,6 +201,6 @@
       "pacing",
       "audio_mix"
     ],
-    "driveRefsCount": 8
+    "driveRefsCount": 0
   }
 }

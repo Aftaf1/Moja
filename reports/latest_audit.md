@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-29 03:29 UTC
+# MojaWire Daily Optimization Audit — 2026-12-29 04:01 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -8,25 +8,25 @@
 - Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm.
 
 ## Agent 2 — Daily Competitor Hunter (Shorts `<60s`, Tech/AI Only)
-- Discovery: `youtube_api_v3_oauth` | query: `claude explained #shorts` | `13` candidates ranked | viewFloor: `100,000+` | anchor: `claude`
-- Winner: **[Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai](https://www.youtube.com/watch?v=vb0ZBtT8EbA)** — Raj Shamani Shorts (`47s`)
-- Stats: `195,995` views | `2,904` likes | `25` comments | engagement score `236,056.8`
-- Download: `False` (fallback reason: `ERROR: [youtube] vb0ZBtT8EbA: Failed to extract any player response; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U`)
+- Discovery: `cache_hit_no_search_list` | query: `claude explained #shorts` | `8` candidates ranked | viewFloor: `0+` | anchor: `apple`
+- Winner: **[Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ)** — Tech Satire (`36s`)
+- Stats: `1,417,711` views | `46,818` likes | `285` comments | engagement score `1,853,209.1`
+- Download: `False` (fallback reason: `ERROR: [youtube] iLNpO6kNVRQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
-- Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
+- Gemini `gemini-3.5-flash-lite`: used=`False` (mode=`error_empty`) | error: `503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}`
 - Craft Notes: `{"visualMetaphors": "Split visual showing browser interface morphing directly into a standalone native desktop window with dynamic UI reframing.", "diagramChoreography": "Step 1: Open Claude Artifact. Step 2: Extract code or use builder wrapper. Step 3: Run as local desktop app.", "cutMotionRhythm": "punchy", "typographyAndColors": "Clean modern sans-serif typography with high contrast yellow and white headers on a professional muted grayscale and warm background.", "hookStyle": "Transform Claude artifacts instantly into working desktop apps on Mac and Windows without writing code.", "transitionStyleNote": "Fast fluid whip transitions matching speaker emphasis with subtle scale snaps.", "keyTakeaway": "Claude artifacts can be converted directly into standalone, native desktop applications in minutes."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.55,
+  "splitRatio": 0.56,
   "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#0e0e10",
-  "accentPrimary": "#facc15",
-  "accentSecondary": "#ffffff",
-  "glowIntensity": 0.8,
-  "vignetteOpacity": 0.6,
+  "dominantBg": "#192428",
+  "accentPrimary": "#314845",
+  "accentSecondary": "#33433b",
+  "glowIntensity": 1.0,
+  "vignetteOpacity": 0.52,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
   "cutRhythm": "punchy",
@@ -38,36 +38,34 @@
   "svgStrokeDraw": true,
   "particleBurstOnTransition": false,
   "fontStyle": "inter_bold",
-  "captionAnimation": "pop_bounce",
-  "highlightColor": "#facc15",
+  "captionAnimation": "selection_snap",
+  "highlightColor": "#314845",
   "badgeStyle": "pill",
   "textWordCountMax": 4,
-  "keywordPopScale": 1.15,
-  "bgmMood": "optimistic_tech",
-  "bgmVolumeDb": -22.0,
+  "keywordPopScale": 1.08,
+  "bgmMood": "ambient_pulse",
+  "bgmVolumeDb": -22.5,
   "sfxDensity": "medium",
   "sfxPack": "crisp_minimal",
   "duckingDepthDb": -12.0,
   "hookIntensity": "high",
-  "introHookSec": 2.5,
+  "introHookSec": 2.2,
   "chapterBeatSec": 4.5,
   "endingStyle": "comment_bait_split"
 }
 ```
 - Discovery Attempts & Rejection Reasons:
-  - `youtube_api_v3_oauth` query=`claude explained #shorts`: raw=`50`, accepted=`13`, rejected=`{"negative_filter": 8, "missing_tech_anchor": 1, "duration": 20, "low_views": 8}`
-    - Sample drops: `AI IS MERGING GAMES #shorts (duration:63s) | The Planes That Never Came Back 🤔 (missing_tech_anchor) | Claude 99% of The Time 🥶 Who Made Me a Princess #anime  (negative_filter:anime) | He can't live without her 😭💔 || Diana x claude edit ||  (negative_filter:anime) | 🔥Claude மூலம் பணக்காரர் ஆவது எப்படி? 😱 #shorts #claude (duration:89s)`
 
 ## Agent 2 — Daily Competitor Hunter (Long-Form `8–20 min`, Tech/AI Only)
-- Discovery: `youtube_api_v3_oauth` | query: `openai vs claude explained` | `21` candidates ranked | anchor: `ai`
+- Discovery: `cache_hit_no_search_list` | query: `openai vs claude explained` | `8` candidates ranked | anchor: `ai`
 - Winner: **[Anthropic's Engineers Stopped Building AI Agents (Here's What They Build Instead)](https://www.youtube.com/watch?v=IMSYKloMFrE)** — Jay E | RoboNuggets (`994s`)
 - Stats: `1,743,055` views | `18,390` likes | `496` comments | engagement score `2,060,760.8`
 - Sections downloaded: hook 0–60s=`False` (12.0 cuts/min, method=`fallback`), ending 45s=`False` (9.0 cuts/min, method=`fallback`)
-- Download Fallback Reasons: hook=`ERROR: [youtube] IMSYKloMFrE: Failed to extract any player response; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U` | ending=`ERROR: [youtube] IMSYKloMFrE: Failed to extract any player response; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U`
-- Thumbnail blueprint pushed: `{"dominantBg": "#f3efe6", "accentPrimary": "#ff5722", "accentSecondary": "#111111", "highContrast": true, "contrastStd": 80.1, "textWordCountMax": 4, "emotion": "curiosity_urgency", "focalPoint": "host_plus_hero_stat", "layout": "split_left_text_right_host", "badgeText": "WEEKLY AI BRIEF"}`
-- Title formula pushed: `{theme_hook} — Everything That Changed ({year})`
+- Download Fallback Reasons: hook=`ERROR: [youtube] IMSYKloMFrE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d` | ending=`ERROR: [youtube] IMSYKloMFrE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`
+- Thumbnail blueprint pushed: `{"dominantBg": "#f7f4ec", "accentPrimary": "#ff5c28", "accentSecondary": "#111111", "highContrast": true, "contrastStd": 80.1, "textWordCountMax": 3, "emotion": "skeptical", "focalPoint": "The man touching his glasses and looking intently at the viewer, alongside the bright orange 'Dead' badge.", "layout": "split_right_text_left_host", "badgeText": "DEAD (?)"}`
+- Title formula pushed: `{theme_hook} - {count} Critical Shifts ({year})`
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "iconographic orange star badge juxtaposed with bold typography highlighting the death of agents", "diagramChoreography": "progressive text hierarchy scaling from subtitle tags down to strong primary impact text", "cutMotionRhythm": "punchy framing adjustments reacting directly to focal gestures", "typographyAndColors": "high-contrast Editorial Serif/Sans pairings with signature safety-orange highlights", "transitionStyleNote": "editorial editorial cuts with snappy typographic overlays", "keyTakeaway": "Autonomous agent architectures are shifting toward structured harness frameworks and modular primitives rather than monolithic loops."}`
+- Craft Notes: `{"visualMetaphors": "Dynamic juxtaposition of fading agent-based paradigms with newly emerging deterministic workflows.", "diagramChoreography": "Step-by-step vector node morphing to demonstrate architectural pivot from autonomous agents to structured pipelines.", "cutMotionRhythm": "Accelerating cut velocity anchored on punchy noun-verb transitions to maintain peak audience engagement.", "typographyAndColors": "High-contrast editorial serif mixed with clean modern sans-serif fonts highlighted by safety orange and clean paper whites.", "transitionStyleNote": "Whip pan cuts mixed with rapid scale-throughs on key architectural diagram nodes.", "keyTakeaway": "AI agents are hitting reliability walls; top labs are abandoning runaway autonomy in favor of rigid, controllable workflows and harness architectures."}`
 - Full Editing Spec pushed to `config/longform_rules.json`:
 ```json
 {
@@ -75,59 +73,57 @@
   "splitRatio": 0.55,
   "hostPosition": "left",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#f3efe6",
-  "accentPrimary": "#ff5722",
+  "dominantBg": "#f7f4ec",
+  "accentPrimary": "#ff5c28",
   "accentSecondary": "#111111",
   "glowIntensity": 0.8,
   "vignetteOpacity": 0.35,
   "maxMicroFrameHoldSec": 4.5,
   "visualChangeSec": 4.5,
-  "cutRhythm": "steady",
-  "zoomIntensity": "subtle",
-  "panDirection": "center",
-  "cameraShakeOnImpact": false,
+  "cutRhythm": "punchy",
+  "zoomIntensity": "medium",
+  "panDirection": "alternating",
+  "cameraShakeOnImpact": true,
   "cardEntranceStyle": "spring_punch",
-  "transitionStyle": "blur_swap",
+  "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": false,
   "fontStyle": "editorial_tight",
-  "captionAnimation": "selection_snap",
-  "highlightColor": "#ff5722",
+  "captionAnimation": "pop_bounce",
+  "highlightColor": "#ff5c28",
   "badgeStyle": "sharp_tag",
   "textWordCountMax": 4,
-  "keywordPopScale": 1.12,
+  "keywordPopScale": 1.15,
   "bgmMood": "minimal_focus",
   "bgmVolumeDb": -22.5,
-  "sfxDensity": "low",
-  "sfxPack": "editorial_soft",
-  "duckingDepthDb": -10.0,
-  "hookIntensity": "high",
+  "sfxDensity": "medium",
+  "sfxPack": "crisp_minimal",
+  "duckingDepthDb": -12.0,
+  "hookIntensity": "ultra",
   "introHookSec": 24.5,
   "chapterBeatSec": 75.0,
   "endingStyle": "comment_bait_split"
 }
 ```
 - Discovery Attempts & Rejection Reasons:
-  - `youtube_api_v3_oauth` query=`openai vs claude explained`: raw=`25`, accepted=`21`, rejected=`{"negative_filter": 0, "missing_tech_anchor": 0, "duration": 4, "low_views": 0}`
-    - Sample drops: `OpenAI just crashed Anthropic's trillion-dollar party.. (duration:341s) | OpenAI is so back... GPT 5.6 Sol first look (duration:299s) | Anthropic's mathematician is hiding his work from OpenA (duration:304s) | How to Use OPENAI GPT-6 Astra for FREE | Full Setup Gui (duration:339s)`
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `LIVE REFRESH (search.list used; cache updated for 24.0h)`
-- Overall Video Critic: `gemini_dense_keyframes_fallback` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
+- Mode: `daily` | Quota: `CACHE HIT (age=0.5h < 24.0h, 0 search.list calls)`
+- Overall Video Critic: `storyboard_only` (our_mp4=`False`, drive_mp4=`False`, viral_mp4=`False`, our_kfs=`0`, ref_kfs=`2`, source=`competitor_youtube_frames`) | fallback=`drive:no_drive_reference_mp4 | viral:no_viral_competitor_mp4`
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_dense_keyframes_fallback` | **47.0/100** | style `45` | framing `50` | 3D depth `35` | captions `60` | polish `45` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
-| **2. Live Viral / Competitor** (<=20s) | [Turn Your Claude Projects Into Desktop Apps | @vaibhavsisinty - Raj Shamani #shorts #ai](https://www.youtube.com/watch?v=vb0ZBtT8EbA) (`claude explained #shorts`) | `gemini_dense_keyframes_fallback` | **74.1/100** | 2s hook `85` | pacing `65` | audio energy `n/a` | retention `70` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
+| **1. Drive Reference** (<=20s) | `none` | `unavailable` | `n/a` | style `n/a` | framing `n/a` | 3D depth `n/a` | captions `n/a` | polish `n/a` | `no_drive_reference_mp4` |
+| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `storyboard_only` | `n/a` | 2s hook `n/a` | pacing `n/a` | audio energy `n/a` | retention `n/a` | `no_viral_competitor_mp4` |
 
 ### Combined Quality Matrix
 - Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 86.6 | 87.2 | -0.6 |
-| `visualPacing` | 45.0 | 83.6 | -38.6 |
-| `captionReadability` | 78.1 | 87.6 | -9.5 |
-| `audioMix` | 100.0 | 88.0 | +12.0 |
-| `scriptTightness` | 94.0 | 87.0 | +7.0 |
-| `overallScore` | 78.0 | 86.6 | -8.6 |
+| `hookClarity` | 75.0 | 95.0 | -20.0 |
+| `visualPacing` | 86.0 | 92.0 | -6.0 |
+| `captionReadability` | 94.0 | 90.0 | +4.0 |
+| `audioMix` | 90.0 | 88.0 | +2.0 |
+| `scriptTightness` | 77.0 | 90.0 | -13.0 |
+| `overallScore` | 83.5 | 91.4 | -7.9 |
