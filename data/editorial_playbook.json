@@ -102,10 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Explain the actual substance of the controversy (e.g., scraping hardware serial numbers and encryption status) rather than just repeating corporate defensive lines.",
-    "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof').",
-    "Always translate abstract legal changes (like privacy policy updates) into tangible user impacts (mandatory data harvesting with no opt-out).",
-    "Keep sentence structures brisk and conversational to match Vox/The Verge short-form pacing.",
     "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts.",
     "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
     "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
@@ -121,7 +117,11 @@
     "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls).",
     "Tell stories in chronological order: introduce the subject and action before delivering the punchline or account ban.",
     "Do not mix distinct narrative threads (e.g., the blog author's background vs. the startup case study) without clear transitions.",
-    "Ensure visual card metadata reflects beat-specific facts rather than repeating generic placeholders across multiple cards."
+    "Ensure visual card metadata reflects beat-specific facts rather than repeating generic placeholders across multiple cards.",
+    "Unexplained technical jargon for non-coders: vulnerability.",
+    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments like 'CONTRIBUTING.md' or 'eval_results/'.",
+    "Translate raw benchmark names like 'HumanEval' and 'GSM8K' into conversational concepts like 'coding tests' and 'math problem solving'.",
+    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts."
   ],
-  "updatedAt": "2026-12-29T21:44:50Z"
+  "updatedAt": "2026-12-29T22:58:05Z"
 }
