@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-28T23:37:03Z",
+  "generatedAt": "2026-12-29T01:14:38Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=20.8h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 26,
+  "cacheStatus": "CACHE HIT (age=22.4h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 28,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-28T23:31:49Z",
+      "checkedAt": "2026-12-29T01:07:00Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -61,31 +61,31 @@
       "videoUploaded": true,
       "keyframesCount": 10,
       "fallbackReason": "",
-      "score": 64.2,
+      "score": 65.8,
       "rubric": {
         "visualStyle": 65.0,
         "framing": 80.0,
         "depth3D": 40.0,
         "captionHierarchy": 75.0,
-        "polish": 60.0
+        "polish": 70.0
       },
       "flags": {
         "flatStaticCardDetected": true,
         "duplicateLayoutDetected": true,
-        "genericStockBgDetected": false
+        "genericStockBgDetected": true
       },
       "penalties": [
-        "Lacks the rich 3D depth and complex camera tracking present in the reference video (e.g., 3D cityscapes, origami drone flights).",
-        "Over-reliance on a flat static character anchor at the bottom with repetitive card layouts across multiple beats.",
-        "Static background lacks dynamic particle or atmospheric movement compared to the curated reference.",
+        "Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
+        "Repetitive static avatar anchor at the bottom across all scenes",
+        "Generic dark gradient background lacking the rich environmental 3D elements present in reference",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Replace the flat character anchor at the bottom with immersive 3D scene elements matching the reference's spatial depth.",
-        "Introduce varied layout compositions for each narrative beat instead of reusing identical card structures.",
-        "Enhance background atmosphere with layered parallax elements and lighting effects."
+        "Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
+        "Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
+        "Vary scene composition and background textures to eliminate repetitive layout beats"
       ],
-      "critiqueSummary": "While caption hierarchy and audio synchronization are solid, the rendered short falls short of the reference's high-end 3D aesthetic craft. The heavy reliance on flat UI cards over a static avatar results in repetitive layouts and a lower sense of spatial depth."
+      "critiqueSummary": "The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference."
     },
     "liveViralCompetitor": {
       "status": "scored",
@@ -104,36 +104,34 @@
       "videoUploaded": false,
       "keyframesCount": 1,
       "fallbackReason": "",
-      "score": 56.0,
+      "score": 61.0,
       "rubric": {
         "hookClarity2s": 65.0,
-        "pacingCutRhythm": 40.0,
+        "pacingCutRhythm": 50.0,
         "audioEnergy": 70.0,
-        "retentionFeel": 50.0
+        "retentionFeel": 60.0
       },
       "flags": {
-        "flatStaticCardDetected": true,
+        "flatStaticCardDetected": false,
         "audioDesyncDetected": false
       },
       "penalties": [
-        "Zero hard cuts in 27.5 seconds results in a static slideshow feel",
-        "Pacing lacks kinetic momentum due to single continuous shot structure",
-        "Hook clarity weakened by long introductory title text rather than immediate high-stakes visual punch",
+        "Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
+        "Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
         "low_real_scene_cuts_cap"
       ],
       "concreteFixes": [
-        "Introduce dynamic camera zooms and hard scene cuts every 2-3 seconds to match viral competitor pacing",
-        "Add punchy sound effects on every kinetic text highlight and transition",
-        "Trim dead time in the opening second and start immediately with an aggressive visual zoom on the core threat"
+        "Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
+        "Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
       ],
-      "critiqueSummary": "The Short suffers from a complete lack of hard cuts (cutCount: 0 over 27.5s), making it feel like a static slideshow rather than a high-retention viral video. While audio alignment and word coverage are solid, the visual momentum fails to keep up with top-tier competitors who utilize aggressive kinetic framing and frequent perspective shifts."
+      "critiqueSummary": "The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
     }
   },
   "ourDetails": {
     "storyboardPresent": true,
     "hookWords": 10,
     "hookVerdict": 52,
-    "avgSubFrameHoldSec": 1.84,
+    "avgSubFrameHoldSec": 1.88,
     "subFrameCount": 15,
     "totalScriptWords": 79,
     "avgSentenceWords": 13.2,
@@ -146,27 +144,27 @@
       "videoPresent": true,
       "hasAudio": true,
       "sampleRate": 48000,
-      "meanVolumeDb": -18.9,
-      "maxVolumeDb": -4.1,
-      "durationSec": 27.541
+      "meanVolumeDb": -19.0,
+      "maxVolumeDb": -3.9,
+      "durationSec": 28.139
     },
     "audioBeatAlignment": {
       "hasAudio": true,
-      "audioDurationSec": 27.54,
-      "expectedDurationSec": 26.94,
-      "durationDeltaSec": 0.6,
+      "audioDurationSec": 28.14,
+      "expectedDurationSec": 27.54,
+      "durationDeltaSec": 0.59,
       "wordCoverageRatio": 0.949,
       "beatTransitionCount": 5,
       "detectedCutCount": 0,
       "beatCutSyncRatio": 0.0,
-      "sfxEventCount": 27,
+      "sfxEventCount": 28,
       "audioBeatAligned": true
     },
     "videoCuts": {
-      "durationSec": 27.54,
+      "durationSec": 28.14,
       "cutCount": 0,
       "shotCount": 1,
-      "avgShotLengthSec": 27.54,
+      "avgShotLengthSec": 28.14,
       "cutsPerMin": 0.0,
       "method": "scenedetect"
     },
@@ -181,8 +179,8 @@
     "overallVideoMetrics": {
       "audioMixVision": 70.0,
       "motionAndTransitions": 45.0,
-      "kineticTextTiming": 60.0,
-      "overallVibe": 55.0
+      "kineticTextTiming": 75.0,
+      "overallVibe": 65.0
     },
     "dualBenchmarks": {
       "driveReference": {
@@ -193,31 +191,31 @@
         "videoUploaded": true,
         "keyframesCount": 10,
         "fallbackReason": "",
-        "score": 64.2,
+        "score": 65.8,
         "rubric": {
           "visualStyle": 65.0,
           "framing": 80.0,
           "depth3D": 40.0,
           "captionHierarchy": 75.0,
-          "polish": 60.0
+          "polish": 70.0
         },
         "flags": {
           "flatStaticCardDetected": true,
           "duplicateLayoutDetected": true,
-          "genericStockBgDetected": false
+          "genericStockBgDetected": true
         },
         "penalties": [
-          "Lacks the rich 3D depth and complex camera tracking present in the reference video (e.g., 3D cityscapes, origami drone flights).",
-          "Over-reliance on a flat static character anchor at the bottom with repetitive card layouts across multiple beats.",
-          "Static background lacks dynamic particle or atmospheric movement compared to the curated reference.",
+          "Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
+          "Repetitive static avatar anchor at the bottom across all scenes",
+          "Generic dark gradient background lacking the rich environmental 3D elements present in reference",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Replace the flat character anchor at the bottom with immersive 3D scene elements matching the reference's spatial depth.",
-          "Introduce varied layout compositions for each narrative beat instead of reusing identical card structures.",
-          "Enhance background atmosphere with layered parallax elements and lighting effects."
+          "Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
+          "Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
+          "Vary scene composition and background textures to eliminate repetitive layout beats"
         ],
-        "critiqueSummary": "While caption hierarchy and audio synchronization are solid, the rendered short falls short of the reference's high-end 3D aesthetic craft. The heavy reliance on flat UI cards over a static avatar results in repetitive layouts and a lower sense of spatial depth."
+        "critiqueSummary": "The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference."
       },
       "liveViralCompetitor": {
         "status": "scored",
@@ -236,29 +234,27 @@
         "videoUploaded": false,
         "keyframesCount": 1,
         "fallbackReason": "",
-        "score": 56.0,
+        "score": 61.0,
         "rubric": {
           "hookClarity2s": 65.0,
-          "pacingCutRhythm": 40.0,
+          "pacingCutRhythm": 50.0,
           "audioEnergy": 70.0,
-          "retentionFeel": 50.0
+          "retentionFeel": 60.0
         },
         "flags": {
-          "flatStaticCardDetected": true,
+          "flatStaticCardDetected": false,
           "audioDesyncDetected": false
         },
         "penalties": [
-          "Zero hard cuts in 27.5 seconds results in a static slideshow feel",
-          "Pacing lacks kinetic momentum due to single continuous shot structure",
-          "Hook clarity weakened by long introductory title text rather than immediate high-stakes visual punch",
+          "Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
+          "Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
           "low_real_scene_cuts_cap"
         ],
         "concreteFixes": [
-          "Introduce dynamic camera zooms and hard scene cuts every 2-3 seconds to match viral competitor pacing",
-          "Add punchy sound effects on every kinetic text highlight and transition",
-          "Trim dead time in the opening second and start immediately with an aggressive visual zoom on the core threat"
+          "Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
+          "Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
         ],
-        "critiqueSummary": "The Short suffers from a complete lack of hard cuts (cutCount: 0 over 27.5s), making it feel like a static slideshow rather than a high-retention viral video. While audio alignment and word coverage are solid, the visual momentum fails to keep up with top-tier competitors who utilize aggressive kinetic framing and frequent perspective shifts."
+        "critiqueSummary": "The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
       }
     },
     "ourKeyframesCount": 10,
@@ -266,48 +262,47 @@
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
       "frameCount": 10,
-      "meanAbsDiff": 15.33,
-      "histogramDiff": 0.12,
-      "avgContrastStd": 40.5,
-      "avgEdgeDensity": 12.3,
+      "meanAbsDiff": 15.88,
+      "histogramDiff": 0.126,
+      "avgContrastStd": 40.9,
+      "avgEdgeDensity": 12.7,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
     },
     "flatStaticCardDetected": true,
     "duplicateLayoutDetected": true,
-    "genericStockBgDetected": false,
+    "genericStockBgDetected": true,
     "audioDesyncDetected": false,
     "visionPenalties": [
       "low_real_scene_cuts: rendered video has 0 detected scene cuts (cutsPerMin=0.0)",
-      "[drive] Lacks the rich 3D depth and complex camera tracking present in the reference video (e.g., 3D cityscapes, origami drone flights).",
-      "[drive] Over-reliance on a flat static character anchor at the bottom with repetitive card layouts across multiple beats.",
-      "[drive] Static background lacks dynamic particle or atmospheric movement compared to the curated reference.",
-      "[viral] Zero hard cuts in 27.5 seconds results in a static slideshow feel",
-      "[viral] Pacing lacks kinetic momentum due to single continuous shot structure",
-      "[viral] Hook clarity weakened by long introductory title text rather than immediate high-stakes visual punch",
+      "[drive] Weak 3D depth and parallax compared to the immersive 3D city/origami reference video",
+      "[drive] Repetitive static avatar anchor at the bottom across all scenes",
+      "[drive] Generic dark gradient background lacking the rich environmental 3D elements present in reference",
+      "[viral] Zero detected scene cuts throughout the 28-second video creates a slideshow feel",
+      "[viral] Hook delivery at 00:00 lacks immediate visual punch compared to the viral benchmark",
       "vision_flat_static_card_detected",
-      "vision_duplicate_layout_detected"
+      "vision_duplicate_layout_detected",
+      "vision_generic_stock_bg_detected"
     ],
     "concreteFixes": [
       "Add distinct full-scene visual transitions/layout cuts at least every 2-3s so scenedetect detects real pacing.",
-      "[drive] Replace the flat character anchor at the bottom with immersive 3D scene elements matching the reference's spatial depth.",
-      "[drive] Introduce varied layout compositions for each narrative beat instead of reusing identical card structures.",
-      "[drive] Enhance background atmosphere with layered parallax elements and lighting effects.",
-      "[viral] Introduce dynamic camera zooms and hard scene cuts every 2-3 seconds to match viral competitor pacing",
-      "[viral] Add punchy sound effects on every kinetic text highlight and transition",
-      "[viral] Trim dead time in the opening second and start immediately with an aggressive visual zoom on the core threat"
+      "[drive] Replace the static 2D avatar anchor with dynamic 3D camera sweeps and environmental storytelling matching the drive reference",
+      "[drive] Introduce real 3D parallax layers, floating UI cards, and depth-of-field effects instead of flat centered text",
+      "[drive] Vary scene composition and background textures to eliminate repetitive layout beats",
+      "[viral] Introduce dynamic camera zooms and cuts every 2-3 seconds to match competitor kinetic momentum",
+      "[viral] Make the hook visually explosive in the first 2 seconds using massive text popups and immediate high-contrast framing"
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): While caption hierarchy and audio synchronization are solid, the rendered short falls short of the reference's high-end 3D aesthetic craft. The heavy reliance on flat UI cards over a static avatar results in repetitive layouts and a lower sense of spatial depth. | Viral (gemini_full_video_vs_ref_keyframes): The Short suffers from a complete lack of hard cuts (cutCount: 0 over 27.5s), making it feel like a static slideshow rather than a high-retention viral video. While audio alignment and word coverage are solid, the visual momentum fails to keep up with top-tier competitors who utilize aggressive kinetic framing and frequent perspective shifts."
+    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered short successfully implements kinetic typography and sound sync, but falls short of the curated reference in terms of visual depth, environment design, and 3D immersion. The constant static avatar at the bottom and generic gradient background make it feel like a template compared to the rich 3D city scene in the drive reference. | Viral (gemini_full_video_vs_ref_keyframes): The video suffers from a complete lack of camera cuts (0 cuts detected in 28 seconds), resulting in a static presentation style that drags down retention. While kinetic text and audio are functional, the visual pacing lacks the aggressive kinetic energy and rapid shot variation seen in viral competitor shorts."
   },
   "comparison": {
     "ourQuality": {
       "hookClarity": 75.4,
       "visualPacing": 50.0,
-      "captionReadability": 65.0,
+      "captionReadability": 82.6,
       "audioMix": 83.5,
       "scriptTightness": 94.0,
-      "overallScore": 72.9
+      "overallScore": 76.0
     },
     "competitorQuality": {
       "hookClarity": 87.2,
@@ -320,10 +315,10 @@
     "deltas": {
       "hookClarity": -11.8,
       "visualPacing": -33.6,
-      "captionReadability": -22.6,
+      "captionReadability": -5.0,
       "audioMix": -4.5,
       "scriptTightness": 6.6,
-      "overallScore": -13.7
+      "overallScore": -10.6
     },
     "weakDimensions": [
       "hookClarity",

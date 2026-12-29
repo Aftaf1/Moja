@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
+  "last_bottleneck_key": "editor_chief:none",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -443,6 +443,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=3.28/10 (hardFails=3)"
+    },
+    {
+      "id": "sup-20261229T011505Z-13",
+      "timestamp": "2026-12-29T01:15:05Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "editor_chief",
+      "bottleneckKey": "editor_chief:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 9,
+      "cooldownActive": false,
+      "diagnosis": "Editor Chief blocked publication due to severe repetition, raw metadata counts, and tone-deaf CTAs in security stories (score 2.62/10).",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 48.6,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=2.62/10 (hardFails=3)"
     }
   ],
   "safetyGuards": {
@@ -461,5 +486,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-28T23:37:08Z"
+  "updatedAt": "2026-12-29T01:15:05Z"
 }
