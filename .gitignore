@@ -16,6 +16,8 @@ longform_mix.mp3
 remotion/public/*
 !remotion/public/sfx/
 !remotion/public/sfx/*.wav
+!remotion/public/blender_3d/
+!remotion/public/blender_3d/*.glb
 remotion/node_modules/
 .remotion/
 remotion/.remotion/

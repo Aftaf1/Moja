@@ -405,7 +405,8 @@ class TestReferenceBlueprintAndDiffGate(unittest.TestCase):
             self.assertIn("sfx/riser.wav", cue_files)
             self.assertTrue(cue_files & {"sfx/whoosh.wav", "sfx/ui_pop.wav"})
             for c in plan["sfxCues"]:
-                self.assertLessEqual(c["volume"], 0.30)
+                self.assertGreaterEqual(c["volume"], 0.28, c)
+                self.assertLessEqual(c["volume"], 0.35, c)
                 self.assertTrue((ROOT / "remotion" / "public" / c["file"]).exists(), c["file"])
 
     def test_low_cuts_per_min_6_triggers_hard_cap_40_and_60(self) -> None:
@@ -437,6 +438,77 @@ class TestReferenceBlueprintAndDiffGate(unittest.TestCase):
                 )
             self.assertLessEqual(scored["scores"]["visualPacing"], 40.0)
             self.assertLessEqual(scored["scores"]["overallScore"], 60.0)
+
+    def test_cc0_glb_props_and_polished_sfx(self) -> None:
+        import struct
+        import wave
+        import numpy as np
+
+        expected_glbs = ("iso_city_cluster.glb", "holo_chip_core.glb", "orbital_ring_beacon.glb")
+        for name in expected_glbs:
+            src = ROOT / "assets" / "blender_3d" / name
+            pub = ROOT / "remotion" / "public" / "blender_3d" / name
+            self.assertTrue(src.exists(), f"Missing {src}")
+            self.assertTrue(pub.exists(), f"Missing {pub}")
+            raw = src.read_bytes()
+            self.assertEqual(raw, pub.read_bytes(), f"Staged GLB mismatch for {name}")
+            magic, version, total_len = struct.unpack_from("<III", raw, 0)
+            self.assertEqual(magic, 0x46546C67, name)
+            self.assertEqual(version, 2, name)
+            self.assertEqual(total_len, len(raw), name)
+            json_len, json_type = struct.unpack_from("<II", raw, 12)
+            self.assertEqual(json_type, 0x4E4F534A, name)
+            doc = json.loads(raw[20 : 20 + json_len].decode("utf-8").rstrip(" \x00"))
+            self.assertGreaterEqual(len(doc.get("meshes", [])), 1, name)
+            self.assertGreaterEqual(len(doc.get("materials", [])), 1, name)
+            pos_accessors = [
+                doc["accessors"][prim["attributes"]["POSITION"]]
+                for mesh in doc["meshes"]
+                for prim in mesh["primitives"]
+            ]
+            self.assertTrue(all("min" in acc and "max" in acc for acc in pos_accessors), name)
+            bin_offset = 20 + json_len
+            bin_len, bin_type = struct.unpack_from("<II", raw, bin_offset)
+            self.assertEqual(bin_type, 0x004E4942, name)
+            self.assertEqual(bin_offset + 8 + bin_len, len(raw), name)
+
+        expected_sfx = ("whoosh.wav", "riser.wav", "impact_hit.wav", "ui_pop.wav")
+        for sfx_name in expected_sfx:
+            src = ROOT / "assets" / "sfx" / sfx_name
+            pub = ROOT / "remotion" / "public" / "sfx" / sfx_name
+            self.assertTrue(src.exists(), f"Missing {src}")
+            self.assertTrue(pub.exists(), f"Missing {pub}")
+            self.assertEqual(src.read_bytes(), pub.read_bytes(), f"Staged SFX mismatch for {sfx_name}")
+            with wave.open(str(src), "rb") as wf:
+                self.assertEqual(wf.getnchannels(), 1, sfx_name)
+                self.assertEqual(wf.getsampwidth(), 2, sfx_name)
+                self.assertEqual(wf.getframerate(), 44100, sfx_name)
+                samples = np.frombuffer(wf.readframes(wf.getnframes()), dtype="<i2").astype(np.float64) / 32768.0
+            peak = float(np.max(np.abs(samples)))
+            self.assertGreater(peak, 0.30, sfx_name)
+            self.assertLessEqual(peak, 0.90, sfx_name)
+
+        # Ensure generate_scene_plan.build_storyboard discovers all 3 staged GLB assets in blenderAssets
+        with tempfile.TemporaryDirectory() as td:
+            sb = generate_scene_plan.build_storyboard(
+                {
+                    "generatedAt": "2026-12-29T12:00:00Z",
+                    "lead": {
+                        "headline": "OpenAI ships faster coding helper updates",
+                        "summary": (
+                            "OpenAI published new developer updates today focusing on faster local edits, clearer test previews, "
+                            "and lower latency for startup teams shipping production apps."
+                        ),
+                        "sourceName": "TechCrunch AI",
+                        "sourceDomain": "techcrunch.com",
+                        "url": "https://techcrunch.com/2026/12/29/openai-coding/",
+                    },
+                },
+                state_path=str(Path(td) / "last_render.json"),
+                persist_state=False,
+            )
+        found_glbs = {Path(a["publicPath"]).name for a in sb.get("blenderAssets", []) if a.get("kind") == "glb"}
+        self.assertTrue(set(expected_glbs).issubset(found_glbs), found_glbs)
 
 
 if __name__ == "__main__":

@@ -1175,9 +1175,9 @@ def build_scene_blocks_and_sfx_plan(
             }
         )
 
-    # Onset-synced SFX cues mapped directly from viral sfx_timestamps + hard cuts (ducked cleanly under VO)
+    # Onset-synced SFX cues mapped directly from viral sfx_timestamps + hard cuts (0.28-0.35 clean ducking range)
     sfx_cues: list[dict[str, Any]] = [
-        {"type": "impact_hit", "file": SFX_FILE_MAP["impact_hit"], "timeSec": 0.0, "volume": 0.24, "reason": "hook_slam_start"}
+        {"type": "impact_hit", "file": SFX_FILE_MAP["impact_hit"], "timeSec": 0.0, "volume": 0.34, "reason": "hook_slam_start"}
     ]
     used_ts = [0.0]
 
@@ -1188,7 +1188,7 @@ def build_scene_blocks_and_sfx_plan(
         if any(abs(t - prev) < 0.32 for prev in used_ts):
             return
         k = kind if kind in SFX_FILE_MAP else "ui_pop"
-        sfx_cues.append({"type": k, "file": SFX_FILE_MAP[k], "timeSec": t, "volume": round(vol, 3), "reason": reason})
+        sfx_cues.append({"type": k, "file": SFX_FILE_MAP[k], "timeSec": t, "volume": round(max(0.28, min(0.35, vol)), 3), "reason": reason})
         used_ts.append(t)
 
     # 1) Map extracted viral audio onset peaks tiled within duration
@@ -1196,24 +1196,24 @@ def build_scene_blocks_and_sfx_plan(
     for pk in v_peaks:
         pt = float(pk.get("sec") or 0.0)
         if 0.25 <= pt < dur - 0.2:
-            _add_cue(str(pk.get("suggested_sfx") or "ui_pop"), pt, 0.16, "viral_sfx_onset")
+            _add_cue(str(pk.get("suggested_sfx") or "ui_pop"), pt, 0.29, "viral_sfx_onset")
 
     # 2) Guarantee crisp SFX accent aligned to hard-cut boundaries
     for blk in scene_blocks[1:]:
         ct = float(blk["startSec"])
         tr = blk["transition"]
         if tr == "whip_slide":
-            _add_cue("whoosh", max(0.05, ct - 0.08), 0.20, "cut_whip_slide")
+            _add_cue("whoosh", max(0.05, ct - 0.08), 0.32, "cut_whip_slide")
         elif tr == "flash":
-            _add_cue("impact_hit", ct, 0.20, "cut_flash")
+            _add_cue("impact_hit", ct, 0.33, "cut_flash")
         elif tr == "scale_punch":
-            _add_cue("ui_pop", ct, 0.18, "cut_scale_punch")
+            _add_cue("ui_pop", ct, 0.30, "cut_scale_punch")
         else:
-            _add_cue("whoosh" if blk["index"] % 2 == 1 else "ui_pop", max(0.05, ct - 0.05), 0.18, "hard_cut")
+            _add_cue("whoosh" if blk["index"] % 2 == 1 else "ui_pop", max(0.05, ct - 0.05), 0.31, "hard_cut")
 
     # 3) Subtle riser leading into final beat payoff
     if dur >= 4.0:
-        _add_cue("riser", max(0.5, dur - 2.3), 0.14, "ending_riser")
+        _add_cue("riser", max(0.5, dur - 2.3), 0.28, "ending_riser")
 
     sfx_cues.sort(key=lambda c: c["timeSec"])
     return {"sceneBlocks": scene_blocks, "sfxCues": sfx_cues}

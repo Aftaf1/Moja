@@ -58,7 +58,7 @@ export const KineticHookSlam: React.FC<CommonBlockProps> = ({
   const primary = pickHex([block.accentHex, dp?.primary_hex, palette.primary], "#38bdf8");
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#facc15");
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#070b18");
-  const slam = spring({ frame: Math.max(0, framesSinceCut), fps, config: { damping: 12, stiffness: 260 } });
+  const slam = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
   const scale = interpolate(slam, [0, 1], [1.14, 1.0]);
   const slashShift = interpolate(slam, [0, 1], [-180, 0]);
 
@@ -162,9 +162,9 @@ const GlbAssetMesh: React.FC<{ publicPath: string; timeSec: number }> = ({ publi
   return (
     <primitive
       object={sceneObj}
-      position={[0, -1.2, 0]}
-      rotation={[0, timeSec * 0.35, 0]}
-      scale={1.15}
+      position={[0, -0.35, 0]}
+      rotation={[0.16, timeSec * 0.38, 0]}
+      scale={0.88}
     />
   );
 };
@@ -215,7 +215,7 @@ const ProceduralIsoTowers: React.FC<{ primary: string; secondary: string; bg: st
 
 /**
  * 2. Perspective3DStage — loads any `.glb` or looping `.mp4`/`.webm` from `assets/blender_3d/`
- *    directly, falling back to a palette-matched procedural Three.js isometric city when empty.
+ *    directly, rotating cleanly across multiple `.glb` props and falling back to procedural towers.
  */
 export const Perspective3DStage: React.FC<CommonBlockProps> = ({
   block,
@@ -234,8 +234,9 @@ export const Perspective3DStage: React.FC<CommonBlockProps> = ({
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#091224");
   const assets = blenderAssets || [];
   const videoAsset = assets.find((a) => a.kind === "mp4" || a.kind === "webm");
-  const glbAsset = assets.find((a) => a.kind === "glb");
-  const punch = spring({ frame: Math.max(0, framesSinceCut), fps, config: { damping: 14, stiffness: 200 } });
+  const glbAssets = assets.filter((a) => a.kind === "glb");
+  const glbAsset = glbAssets.length > 0 ? glbAssets[Math.abs(block.index) % glbAssets.length] : undefined;
+  const punch = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
   const camZoom = interpolate(punch, [0, 1], [1.08, 1.0]);
   const loopFrames = Math.max(fps * 4, Math.round(fps * 8));
 
@@ -263,21 +264,27 @@ export const Perspective3DStage: React.FC<CommonBlockProps> = ({
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
           style={{ width: "100%", height: "100%" }}
         >
-          <ambientLight intensity={0.65} />
-          <pointLight position={[-4.5, 5, 5]} intensity={32} color={primary} />
-          <pointLight position={[4.5, 4, 3]} intensity={24} color={secondary} />
-          <directionalLight position={[0, 6, 4]} intensity={1.1} color="#f8fafc" />
+          <ambientLight intensity={0.72} />
+          <pointLight position={[-4.5, 5, 5]} intensity={36} color={primary} />
+          <pointLight position={[4.5, 4, 3]} intensity={28} color={secondary} />
+          <directionalLight position={[0, 6, 4]} intensity={1.25} color="#f8fafc" />
           {glbAsset ? (
-            <GlbAssetMesh publicPath={glbAsset.publicPath} timeSec={t} />
+            <>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.05, 0]}>
+                <ringGeometry args={[2.3, 2.48, 48]} />
+                <meshBasicMaterial color={primary} transparent opacity={0.75} />
+              </mesh>
+              <GlbAssetMesh key={glbAsset.publicPath} publicPath={glbAsset.publicPath} timeSec={t} />
+            </>
           ) : (
             <ProceduralIsoTowers primary={primary} secondary={secondary} bg={bg} timeSec={t} />
           )}
         </ThreeCanvas>
       )}
-      {/* Subtle depth vignette preserving foreground caption legibility */}
+      {/* Subtle depth vignette + mid-frame scrim preserving foreground caption legibility */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 88% 72% at 50% 42%, transparent 32%, ${bg}cc 100%)`,
+          background: `linear-gradient(180deg, transparent 0%, rgba(5, 8, 17, 0.24) 44%, rgba(5, 8, 17, 0.48) 54%, rgba(5, 8, 17, 0.22) 68%, ${bg}cc 100%), radial-gradient(ellipse 88% 72% at 50% 42%, transparent 32%, ${bg}cc 100%)`,
           pointerEvents: "none",
         }}
       />
@@ -306,7 +313,7 @@ export const DataSplitScene: React.FC<CommonBlockProps> = ({
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#38bdf8");
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#06111c");
   const textRatio = Math.max(0.28, Math.min(0.62, 0.34 + (driveBlueprint?.typography_zones?.text_zone_ratio || 0.12)));
-  const slide = spring({ frame: Math.max(0, framesSinceCut), fps, config: { damping: 14, stiffness: 220 } });
+  const slide = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 8, config: { damping: 18, stiffness: 360, mass: 0.48 } });
   const splitX = Math.round((1 - textRatio) * 100);
   const bars = viralBlueprint?.motion_energy_curve?.slice(0, 8) || [];
 
@@ -390,7 +397,8 @@ export const SpotlightCropScene: React.FC<CommonBlockProps> = ({
   const primary = pickHex([block.accentHex, dp?.primary_hex, palette.primary], "#fb7185");
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#fbbf24");
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#09060e");
-  const zoom = interpolate(Math.min(45, framesSinceCut), [0, 45], [1.0, 1.12]);
+  const punch = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
+  const zoom = interpolate(punch, [0, 1], [1.07, 1.0]) * interpolate(Math.min(45, framesSinceCut), [0, 45], [1.0, 1.06]);
   const spotX = 50 + Math.sin(t * 1.6 + block.index) * 26;
   const spotY = 30 + Math.cos(t * 1.2 + block.index) * 10;
 

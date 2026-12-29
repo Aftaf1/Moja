@@ -46,6 +46,7 @@ import {
   pulsingAlpha,
   SPRING_BOUNCY,
   SPRING_SNAPPY,
+  TRANSITION_SPRING_FRAMES,
 } from "./utils/animation";
 
 const getCameraTransform = (
@@ -375,7 +376,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     : 999;
   const sfEnter =
     activeSubFrame && activeSubFrame.index > 0
-      ? spring({ frame: sfLocalFrame, fps, config: entranceSpringCfg })
+      ? spring({ frame: sfLocalFrame, fps, durationInFrames: TRANSITION_SPRING_FRAMES, config: entranceSpringCfg })
       : 1;
   const sfPunchScale =
     activeSubFrame && activeSubFrame.index > 0
@@ -390,6 +391,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     : spring({
         frame: beatEnterFrame,
         fps,
+        durationInFrames: TRANSITION_SPRING_FRAMES,
         config: entranceSpringCfg,
       });
 
@@ -420,14 +422,14 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
   const isHardCut =
     transStyle === "hard_cut" ||
     Boolean(sb.viralBlueprint?.available || sb.driveBlueprint?.available || (sb.cutTimestamps && sb.cutTimestamps.length > 0));
-  const transitionWindowFrames = isHardCut ? 0 : 14;
+  const transitionWindowFrames = isHardCut ? 0 : TRANSITION_SPRING_FRAMES;
   const showPrevBeat =
     !isHardCut &&
     prevBeat !== null &&
     beatEnterFrame < transitionWindowFrames &&
     time >= activeBeat.startSec - 0.06;
   const prevExitSpring = showPrevBeat
-    ? spring({ frame: beatEnterFrame, fps, config: SPRING_SNAPPY })
+    ? spring({ frame: beatEnterFrame, fps, durationInFrames: TRANSITION_SPRING_FRAMES, config: SPRING_SNAPPY })
     : 1;
 
   const enterFX = isFirstBeat || isHardCut
@@ -504,12 +506,12 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     sb.sfxCues && sb.sfxCues.length > 0
       ? sb.sfxCues
       : [
-          { type: "impact_hit", file: "sfx/impact_hit.wav", timeSec: 0.0, volume: 0.22 },
+          { type: "impact_hit", file: "sfx/impact_hit.wav", timeSec: 0.0, volume: 0.34 },
           ...effectiveCutTimestamps.map((ct, idx) => ({
             type: idx % 2 === 0 ? "whoosh" : "ui_pop",
             file: idx % 2 === 0 ? "sfx/whoosh.wav" : "sfx/ui_pop.wav",
             timeSec: Math.max(0.05, ct - (idx % 2 === 0 ? 0.06 : 0)),
-            volume: 0.18,
+            volume: idx % 2 === 0 ? 0.32 : 0.3,
           })),
         ];
   const isHostSpeakingAt = (sec: number): boolean => {
@@ -568,12 +570,14 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
       {/* Master voiceover + ambient bed */}
       {sb.audioFile ? <Audio src={staticFile(sb.audioFile)} /> : null}
 
-      {/* Onset-synced SFX cues from assets/sfx/ ducked cleanly beneath active speech */}
+      {/* Onset-synced SFX cues from assets/sfx/ ducked cleanly beneath active speech (0.28-0.35 range) */}
       {resolvedSfxCues.map((cue, idx) => {
         const startFrame = Math.max(0, Math.round(cue.timeSec * fps));
         if (startFrame >= durationInFrames) return null;
-        const baseVol = Math.max(0.05, Math.min(0.35, cue.volume ?? 0.18));
-        const duckedVol = isHostSpeakingAt(cue.timeSec) ? baseVol * 0.65 : baseVol;
+        const baseVol = Math.max(0.28, Math.min(0.35, cue.volume ?? 0.32));
+        const duckedVol = isHostSpeakingAt(cue.timeSec)
+          ? Math.max(0.28, Math.min(0.32, baseVol * 0.9))
+          : baseVol;
         return (
           <Sequence key={`sfx-${idx}-${startFrame}`} from={startFrame} durationInFrames={Math.max(15, Math.round(fps * 1.25))}>
             <Audio src={staticFile(cue.file)} volume={duckedVol} />

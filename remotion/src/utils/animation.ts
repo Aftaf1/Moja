@@ -1,29 +1,31 @@
 import { Easing, SpringConfig } from "remotion";
 import { CardEntranceStyle, WordTiming } from "../types";
 
+export const TRANSITION_SPRING_FRAMES = 8;
+
 export const SPRING_SNAPPY: Partial<SpringConfig> = {
-  damping: 13,
-  stiffness: 210,
-  mass: 0.72,
+  damping: 18,
+  stiffness: 360,
+  mass: 0.48,
 };
 
 export const SPRING_BOUNCY: Partial<SpringConfig> = {
-  damping: 12,
-  stiffness: 195,
-  mass: 0.76,
+  damping: 16,
+  stiffness: 320,
+  mass: 0.50,
 };
 
 export const SPRING_SMOOTH: Partial<SpringConfig> = {
-  damping: 15,
-  stiffness: 165,
-  mass: 0.84,
+  damping: 20,
+  stiffness: 280,
+  mass: 0.56,
 };
 
 export const EASE_OUT_EXPO = Easing.bezier(0.16, 1, 0.3, 1);
 
 export function getSpringForEntrance(style?: CardEntranceStyle): Partial<SpringConfig> {
-  if (style === "scale_snap") return { damping: 14, stiffness: 250, mass: 0.68 };
-  if (style === "blur_glide") return { damping: 24, stiffness: 160, mass: 0.85 };
+  if (style === "scale_snap") return { damping: 18, stiffness: 390, mass: 0.45 };
+  if (style === "blur_glide") return { damping: 22, stiffness: 300, mass: 0.54 };
   if (style === "slide_whip") return SPRING_SNAPPY;
   return SPRING_BOUNCY;
 }
