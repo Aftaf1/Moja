@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Always explain security/coding jargon like 'trojan', 'backdoor', or 'API' in plain everyday English on first mention.",
-    "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits.",
     "Eliminate repeated headlines across beats and breakdown cards.",
     "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
     "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
@@ -121,7 +119,9 @@
     "Never tease specific advice or lessons in the hook without actually delivering them in the script body.",
     "Avoid trailing off sentences mid-clause (e.g., 'built.' and 'and more.') which break audio clarity on first listen.",
     "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats.",
-    "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact."
+    "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact.",
+    "Never repeat the exact same headline or title phrasing across consecutive visual cards or audio beats.",
+    "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone."
   ],
-  "updatedAt": "2026-12-29T07:12:48Z"
+  "updatedAt": "2026-12-29T08:13:12Z"
 }
