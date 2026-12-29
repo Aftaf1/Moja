@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Keep headlines unique across sequential beats to ensure visual variety and dynamic pacing.",
-    "Pair closing engagement prompts directly to the core ethical or practical tension of the story.",
-    "Never narrate press releases in the first person ('We did not run...')\u2014always frame stories from an independent journalist's perspective.",
     "Explain the actual mechanism behind tech headlines: viewers need to know the 'test' involved deep system/hardware probing, not just vague 'fraud prevention'.",
     "Ensure script lines form complete sentences before rendering (fix truncated phrasing like 'Free, Pro.').",
     "Never read company press releases in the first person ('We'); journalists must report on companies in the third person ('Anthropic', 'They').",
@@ -121,7 +118,10 @@
     "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'.",
     "Translate legal/corporate boilerplate ('personal information') into concrete everyday examples ('voice and text messages') to instantly resonate with non-technical viewers.",
     "Keep headlines concise and focused on the consumer impact rather than bureaucratic document mergers.",
-    "Align the closing interactive poll directly with the main controversy of the story to drive meaningful comments."
+    "Align the closing interactive poll directly with the main controversy of the story to drive meaningful comments.",
+    "Avoid repeating the core hook premise in the very next sentence; use Beat 2 to expand rather than reiterate.",
+    "Maintain connective logic when reordering sentences (e.g., do not follow a sentence about 'late notifications' with 'Instead, it refers to...').",
+    "Ensure UI metadata and burned-in visual captions dynamically reflect spoken narration rather than static stock phrases or duplicate labels across subframes."
   ],
-  "updatedAt": "2026-12-29T17:44:55Z"
+  "updatedAt": "2026-12-29T18:03:19Z"
 }
