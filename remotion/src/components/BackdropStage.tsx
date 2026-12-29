@@ -14,6 +14,9 @@ interface BackdropStageProps {
   accentSecondary?: string;
   glowIntensity?: number;
   vignetteOpacity?: number;
+  sceneVariant?: number;
+  cutFlash?: number;
+  driveHexCodes?: string[];
 }
 
 export type CanonicalBgId =
@@ -214,6 +217,9 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
   accentSecondary,
   glowIntensity = 1.0,
   vignetteOpacity,
+  sceneVariant = 0,
+  cutFlash = 0,
+  driveHexCodes,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -222,20 +228,50 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
   const world = BG_WORLDS[bgId];
   const loopGlow = Math.max(0, Math.min(1, loopBridge));
   const glowGain = Math.max(0.3, Math.min(1.6, glowIntensity));
-  const orbA = isValidHex(accentPrimary) ? accentPrimary!.trim() : world.orbA;
+  const validDriveHex = (driveHexCodes || []).filter((hx) => isValidHex(hx)).map((hx) => hx.trim());
+  const variant = Math.abs(Math.floor(sceneVariant)) % 4;
+  const variantBgHex =
+    variant % 2 === 1 && validDriveHex.length > 0
+      ? validDriveHex[variant % validDriveHex.length]
+      : undefined;
+  const orbA =
+    validDriveHex.length > 0 && variant >= 2
+      ? validDriveHex[variant % validDriveHex.length]
+      : isValidHex(accentPrimary)
+      ? accentPrimary!.trim()
+      : world.orbA;
   const orbB = isValidHex(accentSecondary) ? accentSecondary!.trim() : world.orbB;
   const bgTop = isValidHex(dominantBg) ? dominantBg!.trim() : world.top;
   const vigOp = typeof vignetteOpacity === "number" ? Math.max(0.2, Math.min(0.85, vignetteOpacity)) : null;
 
   const sway = Math.sin(t * 0.85);
   const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+  const flash = Math.max(0, Math.min(1, cutFlash));
+
+  // Distinct full-screen camera/gradient geometry per hard-cut variant so real scene cuts pop visually & measurably.
+  const variantOrigins = [
+    `${50 + sway * 8}% 22%`,
+    `${18 + sway * 6}% 30%`,
+    `${82 - sway * 6}% 64%`,
+    `${48 + sway * 5}% 12%`,
+  ];
+  const variantAngles = [145, 315, 210, 28];
+  const variantBgTops = [bgTop, world.bot, world.mid, bgTop];
+  const variantBgMids = [world.mid, orbA, orbB, variantBgHex || world.mid];
+  const variantMirror = variant % 2 === 1 ? -1 : 1;
+  const variantScale = variant === 0 ? 1.0 : variant === 1 ? 1.08 : variant === 2 ? 1.14 : 1.04;
 
   return (
     <AbsoluteFill style={{ backgroundColor: bgTop, overflow: "hidden" }}>
-      {/* Base multi-stop color world (distinct hue per background ID!) */}
+      {/* Base multi-stop color world — flips orientation, luminance focus & hue wash on every hard cut */}
       <AbsoluteFill
         style={{
-          background: `radial-gradient(ellipse 115% 75% at ${50 + sway * 8}% 22%, ${world.mid} 0%, ${bgTop} 52%, ${world.bot} 100%)`,
+          background:
+            variant === 0
+              ? `radial-gradient(ellipse 115% 75% at ${variantOrigins[0]}, ${variantBgMids[0]} 0%, ${variantBgTops[0]} 52%, ${world.bot} 100%)`
+              : `linear-gradient(${variantAngles[variant]}deg, ${variantBgTops[variant]} 0%, ${variantBgMids[variant]}${variant === 1 ? "b8" : "cc"} 46%, ${world.bot} 100%)`,
+          transform: `scaleX(${variantMirror}) scale(${variantScale})`,
+          transformOrigin: "50% 45%",
         }}
       />
 
@@ -244,19 +280,32 @@ export const BackdropStage: React.FC<BackdropStageProps> = ({
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: bgId === "emerald_markets" ? "35%" : "-10%",
-          left: `${12 + sway * 6}%`,
-          width: "76%",
+          top: variant === 2 ? "44%" : bgId === "emerald_markets" ? "35%" : "-10%",
+          left: variant === 1 ? "-8%" : variant === 3 ? "28%" : `${12 + sway * 6}%`,
+          width: variant % 2 === 0 ? "76%" : "88%",
           height: 820,
           borderRadius: "50%",
           background: `radial-gradient(ellipse at center, ${orbA}${
-            loopGlow > 0.1 ? "58" : "3d"
-          } 0%, ${orbB}22 46%, transparent 74%)`,
+            loopGlow > 0.1 || flash > 0.1 ? "78" : "42"
+          } 0%, ${orbB}30 46%, transparent 74%)`,
           opacity: Math.min(1, 0.72 * glowGain),
-          filter: "blur(72px)",
+          filter: "blur(68px)",
           pointerEvents: "none",
         }}
       />
+
+      {/* Snappy 2-frame hard-cut luminance hit */}
+      {flash > 0.02 && (
+        <AbsoluteFill
+          aria-hidden="true"
+          style={{
+            background: `linear-gradient(180deg, ${orbA} 0%, #ffffff 42%, ${orbB} 100%)`,
+            opacity: flash * 0.42,
+            pointerEvents: "none",
+            zIndex: 5,
+          }}
+        />
+      )}
 
       {/* 1. INDIGO NEBULA — Violet/indigo cosmos + aurora light waves + 3D Neural Graph */}
       {bgId === "indigo_nebula" && (

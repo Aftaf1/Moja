@@ -40,7 +40,7 @@ export type BackdropConcept =
 
 export type CameraMove = "zoom_in" | "iso_pan" | "tilt_parallax" | "pull_back";
 
-export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap" | "flash_cut";
+export type TransitionStyle = "whip_slide" | "scale_through" | "blur_swap" | "flash_cut" | "hard_cut";
 
 export type CaptionAnimationStyle =
   | "selection_snap"
@@ -276,6 +276,31 @@ export interface StoryboardBeat {
   data: Record<string, any>;
 }
 
+export interface ReferenceBlueprint {
+  schema_version?: number;
+  role?: string;
+  available?: boolean;
+  duration_sec?: number;
+  cut_timestamps?: number[];
+  cut_count?: number;
+  cuts_per_min?: number;
+  avg_shot_duration_sec?: number;
+  dominant_palette?: {
+    hex_codes?: string[];
+    primary_hex?: string;
+    secondary_hex?: string;
+    background_hex?: string;
+    contrast_curve?: Array<{ sec: number; mean_luma: number; contrast_std: number; dynamic_range: number }>;
+  };
+  motion_energy_curve?: Array<{ sec: number; motion_energy: number; peak_delta: number }>;
+  recommended_pacing?: {
+    target_cuts_per_min?: number;
+    target_shot_duration_sec?: number;
+    hard_cut_ratio?: number;
+    hook_energy_0_2s?: number;
+  };
+}
+
 export interface Storyboard {
   generatedAt: string;
   seed: number;
@@ -289,6 +314,9 @@ export interface Storyboard {
   concept: BackdropConcept;
   palette: AccentPalette;
   optimizationRules?: OptimizationRules;
+  driveBlueprint?: ReferenceBlueprint | null;
+  viralBlueprint?: ReferenceBlueprint | null;
+  cutTimestamps?: number[];
   voice: string;
   voiceRate: string;
   durationSeconds: number;

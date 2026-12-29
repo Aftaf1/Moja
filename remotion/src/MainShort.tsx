@@ -85,6 +85,13 @@ const getEnterTransform = (
       opacity: interpolate(p, [0, 0.4, 1], [0, 1, 1]),
     };
   }
+  if (style === "hard_cut") {
+    return {
+      transform: `scale(${interpolate(p, [0, 0.35, 1], [1.06, 1, 1])})`,
+      blur: 0,
+      opacity: 1,
+    };
+  }
   if (style === "flash_cut") {
     return {
       transform: `scale(${interpolate(p, [0, 1], [1.08, 1])})`,
@@ -379,8 +386,36 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         config: entranceSpringCfg,
       });
 
-  const transitionWindowFrames = 14;
+  // Resolve blueprint-driven hard-cut rhythm (prefer viral_blueprint cutTimestamps, else beat + sub-frame starts)
+  const effectiveCutTimestamps: number[] =
+    sb.cutTimestamps && sb.cutTimestamps.length > 0
+      ? sb.cutTimestamps
+      : sb.beats.flatMap((b, bi) => {
+          const pts: number[] = bi > 0 ? [b.startSec] : [];
+          for (const sf of b.subFrames ?? []) {
+            if (sf.index > 0) pts.push(sf.startSec);
+          }
+          return pts;
+        }).sort((a, b) => a - b);
+
+  let activeCutIdx = 0;
+  let lastCutSec = 0;
+  for (let c = 0; c < effectiveCutTimestamps.length; c += 1) {
+    if (time >= effectiveCutTimestamps[c]) {
+      activeCutIdx = c + 1;
+      lastCutSec = effectiveCutTimestamps[c];
+    }
+  }
+  const framesSinceCut = activeCutIdx > 0 ? Math.max(0, (time - lastCutSec) * fps) : 999;
+  const cutFlash = activeCutIdx > 0 && framesSinceCut < 3 ? Math.max(0, 1 - framesSinceCut / 3) : 0;
+  const driveHexCodes = sb.driveBlueprint?.dominant_palette?.hex_codes;
+
+  const isHardCut =
+    transStyle === "hard_cut" ||
+    Boolean(sb.viralBlueprint?.available || sb.driveBlueprint?.available || (sb.cutTimestamps && sb.cutTimestamps.length > 0));
+  const transitionWindowFrames = isHardCut ? 0 : 14;
   const showPrevBeat =
+    !isHardCut &&
     prevBeat !== null &&
     beatEnterFrame < transitionWindowFrames &&
     time >= activeBeat.startSec - 0.06;
@@ -388,7 +423,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     ? spring({ frame: beatEnterFrame, fps, config: SPRING_SNAPPY })
     : 1;
 
-  const enterFX = isFirstBeat
+  const enterFX = isFirstBeat || isHardCut
     ? { transform: "translate3d(0,0,0)", blur: 0, opacity: 1 }
     : getEnterTransform(transStyle, enterSpring);
   const exitFX = getExitTransform(transStyle, prevExitSpring);
@@ -430,7 +465,7 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: optRules.dominantBg || "#050811", overflow: "hidden", fontFamily: getFontFamily(fontStyle) }}>
-      {/* Full-bleed blurred futuristic AI newsroom studio backdrop */}
+      {/* Full-bleed blurred futuristic AI newsroom studio backdrop driven by blueprint cuts & palette */}
       <BackdropStage
         concept={sb.concept}
         palette={sb.palette}
@@ -441,6 +476,9 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         accentSecondary={optRules.accentSecondary}
         glowIntensity={glowIntensity}
         vignetteOpacity={vignetteOpacity}
+        sceneVariant={activeCutIdx}
+        cutFlash={cutFlash}
+        driveHexCodes={driveHexCodes}
       />
 
       {/* Master voiceover + sub-frame SFX + auto-ducked ambient music bed */}

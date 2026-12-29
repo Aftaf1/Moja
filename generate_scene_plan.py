@@ -1834,10 +1834,20 @@ def build_storyboard(
     last_bg_override: str = "",
     rules_path: str = "config/optimization_rules.json",
     persist_state: bool = True,
+    drive_blueprint_path: str = "drive_blueprint.json",
+    viral_blueprint_path: str = "viral_blueprint.json",
 ) -> dict:
     lead = news["lead"]
     generated_at = news.get("generatedAt", datetime.now(timezone.utc).isoformat())
     opt_rules = load_optimization_rules(rules_path)
+    drive_bp = {}
+    viral_bp = {}
+    try:
+        from reference_blueprint import load_blueprint as _load_bp
+        drive_bp = _load_bp(drive_blueprint_path)
+        viral_bp = _load_bp(viral_blueprint_path)
+    except Exception:
+        pass
     facts = extract_facts(lead)
     theme = classify_theme(facts)
     theme_cfg = THEMES[theme]
@@ -2003,6 +2013,32 @@ def build_storyboard(
     except Exception:
         pass
 
+    duration_sec = round(min(60.0, cursor + 0.45), 2)
+    cut_timestamps = []
+    try:
+        from reference_blueprint import build_cut_timestamps_from_blueprints as _build_cuts
+        cut_timestamps = _build_cuts(
+            duration_sec,
+            beat_starts=[float(b["startSec"]) for b in beats[1:]],
+            viral_bp=viral_bp,
+            drive_bp=drive_bp,
+        )
+    except Exception:
+        cut_timestamps = [round(float(b["startSec"]), 3) for b in beats[1:]]
+
+    # When driven by a blueprint cutting >= 10/min (or by default for hard-cut rhythm), mark beat transitions as hard_cut.
+    v_cpm = float(viral_bp.get("cuts_per_min") or 0.0) if isinstance(viral_bp, dict) else 0.0
+    d_cpm = float(drive_bp.get("cuts_per_min") or 0.0) if isinstance(drive_bp, dict) else 0.0
+    if cut_timestamps and (v_cpm >= 10.0 or d_cpm >= 10.0 or not (viral_bp or drive_bp)):
+        for i, b in enumerate(beats):
+            if i > 0:
+                b["transition"] = "hard_cut"
+
+    # Keep Drive palette hex codes visible to Remotion without breaking dark contrast legibility.
+    drive_palette = (drive_bp.get("dominant_palette") or {}) if isinstance(drive_bp, dict) else {}
+    if isinstance(drive_palette.get("primary_hex"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", drive_palette["primary_hex"]):
+        palette["driveAccent"] = drive_palette["primary_hex"]
+
     plan = {
         "generatedAt": generated_at,
         "seed": seed,
@@ -2021,6 +2057,9 @@ def build_storyboard(
         "backgroundId": bg_id,
         "palette": palette,
         "optimizationRules": opt_rules,
+        "driveBlueprint": drive_bp if drive_bp else None,
+        "viralBlueprint": viral_bp if viral_bp else None,
+        "cutTimestamps": cut_timestamps,
         "voice": LOCKED_VOICE_ID,
         "voiceLocked": True,
         "voiceRate": LOCKED_VOICE_RATE,
@@ -2028,7 +2067,7 @@ def build_storyboard(
         "targetDurationSec": duration_plan["targetDurationSec"],
         "durationPolicy": duration_plan["policy"],
         "durationPlan": duration_plan,
-        "durationSeconds": round(min(60.0, cursor + 0.45), 2),
+        "durationSeconds": duration_sec,
         "audioFile": "audio_mix.mp3",
         "ttsEnabled": False,
         "lead": {
@@ -2057,13 +2096,22 @@ def main():
     parser.add_argument("--output", default="storyboard.json", help="Output storyboard JSON")
     parser.add_argument("--state", default=STATE_PATH, help="Persistent render state JSON (tracks last_background_id)")
     parser.add_argument("--rules", default="config/optimization_rules.json", help="Optimization rules JSON")
+    parser.add_argument("--drive-blueprint", default="drive_blueprint.json", help="Optional Drive reference blueprint JSON")
+    parser.add_argument("--viral-blueprint", default="viral_blueprint.json", help="Optional viral/competitor blueprint JSON")
     parser.add_argument("--last-bg", default="", help="Optional previous background ID to block")
     args = parser.parse_args()
 
     with open(args.input, "r", encoding="utf-8") as f:
         news = json.load(f)
 
-    plan = build_storyboard(news, state_path=args.state, last_bg_override=args.last_bg, rules_path=args.rules)
+    plan = build_storyboard(
+        news,
+        state_path=args.state,
+        last_bg_override=args.last_bg,
+        rules_path=args.rules,
+        drive_blueprint_path=args.drive_blueprint,
+        viral_blueprint_path=args.viral_blueprint,
+    )
     out_abs = os.path.abspath(args.output)
     with open(out_abs, "w", encoding="utf-8") as f:
         json.dump(plan, f, indent=2, ensure_ascii=False)

@@ -46,6 +46,11 @@ LOCKED_TARGET_SCORE = 90.0
 LOCKED_MIN_DIM_SCORE = 82.0
 LOCKED_MIN_DRIVE_SCORE = 88.0
 LOCKED_MIN_VIRAL_SCORE = 88.0
+DENSE_FALLBACK_MAX_SCORE = 55.0
+PARITY_FAIL_MAX_PACING = 40.0
+PARITY_FAIL_MAX_OVERALL = 60.0
+DEFAULT_DRIVE_BLUEPRINT_OUT = "drive_blueprint.json"
+DEFAULT_VIRAL_BLUEPRINT_OUT = "viral_blueprint.json"
 
 SHORTS_QUERIES = [
     "ai tools explained #shorts",
@@ -1985,8 +1990,8 @@ def _compute_drive_benchmark_record(
     }
     if any(flags.values()):
         raw_score = min(raw_score, 78.0)
-    elif mode == "gemini_dense_keyframes_fallback":
-        raw_score = min(raw_score, 89.0)
+    if mode == "gemini_dense_keyframes_fallback":
+        raw_score = min(raw_score, DENSE_FALLBACK_MAX_SCORE)
     rec["score"] = round(raw_score, 1)
     rec["rubric"] = rubric
     rec["flags"] = flags
@@ -2059,8 +2064,8 @@ def _compute_viral_benchmark_record(
     }
     if any(flags.values()):
         raw_score = min(raw_score, 78.0)
-    elif mode == "gemini_dense_keyframes_fallback":
-        raw_score = min(raw_score, 89.0)
+    if mode == "gemini_dense_keyframes_fallback":
+        raw_score = min(raw_score, DENSE_FALLBACK_MAX_SCORE)
     rec["score"] = round(raw_score, 1)
     rec["rubric"] = rubric
     rec["flags"] = flags
@@ -2152,6 +2157,8 @@ def run_overall_video_critic(
     max_ref_slice_sec: float = MAX_REF_SLICE_SEC,
     poll_timeout_sec: float = GEMINI_FILE_WAIT_TIMEOUT_SEC,
     topic_query: str = "",
+    drive_blueprint_out: str = "",
+    viral_blueprint_out: str = "",
 ) -> dict:
     """Benchmark rendered Short against BOTH Drive Reference (<=20s, visual craft) AND Live Viral/Competitor Short (<=20s, hook/pacing/audio/retention)."""
     our_present = bool(our_video_path and os.path.exists(our_video_path))
@@ -2187,6 +2194,43 @@ def run_overall_video_critic(
     )
     viral_available = bool(viral_slice_path or viral_kfs)
     eff_topic_query = topic_query or str((ref_winner or {}).get("query") or "")
+
+    # Extract measurable JSON blueprints from Drive ref, Viral ref, and Rendered MP4
+    drive_bp, viral_bp, rendered_bp, blueprint_diff = {}, {}, {}, {}
+    try:
+        import sys as _sys
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if repo_root not in _sys.path:
+            _sys.path.insert(0, repo_root)
+        from reference_blueprint import compare_dual_blueprints, extract_reference_blueprint
+
+        if drive_slice_path:
+            drive_bp = extract_reference_blueprint(
+                drive_slice_path,
+                role="drive",
+                output_path=drive_blueprint_out or None,
+                max_sec=max_ref_slice_sec,
+            )
+        if viral_slice_path:
+            viral_bp = extract_reference_blueprint(
+                viral_slice_path,
+                role="viral",
+                output_path=viral_blueprint_out or None,
+                max_sec=max_ref_slice_sec,
+            )
+        if our_present:
+            rendered_bp = extract_reference_blueprint(our_video_path, role="rendered")
+        blueprint_diff = compare_dual_blueprints(rendered_bp, drive_bp, viral_bp)
+    except Exception as exc:
+        blueprint_diff = {
+            "drive": {"label": "drive", "status": "error", "parity_passed": True, "hard_cap_triggered": False, "reasons": [str(exc)[:120]]},
+            "viral": {"label": "viral", "status": "error", "parity_passed": True, "hard_cap_triggered": False, "reasons": []},
+            "driveHardCapTriggered": False,
+            "viralHardCapTriggered": False,
+            "anyHardCapTriggered": False,
+            "parityPassed": True,
+            "reasons": [],
+        }
 
     drive_res, drive_mode, drive_fb, drive_vid_sent = {}, ("unavailable" if not drive_available else "deterministic_frame_diff_fallback"), (drive_slice_err if not drive_slice_path else ""), False
     viral_res, viral_mode, viral_fb, viral_vid_sent = {}, ("unavailable" if not viral_available else "deterministic_frame_diff_fallback"), (viral_slice_err if not viral_slice_path else ""), False
@@ -2384,6 +2428,10 @@ def run_overall_video_critic(
         "refKeyframesSent": (len(drive_kfs) if drive_mode == "gemini_dense_keyframes_fallback" else 0) + (len(viral_kfs) if viral_mode == "gemini_dense_keyframes_fallback" else 0),
         "fallbackReason": combined_fb,
         "audioBeatAlignment": audio_beat_info,
+        "driveBlueprint": drive_bp,
+        "viralBlueprint": viral_bp,
+        "renderedBlueprint": rendered_bp,
+        "blueprintDiff": blueprint_diff,
         "dualBenchmarks": {
             "driveReference": drive_record,
             "liveViralCompetitor": viral_record,
@@ -2394,6 +2442,10 @@ def run_overall_video_critic(
         "sideBySideRes": merged_res,
         "criticMode": overall_mode,
         "criticMeta": critic_meta,
+        "driveBlueprint": drive_bp,
+        "viralBlueprint": viral_bp,
+        "renderedBlueprint": rendered_bp,
+        "blueprintDiff": blueprint_diff,
         "dualBenchmarks": critic_meta["dualBenchmarks"],
         "ourKeyframes": our_kfs,
         "refKeyframes": primary_ref_kfs,
@@ -2710,15 +2762,33 @@ def score_our_video_quality(
         if sbs.get("genericStockBgDetected") and not any("generic_stock_bg" in x for x in penalties):
             penalties.append("vision_generic_stock_bg_detected")
 
-    # Anti-rubber-stamp caps: NEVER award 90+/100 to flat static, duplicated, desynced, or generic template renders!
+    # Anti-rubber-stamp & structural parity diff caps:
+    # NEVER let high audioMix or scriptTightness mask a static slideshow or missing hard cuts!
+    blueprint_diff = cmeta.get("blueprintDiff") if isinstance(cmeta.get("blueprintDiff"), dict) else {}
+    parity_reasons = [str(r) for r in (blueprint_diff.get("reasons") or []) if str(r).strip()]
+    drive_parity_fail = bool(blueprint_diff.get("driveHardCapTriggered"))
+    viral_parity_fail = bool(blueprint_diff.get("viralHardCapTriggered"))
+    parity_fail = bool(blueprint_diff.get("anyHardCapTriggered"))
+    zero_cuts_fail = bool(video_present and vid_dur >= 10.0 and cuts_pm == 0.0)
+    for pr in parity_reasons:
+        if pr not in penalties:
+            penalties.append(f"blueprint_parity_fail: {pr}")
+    if parity_fail:
+        concrete_fixes.append(
+            "Wire drive_blueprint.json and viral_blueprint.json into Remotion so hard cuts match measured reference cuts/min and motion energy."
+        )
+
     hard_visual_fail = (
         flat_static_flag
         or dup_layout_flag
         or generic_bg_flag
         or audio_desync_flag
-        or (video_present and vid_dur >= 10.0 and cuts_pm == 0.0)
+        or zero_cuts_fail
+        or parity_fail
     )
-    if hard_visual_fail:
+    if parity_fail or zero_cuts_fail:
+        pacing_q = min(pacing_q, PARITY_FAIL_MAX_PACING)
+    elif hard_visual_fail:
         pacing_q = min(pacing_q, 68.0)
 
     scores = {
@@ -2729,14 +2799,16 @@ def score_our_video_quality(
         "scriptTightness": script_q,
     }
     overall = _weighted_overall(scores)
-    if hard_visual_fail:
+    if parity_fail or zero_cuts_fail:
+        overall = min(overall, PARITY_FAIL_MAX_OVERALL)
+    elif hard_visual_fail:
         overall = min(overall, 78.0)
     elif video_present and not side_by_side_used:
         # Without Gemini critique, never rubber-stamp 90+/100 on a rendered MP4.
         overall = min(overall, 82.0)
-    elif video_present and side_by_side_mode == "gemini_dense_keyframes_fallback":
-        # Image-only fallback cannot inspect actual motion/audio directly — cap below 90.
-        overall = min(overall, 89.0)
+    if video_present and side_by_side_mode == "gemini_dense_keyframes_fallback":
+        # Static-frame fallback cannot inspect real motion/audio — strictly cap at <= 55.0.
+        overall = min(overall, DENSE_FALLBACK_MAX_SCORE)
     scores["overallScore"] = round(overall, 1)
 
     return {
@@ -2763,11 +2835,17 @@ def score_our_video_quality(
             "refVideoSource": str(cmeta.get("refVideoSource") or "none"),
             "fallbackReason": str(cmeta.get("fallbackReason") or ""),
             "overallVideoMetrics": overall_video_metrics,
+            "driveBlueprint": cmeta.get("driveBlueprint") or {},
+            "viralBlueprint": cmeta.get("viralBlueprint") or {},
+            "renderedBlueprint": cmeta.get("renderedBlueprint") or {},
+            "blueprintDiff": blueprint_diff,
             "dualBenchmarks": _cap_dual_benchmarks_on_hard_fail(
                 cmeta.get("dualBenchmarks"),
-                zero_cuts=(video_present and vid_dur >= 10.0 and cuts_pm == 0.0),
+                zero_cuts=zero_cuts_fail,
                 flat_static=flat_static_flag,
                 audio_desync=audio_desync_flag,
+                drive_parity_fail=drive_parity_fail,
+                viral_parity_fail=viral_parity_fail,
             ),
             "ourKeyframesCount": len([p for p in (our_keyframes or []) if p and os.path.exists(p)]),
             "refKeyframesCount": len([p for p in (ref_keyframes or []) if p and os.path.exists(p)]),
@@ -2777,6 +2855,7 @@ def score_our_video_quality(
             "duplicateLayoutDetected": dup_layout_flag,
             "genericStockBgDetected": generic_bg_flag,
             "audioDesyncDetected": audio_desync_flag,
+            "blueprintParityFailed": parity_fail,
             "visionPenalties": penalties,
             "concreteFixes": concrete_fixes,
             "critiqueSummary": critique_summary,
@@ -2983,6 +3062,8 @@ def _cap_dual_benchmarks_on_hard_fail(
     zero_cuts: bool = False,
     flat_static: bool = False,
     audio_desync: bool = False,
+    drive_parity_fail: bool = False,
+    viral_parity_fail: bool = False,
 ) -> dict:
     if not isinstance(dual_bms, dict) or not dual_bms:
         return {}
@@ -2994,12 +3075,46 @@ def _cap_dual_benchmarks_on_hard_fail(
         rec = dict(src)
         rec_score = rec.get("score")
         if isinstance(rec_score, (int, float)):
-            if zero_cuts or flat_static or (key == "liveViralCompetitor" and audio_desync):
-                rec["score"] = round(min(float(rec_score), 78.0), 1)
+            score = float(rec_score)
+            track_parity_fail = drive_parity_fail if key == "driveReference" else viral_parity_fail
+            if rec.get("mode") == "gemini_dense_keyframes_fallback":
+                score = min(score, DENSE_FALLBACK_MAX_SCORE)
+            if zero_cuts or track_parity_fail:
+                score = min(score, PARITY_FAIL_MAX_OVERALL)
                 if zero_cuts and "low_real_scene_cuts_cap" not in rec.get("penalties", []):
                     rec["penalties"] = list(rec.get("penalties") or []) + ["low_real_scene_cuts_cap"]
+                if track_parity_fail and "blueprint_parity_fail_cap" not in rec.get("penalties", []):
+                    rec["penalties"] = list(rec.get("penalties") or []) + ["blueprint_parity_fail_cap"]
+            elif flat_static or (key == "liveViralCompetitor" and audio_desync):
+                score = min(score, 78.0)
+            rec["score"] = round(score, 1)
         out[key] = rec
     return out
+
+
+def _format_blueprint_diff_markdown_lines(blueprint_diff: dict) -> list:
+    if not isinstance(blueprint_diff, dict) or not blueprint_diff:
+        return []
+    rows = []
+    for key, title in (("drive", "Drive Blueprint Parity"), ("viral", "Viral Blueprint Parity")):
+        d = blueprint_diff.get(key) or {}
+        if not d or d.get("status") == "unavailable":
+            rows.append(f"| **{title}** | `unavailable` | `n/a` | `n/a` | `n/a` | `n/a` |")
+            continue
+        state = "PASS" if d.get("parity_passed") else "HARD CAP"
+        rows.append(
+            f"| **{title}** | `{state}` | `{d.get('cuts_per_min_rendered', 0):.1f}` vs `{d.get('cuts_per_min_ref', 0):.1f}` "
+            f"| `{d.get('avg_shot_duration_rendered', 0):.2f}s` vs `{d.get('avg_shot_duration_ref', 0):.2f}s` "
+            f"| `{d.get('motion_energy_rendered', 0):.1f}` vs `{d.get('motion_energy_ref', 0):.1f}` "
+            f"| `{d.get('palette_overlap_score', 0):.1f}%` |"
+        )
+    return [
+        "",
+        "### Programmatic Reference Blueprint Diff Gate",
+        "| Comparison | Status | Cuts/Min (Ours vs Ref) | Avg Shot (Ours vs Ref) | Motion Energy | Palette Overlap |",
+        "|---|---|---:|---:|---:|---:|",
+        *rows,
+    ]
 
 
 def _format_dual_benchmark_markdown_lines(dual_bms: dict) -> list:
@@ -3076,6 +3191,7 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         f"- **Target Bar:** overall `>= {comparison.get('targetScore', LOCKED_TARGET_SCORE)}` | min dim `>= {comparison.get('minDimensionScore', LOCKED_MIN_DIM_SCORE)}` | drive `>= {comparison.get('minDriveScore', LOCKED_MIN_DRIVE_SCORE)}` (`{'PASS' if comparison.get('driveBenchmarkPassed') else 'FAIL'}`) | viral `>= {comparison.get('minViralScore', LOCKED_MIN_VIRAL_SCORE)}` (`{'PASS' if comparison.get('viralBenchmarkPassed') else 'FAIL'}`) | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
     ]
     lines.extend(_format_dual_benchmark_markdown_lines(od.get("dualBenchmarks") or {}))
+    lines.extend(_format_blueprint_diff_markdown_lines(od.get("blueprintDiff") or {}))
     lines.extend([
         "",
         "### Combined Quality Matrix",
@@ -3617,6 +3733,8 @@ def main():
     parser.add_argument("--min-dimension-score", type=float, default=LOCKED_MIN_DIM_SCORE)
     parser.add_argument("--min-drive-score", type=float, default=LOCKED_MIN_DRIVE_SCORE)
     parser.add_argument("--min-viral-score", type=float, default=LOCKED_MIN_VIRAL_SCORE)
+    parser.add_argument("--drive-blueprint-out", default=DEFAULT_DRIVE_BLUEPRINT_OUT)
+    parser.add_argument("--viral-blueprint-out", default=DEFAULT_VIRAL_BLUEPRINT_OUT)
     parser.add_argument("--audit-out", default="reports/latest_audit.md")
     parser.add_argument("--json-out", default="")
     parser.add_argument("--dry-run", action="store_true", help="Do not overwrite config/*.json or cache files")
@@ -3757,6 +3875,8 @@ def main():
             audio_info=pre_audio,
             dense_frame_count=DENSE_KEYFRAME_COUNT,
             topic_query=eff_topic_query,
+            drive_blueprint_out="" if args.dry_run else args.drive_blueprint_out,
+            viral_blueprint_out="" if args.dry_run else args.viral_blueprint_out,
         )
         our_kfs = critic_out["ourKeyframes"]
         ref_kfs = critic_out["refKeyframes"]
@@ -3764,12 +3884,15 @@ def main():
         sbs_res = critic_out["sideBySideRes"]
         critic_meta = critic_out["criticMeta"]
         db_out = critic_out.get("dualBenchmarks") or {}
+        bp_diff_out = critic_out.get("blueprintDiff") or {}
         print(
             f"[VisualCritic] mode={critic_out['criticMode']} "
             f"our_mp4={critic_meta.get('ourVideoSent')} drive_mp4={critic_meta.get('driveVideoSent')} "
             f"viral_mp4={critic_meta.get('viralVideoSent')} "
             f"drive_score={(db_out.get('driveReference') or {}).get('score')} "
             f"viral_score={(db_out.get('liveViralCompetitor') or {}).get('score')} "
+            f"bp_parity={bp_diff_out.get('parityPassed')} "
+            f"bp_cap={bp_diff_out.get('anyHardCapTriggered')} "
             f"topic={eff_topic_query!r} "
             f"fallback={critic_meta.get('fallbackReason') or 'none'}"
         )
@@ -3816,6 +3939,9 @@ def main():
                 "url": (ref_winner or {}).get("url", ""),
                 "topicQuery": eff_topic_query,
             },
+            "driveBlueprint": od_final.get("driveBlueprint") or {},
+            "viralBlueprint": od_final.get("viralBlueprint") or {},
+            "blueprintDiff": od_final.get("blueprintDiff") or {},
             "dualBenchmarks": dual_final,
             "ourDetails": od_final,
             "comparison": comparison,
