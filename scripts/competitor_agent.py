@@ -51,6 +51,7 @@ PARITY_FAIL_MAX_PACING = 40.0
 PARITY_FAIL_MAX_OVERALL = 60.0
 DEFAULT_DRIVE_BLUEPRINT_OUT = "drive_blueprint.json"
 DEFAULT_VIRAL_BLUEPRINT_OUT = "viral_blueprint.json"
+DEFAULT_VIRAL_LONG_BLUEPRINT_OUT = "viral_long_blueprint.json"
 
 SHORTS_QUERIES = [
     "ai tools explained #shorts",
@@ -1648,6 +1649,14 @@ def _build_overall_critic_prompt(
         f"Measured frame motion stats: {json.dumps(motion_stats or {})}\n"
         f"Deterministic audio/beat alignment: {json.dumps(audio_beat_info or {})}\n"
     )
+    identity_prompt = (
+        "LOCKED IDENTITY ANCHORS: Check that the host character (`Presenter2D` face, body, clothing) is "
+        "NOT recolored, distorted, cropped out, or obscured behind text/overlays, and that the voiceover identity "
+        "is clear/intact (SFX/music ducked cleanly underneath). "
+        "FULL CREATIVE FREEDOM EVERYWHERE ELSE: REWARD creative redesigns to layouts, backgrounds, color palettes, "
+        "typography/fonts, 3D stage setups, camera framing, motion/parallax curves, transitions, and SFX styling "
+        "when they improve quality or reference parity. Set characterAltered/characterObscured/characterCropped/voiceAltered=true ONLY on real violations.\n"
+    )
     if benchmark_kind == "drive":
         return (
             "You are a strict Senior Motion-Design Art Director auditing a rendered AI-news Short "
@@ -1659,6 +1668,7 @@ def _build_overall_critic_prompt(
             "4. Caption hierarchy (typography scale, contrast, legibility)\n"
             "5. Overall polish (spacing, cleanliness, scene variety, zero template artifacts)\n"
             "IGNORE total video length/duration and view counts.\n"
+            f"{identity_prompt}"
             "Penalize HARSHLY (score below 70 on affected dimensions) if you see flat static cards, "
             "duplicated layouts across consecutive beats, generic/empty stock backgrounds, or weak caption hierarchy.\n"
             f"{common_ctx}"
@@ -1666,7 +1676,8 @@ def _build_overall_critic_prompt(
             '{"visualStyle": int, "framing": int, "depth3D": int, "captionHierarchy": int, "polish": int, '
             '"visualPacing": int, "captionReadability": int, "visualVariety": int, "backgroundQuality": int, '
             '"motionAndTransitions": int, "flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, '
-            '"genericStockBgDetected": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+            '"genericStockBgDetected": bool, "characterAltered": bool, "characterObscured": bool, '
+            '"characterCropped": bool, "voiceAltered": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
         )
     if benchmark_kind == "viral":
         return (
@@ -1678,6 +1689,7 @@ def _build_overall_critic_prompt(
             "3. Audio energy (vocal punch, BGM ducking, SFX hits, sync)\n"
             "4. Viewer retention feel (curiosity loops, payoff drive, watch-to-end pull)\n"
             "IGNORE total video length/duration and view counts.\n"
+            f"{identity_prompt}"
             "Penalize HARSHLY (score below 70 on affected dimensions) if the hook drags past 2s, pacing feels flat/slideshow-like, "
             "kinetic text lags speech, or audio feels monotone/desynced.\n"
             f"{common_ctx}"
@@ -1685,7 +1697,8 @@ def _build_overall_critic_prompt(
             '{"hookClarity2s": int, "pacingCutRhythm": int, "audioEnergy": int, "retentionFeel": int, '
             '"hookClarity": int, "visualPacing": int, "audioMix": int, "motionAndTransitions": int, '
             '"kineticTextTiming": int, "overallVibe": int, "flatStaticCardDetected": bool, '
-            '"audioDesyncDetected": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
+            '"audioDesyncDetected": bool, "characterAltered": bool, "characterObscured": bool, '
+            '"characterCropped": bool, "voiceAltered": bool, "penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
         )
     return (
         "You are a strict Senior Short-Form Video Critic auditing a rendered AI-news Short "
@@ -1694,6 +1707,7 @@ def _build_overall_critic_prompt(
         "kinetic text timing, caption hierarchy & readability, audio mix (voice clarity, BGM ducking, SFX hits, sync), "
         "hook stopping power (0-2s), scene variety, background engagement, and pacing.\n"
         "IGNORE total video length/duration and view counts.\n"
+        f"{identity_prompt}"
         "Penalize HARSHLY (score below 70 on affected dimensions) if you see:\n"
         "- Flat, static cards with little visual motion, depth, or real transitions\n"
         "- Duplicated visual layouts across consecutive beats\n"
@@ -1707,6 +1721,7 @@ def _build_overall_critic_prompt(
         '"visualVariety": int, "backgroundQuality": int, '
         '"flatStaticCardDetected": bool, "duplicateLayoutDetected": bool, '
         '"genericStockBgDetected": bool, "audioDesyncDetected": bool, '
+        '"characterAltered": bool, "characterObscured": bool, "characterCropped": bool, "voiceAltered": bool, '
         '"penalties": [string], "concreteFixes": [string], "critiqueSummary": string}'
     )
 
@@ -2111,6 +2126,10 @@ def _merge_dual_critic_results(drive_res: dict, viral_res: dict, drive_mode: str
     merged["duplicateLayoutDetected"] = bool(drive_res.get("duplicateLayoutDetected") or viral_res.get("duplicateLayoutDetected"))
     merged["genericStockBgDetected"] = bool(drive_res.get("genericStockBgDetected") or viral_res.get("genericStockBgDetected"))
     merged["audioDesyncDetected"] = bool(viral_res.get("audioDesyncDetected") or drive_res.get("audioDesyncDetected"))
+    merged["characterAltered"] = bool(drive_res.get("characterAltered") or viral_res.get("characterAltered"))
+    merged["characterObscured"] = bool(drive_res.get("characterObscured") or viral_res.get("characterObscured"))
+    merged["characterCropped"] = bool(drive_res.get("characterCropped") or viral_res.get("characterCropped"))
+    merged["voiceAltered"] = bool(drive_res.get("voiceAltered") or viral_res.get("voiceAltered"))
 
     penalties = []
     for tag, src in (("drive", drive_res), ("viral", viral_res)):
@@ -2793,6 +2812,37 @@ def score_our_video_quality(
     elif hard_visual_fail:
         pacing_q = min(pacing_q, 68.0)
 
+    # Locked Identity Anchors check (NEVER alter/obscure Presenter2D or OriginalTTSVoice!)
+    char_altered = bool(sbs.get("characterAltered"))
+    char_obscured = bool(sbs.get("characterObscured"))
+    char_cropped = bool(sbs.get("characterCropped"))
+    voice_altered = bool(sbs.get("voiceAltered"))
+    identity_check = {"passed": True, "violations": []}
+    try:
+        import sys as _sys
+        _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _root not in _sys.path:
+            _sys.path.insert(0, _root)
+        from identity_guard import check_identity_locks
+
+        identity_check = check_identity_locks(
+            sb,
+            rules,
+            vision_flags={
+                "characterAltered": char_altered,
+                "characterObscured": char_obscured,
+                "characterCropped": char_cropped,
+                "voiceAltered": voice_altered,
+            },
+        )
+    except Exception:
+        pass
+    identity_lock_failed = not bool(identity_check["passed"])
+    if identity_lock_failed:
+        for viol in identity_check["violations"]:
+            penalties.append(f"identity_lock_fail: {viol}")
+        concrete_fixes.append("Restore unaltered, unobstructed Presenter2D host and en-US-AndrewMultilingualNeural voiceover.")
+
     scores = {
         "hookClarity": hook_q,
         "visualPacing": pacing_q,
@@ -2811,6 +2861,9 @@ def score_our_video_quality(
     if video_present and side_by_side_mode == "gemini_dense_keyframes_fallback":
         # Static-frame fallback cannot inspect real motion/audio — strictly cap at <= 55.0.
         overall = min(overall, DENSE_FALLBACK_MAX_SCORE)
+    if identity_lock_failed:
+        # Altered/obscured character or altered voice fails the gate immediately!
+        overall = min(overall, 40.0)
     scores["overallScore"] = round(overall, 1)
 
     return {
@@ -2857,6 +2910,12 @@ def score_our_video_quality(
             "duplicateLayoutDetected": dup_layout_flag,
             "genericStockBgDetected": generic_bg_flag,
             "audioDesyncDetected": audio_desync_flag,
+            "characterAltered": char_altered,
+            "characterObscured": char_obscured,
+            "characterCropped": char_cropped,
+            "voiceAltered": voice_altered,
+            "identityLockFailed": identity_lock_failed,
+            "identityLockViolations": list(identity_check.get("violations") or []),
             "blueprintParityFailed": parity_fail,
             "visionPenalties": penalties,
             "concreteFixes": concrete_fixes,
@@ -3333,7 +3392,12 @@ def run_shorts_track(
         print(f"[Shorts Track] /tmp cleanup verified={cleaned} ({tmp_dir})")
 
 
-def run_longform_track(queries: list, cached_candidates: list = None, cache_hit: bool = False) -> dict:
+def run_longform_track(
+    queries: list,
+    cached_candidates: list = None,
+    cache_hit: bool = False,
+    viral_long_blueprint_out: str = "",
+) -> dict:
     if cache_hit and cached_candidates:
         print(f"[Long-Form Track] Cache HIT — reusing {len(cached_candidates)} cached reference(s) (0 search.list calls).")
         candidates = list(cached_candidates)
@@ -3371,6 +3435,37 @@ def run_longform_track(queries: list, cached_candidates: list = None, cache_hit:
         end_path = os.path.join(tmp_dir, "ending_45s.mp4")
         hook_ok, hook_err = download_video_section(winner["url"], 0, min(60, dur), hook_path)
         end_ok, end_err = download_video_section(winner["url"], max(0, dur - 45), dur, end_path)
+
+        viral_long_bp = {}
+        try:
+            import sys as _sys
+            _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            if _root not in _sys.path:
+                _sys.path.insert(0, _root)
+            from reference_blueprint import extract_reference_blueprint, save_blueprint
+
+            if hook_ok:
+                viral_long_bp = extract_reference_blueprint(
+                    hook_path,
+                    role="viral_long",
+                    output_path=viral_long_blueprint_out or None,
+                    max_sec=60.0,
+                )
+            elif viral_long_blueprint_out:
+                viral_long_bp = {
+                    "schema_version": 2,
+                    "role": "viral_long",
+                    "available": False,
+                    "orientation": "landscape_16x9",
+                    "width": 1920,
+                    "height": 1080,
+                    "error": hook_err or "hook_download_unavailable",
+                    "cuts_per_min": 0.0,
+                    "avg_shot_duration_sec": 0.0,
+                }
+                save_blueprint(viral_long_bp, viral_long_blueprint_out)
+        except Exception as exc:
+            viral_long_bp = {"role": "viral_long", "available": False, "error": str(exc)[:120]}
 
         hook_cuts = (
             measure_cuts(hook_path)
@@ -3461,6 +3556,7 @@ def run_longform_track(queries: list, cached_candidates: list = None, cache_hit:
             "endingDownloadError": end_err,
             "hookCutMetrics": hook_cuts,
             "endingCutMetrics": end_cuts,
+            "viralLongBlueprint": viral_long_bp,
             "geminiUsed": bool(thumb_gemini or hook_gemini or end_gemini),
             "geminiMode": gemini_mode,
             "geminiError": _LAST_GEMINI_ERROR,
@@ -3741,6 +3837,7 @@ def main():
     parser.add_argument("--min-viral-score", type=float, default=LOCKED_MIN_VIRAL_SCORE)
     parser.add_argument("--drive-blueprint-out", default=DEFAULT_DRIVE_BLUEPRINT_OUT)
     parser.add_argument("--viral-blueprint-out", default=DEFAULT_VIRAL_BLUEPRINT_OUT)
+    parser.add_argument("--viral-long-blueprint-out", default=DEFAULT_VIRAL_LONG_BLUEPRINT_OUT)
     parser.add_argument("--audit-out", default="reports/latest_audit.md")
     parser.add_argument("--json-out", default="")
     parser.add_argument("--dry-run", action="store_true", help="Do not overwrite config/*.json or cache files")
@@ -3814,6 +3911,7 @@ def main():
                 l_queries,
                 cached_candidates=cache.get("longform") if long_fresh else None,
                 cache_hit=long_fresh,
+                viral_long_blueprint_out="" if args.dry_run else args.viral_long_blueprint_out,
             )
 
         did_live_search = (not shorts_fresh) or ((not long_fresh) and args.mode == "daily")

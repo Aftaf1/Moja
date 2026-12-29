@@ -15,6 +15,7 @@ function parseArgs(argv) {
     gl: "angle",
     mode: "media",
     frame: 0,
+    frames: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -29,6 +30,8 @@ function parseArgs(argv) {
     else if (a === "--mode" && argv[i + 1]) out.mode = argv[++i];
     else if (a.startsWith("--mode=")) out.mode = a.slice(7);
     else if (a === "--frame" && argv[i + 1]) out.frame = Number(argv[++i]) || 0;
+    else if (a === "--frames" && argv[i + 1]) out.frames = argv[++i];
+    else if (a.startsWith("--frames=")) out.frames = a.slice(9);
   }
   return out;
 }
@@ -78,6 +81,16 @@ async function main() {
     return;
   }
 
+  let frameRange = undefined;
+  if (args.frames && /^\d+-\d+$/.test(args.frames)) {
+    const [s, e] = args.frames.split("-").map((n) => Number(n));
+    const maxF = Math.max(0, composition.durationInFrames - 1);
+    const startF = Math.max(0, Math.min(maxF, s));
+    const endF = Math.max(startF, Math.min(maxF, e));
+    frameRange = [startF, endF];
+    console.log(`Rendering frameRange=${startF}-${endF} of ${composition.durationInFrames}`);
+  }
+
   let lastLogged = -10;
   await renderMedia({
     composition,
@@ -87,6 +100,7 @@ async function main() {
     outputLocation: outPath,
     inputProps,
     chromiumOptions,
+    ...(frameRange ? { frameRange } : {}),
     onProgress: ({ progress, renderedFrames, encodedFrames }) => {
       const pct = Math.floor(progress * 100);
       if (pct >= lastLogged + 10 || pct === 100) {

@@ -2573,6 +2573,7 @@ def build_storyboard(
         pass
 
     plan = {
+        "format": "short",
         "generatedAt": generated_at,
         "seed": seed,
         "category": theme,
@@ -2601,6 +2602,7 @@ def build_storyboard(
         "voiceLocked": True,
         "voiceRate": LOCKED_VOICE_RATE,
         "voicePitch": LOCKED_VOICE_PITCH,
+        "identityLocks": (__import__("identity_guard").get_identity_lock_manifest()),
         "targetDurationSec": duration_plan["targetDurationSec"],
         "durationPolicy": duration_plan["policy"],
         "durationPlan": duration_plan,

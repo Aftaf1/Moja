@@ -217,6 +217,8 @@ def build_longform_storyboard(
     rules_path: str = "config/longform_rules.json",
     weekly_state_path: str = "state/weekly_stories.json",
     story_count: int = 7,
+    drive_blueprint_path: str = "",
+    viral_long_blueprint_path: str = "",
 ) -> dict:
     rules = load_longform_rules(rules_path)
     stories = collect_weekly_stories(weekly_state_path, target_count=max(6, min(8, story_count)))
@@ -443,8 +445,77 @@ def build_longform_storyboard(
         "endingStyle": ending_style,
     }
 
+    # Hybrid long-form merge: Drive visual style/palette/SFX + 16:9 viral_long pacing (NEVER short-form cut rates!)
+    total_dur = round(cur, 2)
+    drive_bp = {}
+    viral_long_bp = {}
+    hybrid_bp = {}
+    scene_blocks = []
+    sfx_cues = []
+    cut_timestamps = [round(float(c["startSec"]), 3) for c in chapters[1:]]
+    blender_assets = []
+    bdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "blender_3d")
+    if os.path.isdir(bdir):
+        for fname in sorted(os.listdir(bdir)):
+            ext = os.path.splitext(fname)[1].lower().lstrip(".")
+            if ext in ("glb", "mp4", "webm"):
+                blender_assets.append({
+                    "kind": ext,
+                    "filename": fname,
+                    "publicPath": f"blender_3d/{fname}",
+                    "sourcePath": f"assets/blender_3d/{fname}",
+                })
+    try:
+        from reference_blueprint import (
+            build_scene_blocks_and_sfx_plan,
+            load_blueprint,
+            merge_hybrid_longform_blueprint,
+        )
+        drive_bp = load_blueprint(drive_blueprint_path) if drive_blueprint_path else {}
+        viral_long_bp = load_blueprint(viral_long_blueprint_path) if viral_long_blueprint_path else {}
+        hybrid_bp = merge_hybrid_longform_blueprint(drive_bp, viral_long_bp)
+        lf_shot = float(hybrid_bp.get("avg_shot_duration_sec") or 6.0)
+        step = max(3.5, min(12.0, lf_shot))
+        t_cur = step
+        raw_cuts = list(cut_timestamps)
+        while t_cur < total_dur - 1.5:
+            raw_cuts.append(round(t_cur, 3))
+            t_cur += step
+        dedup_cuts = []
+        for ts in sorted(raw_cuts):
+            if 0.8 < ts < total_dur - 0.8 and (not dedup_cuts or ts - dedup_cuts[-1] >= 2.8):
+                dedup_cuts.append(ts)
+        cut_timestamps = dedup_cuts
+        bp_plan = build_scene_blocks_and_sfx_plan(
+            total_dur,
+            cut_timestamps,
+            drive_bp=hybrid_bp,
+            viral_bp=viral_long_bp or hybrid_bp,
+            has_blender_asset=bool(blender_assets),
+            format_mode="long",
+        )
+        scene_blocks = bp_plan["sceneBlocks"]
+        sfx_cues = bp_plan["sfxCues"]
+    except Exception:
+        pass
+
+    chunk_plan = []
+    try:
+        from render_long_chunked import build_longform_chunk_plan
+        chunk_plan = build_longform_chunk_plan({"durationSeconds": total_dur, "chapters": chapters}, fps=30, chunk_max_sec=75.0)
+    except Exception:
+        pass
+
+    identity_manifest = {}
+    try:
+        from identity_guard import get_identity_lock_manifest
+        identity_manifest = get_identity_lock_manifest()
+    except Exception:
+        pass
+
     return {
-        "format": "longform",
+        "format": "long",
+        "legacyFormat": "longform",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "title": title,
         "titleFormula": formula,
@@ -454,8 +525,18 @@ def build_longform_storyboard(
         "voiceLocked": True,
         "voiceRate": gsp.LOCKED_VOICE_RATE,
         "voicePitch": gsp.LOCKED_VOICE_PITCH,
+        "identityLocks": identity_manifest,
         **editing_spec,
+        "optimizationRules": editing_spec,
         "visualStyle": editing_spec,
+        "driveBlueprint": drive_bp if drive_bp else None,
+        "viralLongBlueprint": viral_long_bp if viral_long_bp else None,
+        "hybridBlueprint": hybrid_bp if hybrid_bp else None,
+        "cutTimestamps": cut_timestamps,
+        "sceneBlocks": scene_blocks,
+        "sfxCues": sfx_cues,
+        "blenderAssets": blender_assets,
+        "chunkPlan": chunk_plan,
         "audioMix": {
             "bgmMood": bgm_mood,
             "bgmVolumeDb": bgm_volume_db,
@@ -465,7 +546,7 @@ def build_longform_storyboard(
         },
         "hookScore": hook_audit,
         "tools": all_tools,
-        "durationSeconds": round(cur, 2),
+        "durationSeconds": total_dur,
         "audioFile": "longform_mix.mp3",
         "thumbnailSpec": thumb_spec,
         "chapters": chapters,
@@ -480,13 +561,21 @@ def main():
     parser = argparse.ArgumentParser(description="Generate weekly 8-10 min longform_storyboard.json.")
     parser.add_argument("--rules", default="config/longform_rules.json")
     parser.add_argument("--weekly-state", default="state/weekly_stories.json")
+    parser.add_argument("--drive-blueprint", default="drive_blueprint.json")
+    parser.add_argument("--viral-long-blueprint", default="viral_long_blueprint.json")
     parser.add_argument("--output", default="longform_storyboard.json")
     parser.add_argument("--metadata-output", default="longform_metadata.json")
     parser.add_argument("--thumbnail-spec", default="thumbnail_spec.json")
     parser.add_argument("--stories", type=int, default=7)
     args = parser.parse_args()
 
-    plan = build_longform_storyboard(args.rules, args.weekly_state, story_count=args.stories)
+    plan = build_longform_storyboard(
+        args.rules,
+        args.weekly_state,
+        story_count=args.stories,
+        drive_blueprint_path=args.drive_blueprint,
+        viral_long_blueprint_path=args.viral_long_blueprint,
+    )
     meta = plan.pop("_metadata")
 
     with open(args.output, "w", encoding="utf-8") as f:

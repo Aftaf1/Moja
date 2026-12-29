@@ -81,6 +81,8 @@ def _rgb_saturation(rgb: tuple[int, int, int]) -> float:
 def _probe_video_meta(video_path: str) -> dict[str, Any]:
     dur = 0.0
     fps = 0.0
+    width = 0
+    height = 0
     has_audio = False
     ffprobe = shutil.which("ffprobe")
     if ffprobe and video_path and os.path.exists(video_path):
@@ -91,7 +93,7 @@ def _probe_video_meta(video_path: str) -> dict[str, Any]:
                     "-v",
                     "error",
                     "-show_entries",
-                    "stream=codec_type,r_frame_rate,duration:format=duration",
+                    "stream=codec_type,width,height,r_frame_rate,duration:format=duration",
                     "-of",
                     "json",
                     video_path,
@@ -109,6 +111,10 @@ def _probe_video_meta(video_path: str) -> dict[str, Any]:
                 if ctype == "audio":
                     has_audio = True
                 elif ctype == "video":
+                    if s.get("width"):
+                        width = int(s["width"])
+                    if s.get("height"):
+                        height = int(s["height"])
                     if dur <= 0 and s.get("duration") not in (None, "N/A", ""):
                         dur = float(s["duration"])
                     fr = str(s.get("r_frame_rate") or "")
@@ -120,7 +126,24 @@ def _probe_video_meta(video_path: str) -> dict[str, Any]:
                         fps = float(fr)
         except Exception:
             pass
-    return {"duration_sec": max(0.0, dur), "fps": max(0.0, fps), "has_audio": has_audio}
+    aspect = round(width / float(height), 3) if width > 0 and height > 0 else 0.0
+    if aspect >= 1.2:
+        orientation = "landscape_16x9"
+    elif 0.0 < aspect <= 0.85:
+        orientation = "portrait_9x16"
+    elif aspect > 0.0:
+        orientation = "square"
+    else:
+        orientation = "unknown"
+    return {
+        "duration_sec": max(0.0, dur),
+        "fps": max(0.0, fps),
+        "width": width,
+        "height": height,
+        "aspect_ratio": aspect,
+        "orientation": orientation,
+        "has_audio": has_audio,
+    }
 
 
 def _ffmpeg_scene_cuts(video_path: str, threshold: float = 0.30, max_sec: float | None = None) -> list[float]:
@@ -850,7 +873,11 @@ def extract_reference_blueprint(
 
     hook_vals = [m["motion_energy"] for m in motion_energy_curve if m["sec"] < 2]
     hook_energy = round(sum(hook_vals) / len(hook_vals), 2) if hook_vals else motion_summary["avg_energy"]
-    target_cpm = max(18.0, min(48.0, cuts_per_min if cuts_per_min >= 10.0 else 24.0))
+    is_long_role = role == "viral_long"
+    if is_long_role:
+        target_cpm = max(6.0, min(20.0, cuts_per_min if cuts_per_min >= 4.0 else 10.0))
+    else:
+        target_cpm = max(18.0, min(48.0, cuts_per_min if cuts_per_min >= 10.0 else 24.0))
     target_shot = round(60.0 / target_cpm, 2)
 
     blueprint = {
@@ -860,6 +887,10 @@ def extract_reference_blueprint(
         "source_path": os.path.basename(video_path),
         "available": True,
         "error": "",
+        "width": int(probe.get("width") or 0),
+        "height": int(probe.get("height") or 0),
+        "aspect_ratio": float(probe.get("aspect_ratio") or 0.0),
+        "orientation": str(probe.get("orientation") or "unknown"),
         "duration_sec": duration_sec,
         "fps": round(fps, 3),
         "cut_timestamps": cut_timestamps,
@@ -885,14 +916,191 @@ def extract_reference_blueprint(
         "recommended_pacing": {
             "target_cuts_per_min": round(target_cpm, 1),
             "target_shot_duration_sec": target_shot,
-            "hard_cut_ratio": 1.0 if cuts_per_min >= 14.0 else 0.75,
+            "hard_cut_ratio": (1.0 if cuts_per_min >= 14.0 else 0.75) if not is_long_role else (0.7 if cuts_per_min >= 10.0 else 0.5),
             "hook_energy_0_2s": hook_energy,
         },
         "extraction_method": extraction_method,
     }
+    if role == "drive" or blueprint["orientation"] == "portrait_9x16":
+        blueprint["landscape_16x9_projection"] = build_landscape_16x9_projection(blueprint)
     if output_path:
         save_blueprint(blueprint, output_path)
     return blueprint
+
+
+def build_landscape_16x9_projection(bp: dict[str, Any]) -> dict[str, Any]:
+    """Project a 9:16 portrait blueprint onto 16:9 (1920x1080) layout margins & parallax travel
+    WITHOUT altering raw vertical metrics used by MainShort.tsx."""
+    src_tz = bp.get("typography_zones") or {}
+    src_depth = bp.get("depth_motion_profile") or {}
+    src_density = bp.get("visual_density") or {}
+    src_pal = bp.get("dominant_palette") or {}
+    src_trans = bp.get("transition_types") or {}
+
+    raw_tz = float(src_tz.get("text_zone_ratio") or 0.14)
+    primary_zone = str(src_tz.get("primary_text_zone") or "mid")
+    raw_px = float(src_depth.get("parallax_score") or 0.0)
+    layer_sep = float(src_depth.get("layer_separation_ratio") or 1.0)
+    clusters = float(src_density.get("avg_subject_clusters") or 2.0)
+
+    # Wider 16:9 canvas gives text horizontal room -> lower vertical fraction & side-by-side host lane.
+    text_ratio_16x9 = round(max(0.06, min(0.32, raw_tz * 0.68)), 4)
+    parallax_scale = round(min(1.65, max(1.15, 1.0 + abs(layer_sep - 1.0) * 0.45 + 0.28)), 3)
+    scaled_parallax = round(min(100.0, raw_px * parallax_scale), 1)
+
+    if primary_zone == "top":
+        title_band = [0.06, 0.20]
+        caption_bottom = [0.80, 0.94]
+    elif primary_zone == "bottom":
+        title_band = [0.07, 0.19]
+        caption_bottom = [0.76, 0.93]
+    else:
+        title_band = [0.06, 0.21]
+        caption_bottom = [0.78, 0.94]
+
+    if clusters >= 4.0:
+        layout_hint = "wide_bento_with_corner_host"
+        stage_cols = 3
+    elif primary_zone == "bottom":
+        layout_hint = "hero_stage_with_lower_third"
+        stage_cols = 2
+    else:
+        layout_hint = "split_content_left_host_right"
+        stage_cols = 2
+
+    return {
+        "source_orientation": str(bp.get("orientation") or "portrait_9x16"),
+        "target_aspect": "16:9",
+        "target_resolution": [1920, 1080],
+        "aspect_scale_factor": round((16.0 / 9.0) / (9.0 / 16.0), 3),
+        "text_zone_ratio_16x9": text_ratio_16x9,
+        "safe_zones_16x9": {
+            "title_band": title_band,
+            "content_left": [0.05, 0.64],
+            "host_right": [0.67, 0.96],
+            "caption_bottom": caption_bottom,
+        },
+        "layout_hint": layout_hint,
+        "framing_hints": {
+            "cardMaxWidthPx": 1120,
+            "stageColumns": stage_cols,
+            "hostSlot": "right_lower_clear",
+            "captionMarginX": 140,
+            "captionMaxWidthPx": 1100,
+        },
+        "parallax_travel_scale": parallax_scale,
+        "scaled_parallax_score": scaled_parallax,
+        "style_tokens": {
+            "hex_codes": list(src_pal.get("hex_codes") or []),
+            "primary_hex": src_pal.get("primary_hex") or "",
+            "secondary_hex": src_pal.get("secondary_hex") or "",
+            "background_hex": src_pal.get("background_hex") or "",
+            "contrast_summary": dict(src_pal.get("contrast_summary") or {}),
+            "dominant_transition": src_trans.get("dominant") or "hard_cut",
+        },
+    }
+
+
+def merge_hybrid_longform_blueprint(
+    drive_bp: dict[str, Any] | None,
+    viral_long_bp: dict[str, Any] | None,
+    *,
+    output_path: str | None = None,
+) -> dict[str, Any]:
+    """Build hybrid 16:9 long-form blueprint combining:
+      - Drive short-form `drive_blueprint.json`: visual style, palette, SFX tone, transitions, `landscape_16x9_projection`
+      - Live 16:9 `viral_long_blueprint.json`: long-form pacing, cuts_per_min, avg_shot_duration_sec, motion energy curve
+    NEVER forces short-form cut rates onto long-form!
+    """
+    d_bp = drive_bp if isinstance(drive_bp, dict) and drive_bp.get("available") else {}
+    v_bp = viral_long_bp if isinstance(viral_long_bp, dict) and viral_long_bp.get("available") else {}
+
+    proj = (
+        d_bp.get("landscape_16x9_projection")
+        if isinstance(d_bp.get("landscape_16x9_projection"), dict)
+        else (build_landscape_16x9_projection(d_bp) if d_bp else build_landscape_16x9_projection({}))
+    )
+
+    # Strictly use long-form pacing from viral_long_bp (or long-form-native fallback 10 cpm / 6.0s).
+    # NEVER copy drive_bp's short-form cuts_per_min (25-45 cpm) into long-form!
+    v_cpm = float(v_bp.get("cuts_per_min") or 0.0) if v_bp else 0.0
+    if v_bp and v_cpm >= 3.0:
+        lf_cpm = round(max(6.0, min(20.0, v_cpm)), 2)
+        lf_shot = round(max(3.0, min(10.0, float(v_bp.get("avg_shot_duration_sec") or (60.0 / lf_cpm)))), 3)
+        pacing_source = "viral_long_blueprint"
+    else:
+        lf_cpm = 10.0
+        lf_shot = 6.0
+        pacing_source = "longform_native_default"
+
+    # Style, palette, transitions, SFX tone come from Drive ref (projected to 16:9)
+    d_pal = d_bp.get("dominant_palette") or {}
+    v_pal = v_bp.get("dominant_palette") or {}
+    merged_palette = dict(d_pal if d_pal.get("hex_codes") else v_pal)
+
+    d_trans = d_bp.get("transition_types") or {}
+    v_trans = v_bp.get("transition_types") or {}
+    merged_trans = {
+        "dominant": d_trans.get("dominant") or v_trans.get("dominant") or "whip_slide",
+        "counts": dict(d_trans.get("counts") or v_trans.get("counts") or {}),
+        "events": list(v_trans.get("events") or d_trans.get("events") or []),
+    }
+
+    d_audio = d_bp.get("audio_transients") or {}
+    v_audio = v_bp.get("audio_transients") or {}
+    merged_audio = {
+        "has_audio": bool(d_audio.get("has_audio") or v_audio.get("has_audio")),
+        "peak_count": int(v_audio.get("peak_count") or d_audio.get("peak_count") or 0),
+        "peaks_per_min": float(v_audio.get("peaks_per_min") or min(18.0, float(d_audio.get("peaks_per_min") or 0.0))),
+        "peaks": list(v_audio.get("peaks") or d_audio.get("peaks") or []),
+        "rms_mean_db": float(d_audio.get("rms_mean_db") or v_audio.get("rms_mean_db") or -18.0),
+        "sfx_tone_source": "drive_blueprint" if d_bp else ("viral_long_blueprint" if v_bp else "default"),
+    }
+
+    hybrid = {
+        "schema_version": SCHEMA_VERSION,
+        "format": "long",
+        "orientation": "landscape_16x9",
+        "width": 1920,
+        "height": 1080,
+        "available": bool(d_bp or v_bp),
+        "sources": {
+            "style_palette_sfx": "drive_blueprint" if d_bp else "default",
+            "pacing_motion_framing": pacing_source,
+            "short_form_cut_rate_blocked": True,
+        },
+        "cuts_per_min": lf_cpm,
+        "avg_shot_duration_sec": lf_shot,
+        "cut_timestamps": list(v_bp.get("cut_timestamps") or []),
+        "visual_density": dict(v_bp.get("visual_density") or d_bp.get("visual_density") or {}),
+        "depth_motion_profile": {
+            **dict(v_bp.get("depth_motion_profile") or d_bp.get("depth_motion_profile") or {}),
+            "parallax_travel_scale": proj["parallax_travel_scale"],
+            "scaled_parallax_score": proj["scaled_parallax_score"],
+        },
+        "transition_types": merged_trans,
+        "typography_zones": {
+            **dict(proj.get("safe_zones_16x9") or {}),
+            "text_zone_ratio": proj["text_zone_ratio_16x9"],
+            "layout_hint": proj["layout_hint"],
+            "framing_hints": dict(proj["framing_hints"]),
+        },
+        "dominant_palette": merged_palette,
+        "motion_energy_curve": list(v_bp.get("motion_energy_curve") or d_bp.get("motion_energy_curve") or []),
+        "motion_summary": dict(v_bp.get("motion_summary") or d_bp.get("motion_summary") or {}),
+        "sfx_timestamps": list(v_bp.get("sfx_timestamps") or d_bp.get("sfx_timestamps") or []),
+        "audio_transients": merged_audio,
+        "landscape_16x9_projection": proj,
+        "recommended_pacing": {
+            "target_cuts_per_min": lf_cpm,
+            "target_shot_duration_sec": lf_shot,
+            "hard_cut_ratio": 0.65,
+            "hook_energy_0_2s": float((v_bp.get("recommended_pacing") or {}).get("hook_energy_0_2s") or 0.0),
+        },
+    }
+    if output_path:
+        save_blueprint(hybrid, output_path)
+    return hybrid
 
 
 def save_blueprint(blueprint: dict[str, Any], output_path: str) -> str:
@@ -937,6 +1145,7 @@ def compare_blueprint_parity(
     ref_bp: dict[str, Any] | None,
     *,
     label: str = "drive",
+    format_mode: str = "short",
 ) -> dict[str, Any]:
     """Compare rendered MP4 blueprint across all 7 aspects against a single reference blueprint."""
     ren = rendered_bp if isinstance(rendered_bp, dict) else {}
@@ -944,6 +1153,7 @@ def compare_blueprint_parity(
     if not ren.get("available") or not ref.get("available"):
         return {
             "label": label,
+            "format_mode": format_mode,
             "status": "unavailable",
             "parity_passed": True,
             "hard_cap_triggered": False,
@@ -997,13 +1207,19 @@ def compare_blueprint_parity(
     pal_overlap = _palette_overlap_score(ren_hex, ref_hex)
 
     reasons: list[str] = []
-    if ren_cpm < 10.0 and ref_cpm >= 10.0:
-        reasons.append(f"{label}_cuts_per_min_mismatch:{ren_cpm:.1f}<10.0_vs_ref_{ref_cpm:.1f}")
-    elif ref_cpm >= 18.0 and ren_cpm < ref_cpm * 0.45:
-        reasons.append(f"{label}_cuts_density_below_45pct:{ren_cpm:.1f}_vs_ref_{ref_cpm:.1f}")
+    if format_mode == "long":
+        if ren_cpm < 4.0 and ref_cpm >= 6.0:
+            reasons.append(f"{label}_long_cuts_per_min_low:{ren_cpm:.1f}<4.0_vs_ref_{ref_cpm:.1f}")
+        if ref_shot > 0 and ren_shot > max(12.0, ref_shot * 2.5):
+            reasons.append(f"{label}_long_avg_shot_too_long:{ren_shot:.2f}s_vs_ref_{ref_shot:.2f}s")
+    else:
+        if ren_cpm < 10.0 and ref_cpm >= 10.0:
+            reasons.append(f"{label}_cuts_per_min_mismatch:{ren_cpm:.1f}<10.0_vs_ref_{ref_cpm:.1f}")
+        elif ref_cpm >= 18.0 and ren_cpm < ref_cpm * 0.45:
+            reasons.append(f"{label}_cuts_density_below_45pct:{ren_cpm:.1f}_vs_ref_{ref_cpm:.1f}")
 
-    if ref_shot > 0 and ren_shot > max(6.0, ref_shot * 2.5):
-        reasons.append(f"{label}_avg_shot_too_long:{ren_shot:.2f}s_vs_ref_{ref_shot:.2f}s")
+        if ref_shot > 0 and ren_shot > max(6.0, ref_shot * 2.5):
+            reasons.append(f"{label}_avg_shot_too_long:{ren_shot:.2f}s_vs_ref_{ref_shot:.2f}s")
 
     if ref_mot >= 8.0 and ren_mot < max(2.5, ref_mot * 0.30):
         reasons.append(f"{label}_low_motion_energy:{ren_mot:.1f}_vs_ref_{ref_mot:.1f}")
@@ -1124,6 +1340,7 @@ def build_scene_blocks_and_sfx_plan(
     viral_bp: dict[str, Any] | None = None,
     *,
     has_blender_asset: bool = False,
+    format_mode: str = "short",
 ) -> dict[str, Any]:
     """Map Drive & viral blueprints directly onto the 4 switchable Remotion scene blocks and onset-synced SFX cues."""
     dur = max(1.0, float(duration_sec or 0.0))
@@ -1136,6 +1353,7 @@ def build_scene_blocks_and_sfx_plan(
     parallax_score = float((d_bp.get("depth_motion_profile") or {}).get("parallax_score") or 0.0)
     text_ratio = float((d_bp.get("typography_zones") or {}).get("text_zone_ratio") or 0.0)
 
+    is_long = format_mode == "long"
     bounds = [0.0] + [round(float(t), 3) for t in sorted(cut_timestamps) if 0.2 < float(t) < dur - 0.2] + [round(dur, 3)]
     # Pick rotation order weighted by blueprint cues (ensures all 4 scene block types appear cleanly!)
     rotation: list[str] = ["KineticHookSlam"]
@@ -1159,7 +1377,7 @@ def build_scene_blocks_and_sfx_plan(
                 cand = rotation[(idx + 1) % len(rotation)]
             block_type = cand
             if v_trans_events:
-                trans = str(v_trans_events[(idx - 1) % len(v_trans_events)].get("type") or "hard_cut")
+                trans = str(v_trans_events[(idx - 1) % len(v_trans_events)].get("type") or ("whip_slide" if is_long else "hard_cut"))
             else:
                 trans = ("hard_cut", "whip_slide", "scale_punch", "flash")[(idx - 1) % 4]
         accent_hex = d_hex[idx % len(d_hex)] if d_hex else ""
@@ -1171,6 +1389,7 @@ def build_scene_blocks_and_sfx_plan(
                 "endSec": round(t1, 3),
                 "transition": trans,
                 "accentHex": accent_hex,
+                "format": "long" if is_long else "short",
                 "cameraMode": "parallax" if block_type == "Perspective3DStage" else ("zoom_in" if block_type == "SpotlightCropScene" else "snap"),
             }
         )
@@ -1185,7 +1404,8 @@ def build_scene_blocks_and_sfx_plan(
         t = round(float(ts), 3)
         if t < 0.05 or t > dur - 0.15:
             return
-        if any(abs(t - prev) < 0.32 for prev in used_ts):
+        min_gap = 0.85 if is_long else 0.32
+        if any(abs(t - prev) < min_gap for prev in used_ts):
             return
         k = kind if kind in SFX_FILE_MAP else "ui_pop"
         sfx_cues.append({"type": k, "file": SFX_FILE_MAP[k], "timeSec": t, "volume": round(max(0.28, min(0.35, vol)), 3), "reason": reason})
@@ -1198,7 +1418,7 @@ def build_scene_blocks_and_sfx_plan(
         if 0.25 <= pt < dur - 0.2:
             _add_cue(str(pk.get("suggested_sfx") or "ui_pop"), pt, 0.29, "viral_sfx_onset")
 
-    # 2) Guarantee crisp SFX accent aligned to hard-cut boundaries
+    # 2) Guarantee crisp SFX accent aligned to cut boundaries
     for blk in scene_blocks[1:]:
         ct = float(blk["startSec"])
         tr = blk["transition"]
@@ -1223,7 +1443,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Extract 7-aspect measurable JSON blueprint from an MP4.")
     parser.add_argument("--input", required=True, help="Path to MP4 video")
     parser.add_argument("--output", required=True, help="Path to output JSON blueprint")
-    parser.add_argument("--role", choices=["drive", "viral", "rendered", "reference"], default="reference")
+    parser.add_argument("--role", choices=["drive", "viral", "viral_long", "rendered", "reference"], default="reference")
     parser.add_argument("--max-sec", type=float, default=None, help="Optional cap in seconds (e.g., 20)")
     parser.add_argument("--sample-fps", type=float, default=12.0, help="Frame sampling rate for motion/cuts")
     args = parser.parse_args()

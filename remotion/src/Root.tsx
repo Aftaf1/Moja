@@ -1,6 +1,7 @@
 import React from "react";
 import { Composition, Still } from "remotion";
 import { DEFAULT_STORYBOARD } from "./data/defaultStoryboard";
+import { DEFAULT_MAIN_LONG_PROPS, MainLong } from "./MainLong";
 import { DEFAULT_LONGFORM_PROPS, MainLongform } from "./MainLongform";
 import { DEFAULT_THUMBNAIL_PROPS, LongformThumbnail } from "./LongformThumbnail";
 import { MainShort } from "./MainShort";
@@ -27,6 +28,25 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={1080}
         height={1920}
+      />
+
+      <Composition
+        id="MainLong"
+        component={MainLong}
+        defaultProps={DEFAULT_MAIN_LONG_PROPS}
+        calculateMetadata={({ props }) => {
+          const seconds = props?.durationSeconds || 540;
+          return {
+            durationInFrames: Math.max(FPS * 10, Math.round(seconds * FPS)),
+            fps: FPS,
+            width: 1920,
+            height: 1080,
+          };
+        }}
+        durationInFrames={FPS * 540}
+        fps={FPS}
+        width={1920}
+        height={1080}
       />
 
       <Composition

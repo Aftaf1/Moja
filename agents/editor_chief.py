@@ -617,6 +617,31 @@ def evaluate_script(
         if iss not in det["issues"]:
             det["issues"].append(iss)
 
+    # Locked Identity Anchors check (Presenter2D unaltered/unobscured + OriginalTTSVoice intact)
+    identity_check = {"passed": True, "violations": []}
+    try:
+        _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        from identity_guard import check_identity_locks
+
+        vc_details = (vc.get("ourDetails") or {}) if isinstance(vc, dict) else {}
+        vf = {
+            "characterAltered": bool(vc_details.get("characterAltered")),
+            "characterObscured": bool(vc_details.get("characterObscured")),
+            "characterCropped": bool(vc_details.get("characterCropped")),
+            "voiceAltered": bool(vc_details.get("voiceAltered")),
+        }
+        identity_check = check_identity_locks(storyboard, vision_flags=vf)
+        if not identity_check["passed"]:
+            for viol in identity_check["violations"]:
+                hf_msg = f"identity_lock_violation: {viol}"
+                if hf_msg not in det["hardFails"]:
+                    det["hardFails"].append(hf_msg)
+            det["issues"].append("Restore locked Presenter2D character (unaltered/unobscured) and en-US-AndrewMultilingualNeural voiceover.")
+    except Exception:
+        pass
+
     # Layer strongest Gemini model critique when API key is configured
     prompt = (
         f"Role: {playbook.get('persona', '')}\n"
@@ -687,6 +712,7 @@ def evaluate_script(
         "issues": issues,
         "diagnostics": det["diagnostics"],
         "audioScriptAlignment": alignment,
+        "identityLockCheck": identity_check,
         "verdictNote": verdict_note or ("Approved for human-level journalism bar." if journalism_passed else "Blocked: script fails Journalism Rubric."),
         "suggestedRewrite": suggested_rewrite,
         "journalismPassed": journalism_passed,

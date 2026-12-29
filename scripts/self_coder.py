@@ -143,12 +143,19 @@ def _propose_gemini_patch(weak_dims: list, quality_report: dict, current_rules: 
     try:
         from google import genai
 
+        import sys as _sys
+        _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _root not in _sys.path:
+            _sys.path.insert(0, _root)
+        from identity_guard import CREATIVE_FREEDOM_SCOPE, FORBIDDEN_MUTATION_KEYS, LOCKED_IDENTITY_RULE
+
         client = genai.Client(api_key=api_key)
         prompt = (
             "You are MojaWire's automated quality tuner. Given these weak video-quality dimensions "
-            "(scores 0-100, NOT views/analytics), return ONLY a JSON object with minimal config key updates "
-            "for `config/optimization_rules.json` to close the gap against reference videos. "
-            "NEVER suggest changing Presenter2D, en-US-AndrewMultilingualNeural, or data/posted_stories.json.\n"
+            "(scores 0-100, NOT views/analytics), return ONLY a JSON object with config key updates "
+            "for `config/optimization_rules.json` to close the gap against reference videos and live viral benchmarks.\n"
+            f"{LOCKED_IDENTITY_RULE}\n"
+            f"Full creative freedom keys: {json.dumps(list(CREATIVE_FREEDOM_SCOPE))}\n"
             f"Weak dimensions: {json.dumps(weak_dims)}\n"
             f"Quality report: {json.dumps(quality_report.get('comparison') or {})}\n"
             f"Current rules subset: {json.dumps(extract_winning_config(current_rules))}\n"
@@ -166,6 +173,8 @@ def _propose_gemini_patch(weak_dims: list, quality_report: dict, current_rules: 
             return {}
         clean = {}
         for k, v in obj.items():
+            if k in FORBIDDEN_MUTATION_KEYS:
+                continue
             if k in ENUM_BOUNDS and v in ENUM_BOUNDS[k]:
                 clean[k] = v
             elif k in FLOAT_BOUNDS and isinstance(v, (int, float)):
@@ -173,9 +182,9 @@ def _propose_gemini_patch(weak_dims: list, quality_report: dict, current_rules: 
                 clean[k] = _clamp(v, lo, hi)
             elif k == "textWordCountMax" and isinstance(v, (int, float)):
                 clean[k] = max(2, min(6, int(round(v))))
-            elif k == "cameraShakeOnImpact" and isinstance(v, bool):
+            elif k in ("cameraShakeOnImpact", "svgStrokeDraw", "particleBurstOnTransition") and isinstance(v, bool):
                 clean[k] = v
-            elif k == "highlightColor" and _valid_hex(v):
+            elif k in ("highlightColor", "dominantBg", "accentPrimary", "accentSecondary") and _valid_hex(v):
                 clean[k] = v.strip()
         return clean
     except Exception as exc:
@@ -389,7 +398,29 @@ def apply_bootcamp_step(
             )
             journalism_status = "passed" if journalism_passed else "failed"
 
-    passed = visual_passed and journalism_passed
+    # Locked Identity Anchors check (Presenter2D & OriginalTTSVoice)
+    id_check = {"passed": True, "violations": []}
+    try:
+        import sys as _sys
+        _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _root not in _sys.path:
+            _sys.path.insert(0, _root)
+        from identity_guard import CREATIVE_FREEDOM_SCOPE, check_identity_locks
+
+        vc_det = qr.get("ourDetails") or {}
+        id_check = check_identity_locks(
+            editing_rules=rules,
+            vision_flags={
+                "characterAltered": bool(vc_det.get("characterAltered")),
+                "characterObscured": bool(vc_det.get("characterObscured")),
+                "characterCropped": bool(vc_det.get("characterCropped")),
+                "voiceAltered": bool(vc_det.get("voiceAltered")),
+            },
+        )
+    except Exception:
+        CREATIVE_FREEDOM_SCOPE = ()
+
+    passed = visual_passed and journalism_passed and bool(id_check["passed"])
 
     state["iteration"] = int(state.get("iteration", 0)) + 1
     state["version"] = 2
@@ -398,7 +429,7 @@ def apply_bootcamp_step(
     # Snapshot winning config whenever this render strictly beats previous best_score!
     prev_best = state.get("best_score")
     new_best = (prev_best is None) or (our_score > float(prev_best))
-    if new_best:
+    if new_best and id_check["passed"]:
         state["best_score"] = our_score
         state["best_score_at"] = now_iso
         state["best_iteration"] = state["iteration"]
@@ -407,6 +438,9 @@ def apply_bootcamp_step(
     edits = []
     weak_dims = []
     rationale = []
+
+    if not id_check["passed"]:
+        rationale.append(f"IDENTITY LOCK VIOLATION blocked gate: {'; '.join(id_check['violations'])}")
 
     if passed:
         state["consecutivePasses"] = int(state.get("consecutivePasses", 0)) + 1
@@ -417,7 +451,10 @@ def apply_bootcamp_step(
             if edits and not dry_run:
                 for e in edits:
                     rules[e["key"]] = e["after"]
-                rules.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
+                constraints = rules.setdefault("constraints", {})
+                constraints["lockedComponents"] = LOCKED_COMPONENTS
+                if CREATIVE_FREEDOM_SCOPE:
+                    constraints["creativeFreedomScope"] = list(CREATIVE_FREEDOM_SCOPE)
                 rules["updatedAt"] = now_iso
                 _save_json(shorts_rules_path, rules)
             if not drive_passed:
