@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "vision_critic/renderer:config/optimization_rules.json",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -819,6 +819,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "visual_critic=False"
+    },
+    {
+      "id": "sup-20261229T164811Z-27",
+      "timestamp": "2026-12-29T16:48:11Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 23,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (6.9/10): Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.; Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 80.0,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.9/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -837,5 +864,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T16:11:52Z"
+  "updatedAt": "2026-12-29T16:48:11Z"
 }

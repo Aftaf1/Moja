@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-29 16:11 UTC
+# MojaWire Daily Optimization Audit — 2026-12-29 16:45 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -72,22 +72,22 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=12.7h < 24.0h, 0 search.list calls)`
-- Overall Video Critic: `gemini_full_video_vs_ref_keyframes` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=13.3h < 24.0h, 0 search.list calls)`
+- Overall Video Critic: `gemini_full_video_side_by_side` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`)
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_dense_keyframes_fallback` | **55.0/100** | style `62` | framing `70` | 3D depth `55` | captions `65` | polish `60` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
-| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_full_video_vs_ref_keyframes` | **79.2/100** | 2s hook `75` | pacing `85` | audio energy `80` | retention `78` | `none` |
+| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_full_video_side_by_side` | **88.8/100** | style `85` | framing `90` | 3D depth `88` | captions `92` | polish `90` | `none` |
+| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_full_video_vs_ref_keyframes` | **93.0/100** | 2s hook `95` | pacing `92` | audio energy `90` | retention `94` | `none` |
 
 ### Combined Quality Matrix
-- Target: overall `>= 90.0` / min dim `>= 82.0` / drive `>= 88.0` (`False`) / viral `>= 88.0` (`False`) | Passed: `False`
+- Target: overall `>= 90.0` / min dim `>= 82.0` / drive `>= 88.0` (`True`) / viral `>= 88.0` (`True`) | Passed: `True`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 80.6 | 87.2 | -6.6 |
-| `visualPacing` | 64.0 | 83.6 | -19.6 |
-| `captionReadability` | 83.5 | 87.6 | -4.1 |
-| `audioMix` | 89.0 | 88.0 | +1.0 |
-| `scriptTightness` | 100.0 | 86.6 | +13.4 |
-| `overallScore` | 78.0 | 86.5 | -8.5 |
+| `hookClarity` | 92.6 | 84.4 | +8.2 |
+| `visualPacing` | 87.0 | 81.6 | +5.4 |
+| `captionReadability` | 94.0 | 86.4 | +7.6 |
+| `audioMix` | 94.5 | 87.2 | +7.3 |
+| `scriptTightness` | 100.0 | 85.8 | +14.2 |
+| `overallScore` | 93.4 | 84.8 | +8.6 |

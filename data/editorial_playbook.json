@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Ensure that when dealing with privacy stories, the script explicitly calls out what data was or wasn't touched early on.",
-    "Translating technical terms like 'Enterprise accounts' to 'big company accounts' works well for non-coding listeners.",
-    "Keeping timelines clear without getting bogged down in version numbers maintains short-form momentum.",
     "Always translate enterprise-speak ('Team or Enterprise accounts') into human terms ('big company accounts') for general audiences.",
     "Ensure security-related stories explicitly clarify what data was NOT collected early in the narrative to prevent viewer anxiety.",
     "Always translate technical terms like 'Enterprise' or 'machine identifiers' into everyday equivalents like 'big company accounts' for absolute beginners.",
@@ -121,7 +118,10 @@
     "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof').",
     "Always translate abstract legal changes (like privacy policy updates) into tangible user impacts (mandatory data harvesting with no opt-out).",
     "Keep sentence structures brisk and conversational to match Vox/The Verge short-form pacing.",
-    "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts."
+    "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts.",
+    "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
+    "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
+    "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'."
   ],
-  "updatedAt": "2026-12-29T16:11:48Z"
+  "updatedAt": "2026-12-29T16:48:09Z"
 }

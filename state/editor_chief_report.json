@@ -1,23 +1,23 @@
 {
-  "generatedAt": "2026-12-29T16:11:48Z",
+  "generatedAt": "2026-12-29T16:48:09Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash-lite",
+  "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "security_negative",
   "minJournalismScore": 9.2,
-  "overallScore": 9.45,
+  "overallScore": 6.9,
   "rubricScores": {
-    "contextDepth": 9.3,
-    "clarityForNonExperts": 9.5,
-    "noRepetition": 9.4,
-    "cleanMetadata": 9.6,
-    "toneMatchedCta": 9.5
+    "contextDepth": 6.5,
+    "clarityForNonExperts": 6.0,
+    "noRepetition": 7.6,
+    "cleanMetadata": 6.5,
+    "toneMatchedCta": 7.9
   },
   "hardFails": [],
   "issues": [
-    "Always translate abstract legal changes (like privacy policy updates) into tangible user impacts (mandatory data harvesting with no opt-out).",
-    "Keep sentence structures brisk and conversational to match Vox/The Verge short-form pacing.",
-    "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts."
+    "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
+    "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
+    "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'."
   ],
   "diagnostics": {
     "novelContextWords": 209,
@@ -39,11 +39,11 @@
     "hardFails": [],
     "issues": []
   },
-  "verdictNote": "The script does an exceptional job breaking down a dense privacy policy update into a clear, highly conversational news beat suitable for a general audience. It successfully strips away legalese, explains what data is impacted (even if partially summarized in cards), and avoids hollow meta-commentary.",
-  "suggestedRewrite": "Wait \u2014 Sony just updated its PlayStation privacy policy to include mandatory AI training rules that users can't opt out of. Those changes merge old region-specific rules into a single global document. Until now, none of those versions mentioned AI. Older versions in places like Kazakhstan still show the old text, while archived US copies from March only mentioned performance tweaking. Should Sony face tighter oversight here, or wait for more proof?",
-  "journalismPassed": true,
+  "verdictNote": "Failed on sentence completion and basic context. The script cuts off multiple sentences mid-thought ('under a separate.', 'covered developing and optimizing.') and misses the core consumer story completely: Sony is reserving the right to train AI on your voice chats and gameplay recordings with zero opt-out switch.",
+  "suggestedRewrite": "Wait \u2014 PlayStation just updated its global privacy policy, and it includes new AI training rules you can't opt out of. Sony expanded its terms to cover machine learning, giving them access to personal data like your voice messages, gameplay clips, and error screenshots. Previously, policies only mentioned game optimization, but now, if you keep using your PS5, you automatically accept the new AI terms. Is it fair for consoles to auto-opt players into AI training, or should opting out be mandatory?",
+  "journalismPassed": false,
   "requireVisualCritic": true,
-  "visualCriticStatus": "failed",
-  "visualCriticPassed": false,
+  "visualCriticStatus": "passed",
+  "visualCriticPassed": true,
   "publishApproved": false
 }

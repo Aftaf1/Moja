@@ -1,6 +1,6 @@
 {
-  "consecutiveRejects": 0,
-  "lastRejectedAt": "2026-12-29T14:48:18Z",
-  "lastRejectedScore": 7.04,
+  "consecutiveRejects": 1,
+  "lastRejectedAt": "2026-12-29T16:48:09Z",
+  "lastRejectedScore": 6.9,
   "lastPassedAt": "2026-12-29T16:11:48Z"
 }
