@@ -93,7 +93,7 @@ def build_package(meta: dict, storyboard: dict, affiliates: dict, fmt: str = "sh
 
     desc_parts = [(meta.get("description") or "").strip()]
     chapters = meta.get("chapters") or storyboard.get("chapterTimestamps") or []
-    if chapters and fmt == "longform" and "00:00" not in desc_parts[0]:
+    if chapters and fmt in ("long", "longform") and "00:00" not in desc_parts[0]:
         ch_lines = ["Chapters:"]
         for c in chapters:
             ch_lines.append(f"{c['timestamp']} {c['title']}")
@@ -325,6 +325,7 @@ def upload_video(
     fmt: str = "short",
     run_mode: str = "",
     dry_run: bool = False,
+    consume_entry_dir: str = "",
     youtube_client=None,
     retry_sleep_fn=None,
 ):
@@ -364,6 +365,32 @@ def upload_video(
     if not os.path.exists(video_path):
         print(f"{video_path} missing; skipping upload.")
         return None
+
+    # Hard-fail safety guard: NEVER upload altered/obscured/cropped character, altered voice, or truncated sentences!
+    hard_violations = []
+    try:
+        from identity_guard import check_identity_locks
+
+        id_res = check_identity_locks(storyboard)
+        if not id_res["passed"]:
+            hard_violations.extend(id_res["violations"])
+        for fl in ("characterAltered", "characterObscured", "characterCropped", "voiceAltered", "identityLockFailed"):
+            if storyboard.get(fl) is True:
+                hard_violations.append(f"hard_flag:{fl}")
+    except Exception:
+        pass
+    try:
+        from ready_queue import find_truncated_sentences
+
+        trunc = find_truncated_sentences(storyboard)
+        if trunc:
+            hard_violations.extend(f"truncated:{t}" for t in trunc[:3])
+    except Exception:
+        pass
+    if hard_violations:
+        msg = f"BLOCKED upload due to hard-fail safety violation(s): {', '.join(hard_violations)}"
+        print(f"[upload] {msg}")
+        return {"skipped": True, "reason": "hard_fail_blocked", "violations": hard_violations, "postedHistoryUpdated": False}
 
     if fmt == "short" and posted_history_path:
         try:
@@ -504,6 +531,17 @@ def upload_video(
         except OSError:
             pass
 
+    queue_consumed = False
+    if consume_entry_dir:
+        try:
+            from ready_queue import consume_entry
+
+            queue_consumed = consume_entry(consume_entry_dir)
+            if queue_consumed:
+                print(f"Dequeued approved entry from ready_queue: {consume_entry_dir}")
+        except Exception as e:
+            print(f"WARN: failed to dequeue {consume_entry_dir}: {e}")
+
     logged_story = False
     if fmt == "short" and posted_history_path:
         try:
@@ -557,6 +595,7 @@ def upload_video(
         "attempts": attempts,
         "matchedTools": pkg["matchedTools"],
         "postedHistoryUpdated": logged_story,
+        "queueEntryConsumed": queue_consumed,
     }
 
 
@@ -571,7 +610,8 @@ def main():
     parser.add_argument("--pending-upload", default=DEFAULT_PENDING_UPLOAD_PATH)
     parser.add_argument("--upload-health", default=DEFAULT_UPLOAD_HEALTH_PATH)
     parser.add_argument("--run-mode", default="", choices=["", "daily", "bootcamp"])
-    parser.add_argument("--format", dest="fmt", choices=["short", "longform"], default="short")
+    parser.add_argument("--format", dest="fmt", choices=["short", "long", "longform"], default="short")
+    parser.add_argument("--consume-entry-dir", default="")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -587,6 +627,7 @@ def main():
         fmt=args.fmt,
         run_mode=args.run_mode,
         dry_run=args.dry_run,
+        consume_entry_dir=args.consume_entry_dir,
     )
 
 

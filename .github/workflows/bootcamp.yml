@@ -1,8 +1,17 @@
-name: Quality Bootcamp (30m Local Loop -> Auto-Switch to Daily)
+name: Quality Bootcamp (Sequential Clean-Runner Short + Long)
 
 on:
   workflow_dispatch:
     inputs:
+      format:
+        description: "Format to run on fresh sequential runners (short | long | both)"
+        required: false
+        default: "both"
+        type: choice
+        options:
+          - both
+          - short
+          - long
       refresh_refs:
         description: "Force refresh data/competitor_refs.json (uses search.list quota)"
         required: false
@@ -19,24 +28,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  bootcamp:
+  bootcamp-short:
+    if: github.event_name != 'workflow_dispatch' || inputs.format == 'both' || inputs.format == 'short'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check pipeline_state.json finalized gate
+      - name: Check pipeline_state.json finalized gate (short)
         id: gate
         run: |
           FINALIZED=$(python3 -c "import json, os; p='data/pipeline_state.json'; print(str(json.load(open(p)).get('finalized', False)).lower() if os.path.exists(p) else 'false')")
           echo "finalized=$FINALIZED" >> "$GITHUB_OUTPUT"
+          echo "### MojaWire Quality Bootcamp — Format: \`short\` (\`MainShort.tsx\`)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$FINALIZED" = "true" ]; then
-            echo "### MojaWire Quality Bootcamp Skipped — Finalized" >> "$GITHUB_STEP_SUMMARY"
-            echo '`data/pipeline_state.json` has `"finalized": true`. Exiting immediately so only the daily workflow continues.' >> "$GITHUB_STEP_SUMMARY"
-            echo "Pipeline finalized=true; exiting immediately."
+            echo 'Short pipeline has `"finalized": true` in `data/pipeline_state.json`; skipping short bootcamp iteration.' >> "$GITHUB_STEP_SUMMARY"
+            echo "Pipeline finalized=true; exiting bootcamp-short cleanly."
           else
-            echo "Pipeline finalized=false; running local bootcamp iteration (zero YouTube uploads)."
+            echo 'Running fresh clean-runner iteration for `format: "short"` (`1080x1920`, zero YouTube uploads).' >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Set up Node.js
@@ -80,7 +90,7 @@ jobs:
         run: |
           python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_history.json
 
-      - name: Generate storyboard (isolated temp render state)
+      - name: Generate storyboard (format=short, isolated temp render state)
         if: steps.gate.outputs.finalized != 'true'
         run: |
           python generate_scene_plan.py --input news_data.json --output storyboard.json --state /tmp/bootcamp_last_render.json --rules config/optimization_rules.json
@@ -91,7 +101,7 @@ jobs:
           python generate_sfx.py --out-dir remotion/public/sfx
           python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3 --sfx-dir remotion/public/sfx
 
-      - name: Render local bootcamp Short to output/ (NO YouTube upload)
+      - name: Render local bootcamp Short (MainShort.tsx, NO YouTube upload)
         if: steps.gate.outputs.finalized != 'true'
         run: |
           mkdir -p remotion/public output
@@ -99,9 +109,9 @@ jobs:
           cp voiceover.mp3 remotion/public/voiceover.mp3
           cd remotion
           npm install --no-audit --no-fund
-          node render.mjs --props=../storyboard.json --output=../output/bootcamp_render.mp4 --gl=angle
+          node render.mjs --composition=MainShort --props=../storyboard.json --output=../output/bootcamp_short.mp4 --gl=angle
 
-      - name: Compare rendered video quality vs. Drive refs & cached competitor_refs.json
+      - name: Compare rendered Short vs. Drive refs & live viral blueprint (7-aspect gate)
         if: steps.gate.outputs.finalized != 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -123,11 +133,14 @@ jobs:
             --refs-ttl-hours 24 \
             --pipeline-state data/pipeline_state.json \
             --our-storyboard storyboard.json \
-            --our-video output/bootcamp_render.mp4 \
+            --our-video output/bootcamp_short.mp4 \
             --quality-report state/quality_comparison.json \
             --shorts-rules config/optimization_rules.json \
             --longform-rules config/longform_rules.json \
             --retention-report state/retention_report.json \
+            --drive-blueprint-out drive_blueprint.json \
+            --viral-blueprint-out viral_blueprint.json \
+            --viral-long-blueprint-out viral_long_blueprint.json \
             --audit-out reports/latest_audit.md \
             --target-score 90 \
             --min-dimension-score 82 \
@@ -135,7 +148,7 @@ jobs:
             --min-viral-score 88 \
             $EXTRA
 
-      - name: Run Editor-in-Chief Journalism Critic (0-10 rubric + visual critic)
+      - name: Run Editor-in-Chief Journalism Critic (0-10 rubric + identity lock + visual critic)
         if: steps.gate.outputs.finalized != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -152,7 +165,7 @@ jobs:
             --update-playbook \
             --out state/editor_chief_report.json
 
-      - name: Save best_score/best_config & run self_coder.py (requires visual 90/82 + dual 88/88 + journalism >= 9.2)
+      - name: Save best_score/best_config & run self_coder.py (visual 90/82 + dual 88/88 + journalism >= 9.2)
         id: self_coder
         if: steps.gate.outputs.finalized != 'true'
         env:
@@ -165,20 +178,41 @@ jobs:
             --shorts-rules config/optimization_rules.json \
             --pipeline-state data/pipeline_state.json \
             --drive-sync-status state/drive_sync_status.json \
-            --artifact-name "mojawire-bootcamp-failed-render-${{ github.run_number }}" \
+            --artifact-name "mojawire-bootcamp-short" \
             --target-score 90 \
             --min-dimension-score 82 \
             --min-drive-score 88 \
             --min-viral-score 88 \
             --min-journalism-score 9.2
 
-      - name: Upload failed bootcamp render for preview (no YouTube clutter)
-        if: steps.gate.outputs.finalized != 'true' && steps.self_coder.outputs.passed != 'true'
+      - name: Enqueue approved Short into ready_queue/short/ (only if ALL gates pass)
+        id: queue_short
+        if: steps.gate.outputs.finalized != 'true'
+        run: |
+          python ready_queue.py enqueue \
+            --format short \
+            --video output/bootcamp_short.mp4 \
+            --metadata metadata.json \
+            --storyboard storyboard.json \
+            --quality-report state/quality_comparison.json \
+            --editor-report state/editor_chief_report.json \
+            --artifact-name "mojawire-bootcamp-short" \
+            --max-per-format 5
+
+      - name: Upload bootcamp-short artifact (mojawire-bootcamp-short)
+        if: always() && steps.gate.outputs.finalized != 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: mojawire-bootcamp-failed-render-${{ github.run_number }}
-          path: output/*.mp4
-          retention-days: 3
+          name: mojawire-bootcamp-short
+          path: |
+            output/bootcamp_short.mp4
+            storyboard.json
+            metadata.json
+            drive_blueprint.json
+            viral_blueprint.json
+            state/quality_comparison.json
+            state/editor_chief_report.json
+          retention-days: 7
           if-no-files-found: ignore
 
       - name: Run Meta-Supervisor / Founder Agent (5-line Executive Summary)
@@ -198,17 +232,183 @@ jobs:
             --storyboard storyboard.json \
             --drive-sync-status state/drive_sync_status.json
 
-      - name: Commit updated competitor cache, pipeline state, editorial playbook & supervisor decisions
+      - name: Commit short state, blueprints & approved ready_queue/short/
         if: always() && steps.gate.outputs.finalized != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/competitor_refs.json data/pipeline_state.json data/editorial_playbook.json data/supervisor_decisions.json config/optimization_rules.json state/quality_comparison.json state/editor_chief_report.json reports/latest_audit.md
-          [ -e state/editor_chief_state.json ] && git add state/editor_chief_state.json
+          for f in state/editor_chief_state.json drive_blueprint.json viral_blueprint.json viral_long_blueprint.json; do
+            [ -e "$f" ] && git add "$f"
+          done
+          git add -u ready_queue/short 2>/dev/null || true
+          if [ -d ready_queue/short ]; then
+            find ready_queue/short -type f -size -45M -exec git add {} +
+          fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore(bootcamp): update best_score, refs cache & pipeline state [skip ci]"
+            git commit -m "chore(bootcamp-short): update state, blueprints & ready_queue [skip ci]"
             git pull --rebase origin main || true
             git push origin HEAD:main
           else
-            echo "No bootcamp state changes to commit."
+            echo "No bootcamp-short state changes to commit."
+          fi
+
+  bootcamp-long:
+    needs: bootcamp-short
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.format == 'both' || inputs.format == 'long')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Print format header & check finalized_long gate
+        id: gate
+        run: |
+          FINALIZED_LONG=$(python3 -c "import json, os; p='data/pipeline_state.json'; print(str(json.load(open(p)).get('finalized_long', False)).lower() if os.path.exists(p) else 'false')")
+          echo "finalized_long=$FINALIZED_LONG" >> "$GITHUB_OUTPUT"
+          echo "### MojaWire Quality Bootcamp — Format: \`long\` (\`MainLong.tsx\`, \`1920x1080\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$FINALIZED_LONG" = "true" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo 'Long-form pipeline has `"finalized_long": true`; skipping scheduled bootcamp-long iteration.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Running fresh clean-runner iteration for `format: "long"` (`MainLong.tsx` with chunked `ffmpeg` concat & `/tmp` cleanup).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up Node.js
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+
+      - name: Set up Python
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install FFmpeg & Remotion browser deps
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Install Python deps
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Plan hybrid 16:9 long-form storyboard (drive_blueprint + viral_long_blueprint)
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          python generate_longform_plan.py \
+            --rules config/longform_rules.json \
+            --weekly-state state/weekly_stories.json \
+            --drive-blueprint drive_blueprint.json \
+            --viral-long-blueprint viral_long_blueprint.json \
+            --output longform_storyboard.json \
+            --metadata-output longform_metadata.json \
+            --thumbnail-spec thumbnail_spec.json
+
+      - name: Pre-render intro hook quality gate (longform)
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          python tools/hookscore.py --storyboard longform_storyboard.json --mode longform --fail-under 50
+
+      - name: Synthesize locked-voice long-form audio & SFX mix
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          python generate_sfx.py --out-dir remotion/public/sfx
+          python generate_longform_audio.py \
+            --storyboard longform_storyboard.json \
+            --metadata longform_metadata.json \
+            --output longform_mix.mp3 \
+            --sfx-dir remotion/public/sfx
+
+      - name: Install Remotion & copy audio
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          mkdir -p remotion/public output
+          cp longform_mix.mp3 remotion/public/longform_mix.mp3
+          cd remotion
+          npm install --no-audit --no-fund
+
+      - name: Render 1280x720 High-CTR Thumbnail
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          cd remotion
+          node render.mjs --mode still --composition LongformThumbnail --props=../thumbnail_spec.json --output=../output/bootcamp_long_thumb.jpg --gl=angle
+
+      - name: Render 1920x1080 MainLong in chunks with ffmpeg concat & /tmp cleanup
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          python render_long_chunked.py \
+            --composition MainLong \
+            --props longform_storyboard.json \
+            --output output/bootcamp_long.mp4 \
+            --audio longform_mix.mp3 \
+            --chunk-max-sec 75 \
+            --gl angle
+
+      - name: Verify long-form video & audio with ffprobe
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 output/bootcamp_long.mp4
+
+      - name: Run Editor-in-Chief & identity lock check (long-form)
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard longform_storyboard.json \
+            --playbook data/editorial_playbook.json \
+            --visual-critic-report state/quality_comparison.json \
+            --out state/editor_chief_long_report.json || true
+
+      - name: Enqueue approved Long-Form into ready_queue/long/ (only if ALL gates pass)
+        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true'
+        run: |
+          python ready_queue.py enqueue \
+            --format long \
+            --video output/bootcamp_long.mp4 \
+            --metadata longform_metadata.json \
+            --storyboard longform_storyboard.json \
+            --thumbnail output/bootcamp_long_thumb.jpg \
+            --quality-report state/quality_comparison.json \
+            --editor-report state/editor_chief_long_report.json \
+            --artifact-name "mojawire-bootcamp-long" \
+            --max-per-format 5
+
+      - name: Upload bootcamp-long artifact (mojawire-bootcamp-long)
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true')
+        uses: actions/upload-artifact@v7
+        with:
+          name: mojawire-bootcamp-long
+          path: |
+            output/bootcamp_long.mp4
+            output/bootcamp_long_thumb.jpg
+            longform_storyboard.json
+            longform_metadata.json
+            state/editor_chief_long_report.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit approved ready_queue/long/ items (<=45MB only) & long report
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -e state/editor_chief_long_report.json ] && git add state/editor_chief_long_report.json
+          git add -u ready_queue/long 2>/dev/null || true
+          if [ -d ready_queue/long ]; then
+            find ready_queue/long -type f -size -45M -exec git add {} +
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(bootcamp-long): update ready_queue/long & report [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          else
+            echo "No bootcamp-long state changes to commit."
           fi

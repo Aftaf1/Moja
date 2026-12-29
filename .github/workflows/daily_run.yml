@@ -41,7 +41,7 @@ jobs:
           python fetch_news.py --output news_data.json --metadata-output metadata.json --posted-history data/posted_history.json
           cat metadata.json
 
-      - name: Resolve best polished config from pipeline_state.json (always publish daily)
+      - name: Resolve best polished config from pipeline_state.json
         run: |
           python scripts/self_coder.py \
             --resolve-best \
@@ -59,6 +59,7 @@ jobs:
 
       - name: Editor-in-Chief Journalism Critic Gate (pre-render >= 9.2/10)
         id: editor_pre
+        continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
@@ -76,11 +77,13 @@ jobs:
             --fail-on-reject
 
       - name: Synthesize locked neural voiceover, synced SFX & ambient bed
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
         run: |
           python generate_sfx.py --out-dir remotion/public/sfx
           python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3 --sfx-dir remotion/public/sfx
 
       - name: Prepare audio & install Remotion
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
         run: |
           mkdir -p remotion/public
           cp audio_mix.mp3 remotion/public/audio_mix.mp3
@@ -89,16 +92,20 @@ jobs:
           npm install
 
       - name: Render 9:16 Animated Short with Remotion
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
         run: |
           cd remotion
-          node render.mjs --props=../storyboard.json --output=../video.mp4 --gl=angle
+          node render.mjs --composition=MainShort --props=../storyboard.json --output=../video.mp4 --gl=angle
 
       - name: Verify final video & synced audio with ffprobe
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
       - name: Editor-in-Chief + Visual Critic Final Publish Gate
         id: editor_gate
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
@@ -114,6 +121,20 @@ jobs:
             --out state/editor_chief_report.json \
             --fail-on-reject
 
+      - name: Enqueue approved Short into ready_queue/short/ (ALL gates required)
+        id: enqueue_short
+        if: steps.editor_gate.outputs.publish_approved == 'true'
+        run: |
+          python ready_queue.py enqueue \
+            --format short \
+            --video video.mp4 \
+            --metadata metadata.json \
+            --storyboard storyboard.json \
+            --quality-report state/quality_comparison.json \
+            --editor-report state/editor_chief_report.json \
+            --artifact-name "mojawire-daily-short" \
+            --max-per-format 5
+
       - name: Persist anti-repeat background & weekly story archive
         continue-on-error: true
         run: |
@@ -127,6 +148,7 @@ jobs:
           fi
 
       - name: Upload rendered Short artifact
+        if: steps.editor_pre.outputs.journalism_passed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mojawire-daily-short
@@ -137,9 +159,16 @@ jobs:
             state/last_render.json
             state/editor_chief_report.json
           retention-days: 7
+          if-no-files-found: ignore
 
-      - name: Upload AI-labeled Short to YouTube (only when Editor + Visual Critic approve)
-        if: steps.editor_gate.outputs.publish_approved == 'true'
+      - name: Peek oldest approved Short from ready_queue/short/
+        id: queue_peek
+        run: |
+          python ready_queue.py peek --format short
+
+      - name: Upload oldest approved Short from ready_queue/short/ to YouTube
+        id: yt_upload
+        if: steps.queue_peek.outputs.has_item == 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -148,16 +177,27 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python upload.py --run-mode daily --format short --video video.mp4 --metadata metadata.json --storyboard storyboard.json --posted-history data/posted_history.json
+          python upload.py \
+            --run-mode daily \
+            --format short \
+            --video "${{ steps.queue_peek.outputs.video_path }}" \
+            --metadata "${{ steps.queue_peek.outputs.metadata_path }}" \
+            --storyboard "${{ steps.queue_peek.outputs.storyboard_path }}" \
+            --posted-history data/posted_history.json \
+            --consume-entry-dir "${{ steps.queue_peek.outputs.entry_dir }}"
 
-      - name: Commit & push posted story history
-        if: success() && steps.editor_gate.outputs.publish_approved == 'true'
+      - name: Commit & push posted story history & ready_queue/short/
+        if: success() && steps.queue_peek.outputs.has_item == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/posted_history.json
+          git add -u ready_queue/short 2>/dev/null || true
+          if [ -d ready_queue/short ]; then
+            find ready_queue/short -type f -size -45M -exec git add {} +
+          fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore: log posted story"
+            git commit -m "chore: sync posted story history & ready_queue/short"
             git pull --rebase origin main || true
             git push origin HEAD:main
           else
@@ -173,15 +213,17 @@ jobs:
           meta = json.load(open("metadata.json")) if os.path.exists("metadata.json") else {}
           ec = json.load(open("state/editor_chief_report.json")) if os.path.exists("state/editor_chief_report.json") else {}
           finalized = bool(ps.get("finalized", False))
+          q_has = "${{ steps.queue_peek.outputs.has_item }}"
+          q_title = "${{ steps.queue_peek.outputs.title }}"
+          q_count = "${{ steps.queue_peek.outputs.queue_count }}"
           lines = [
-              "## MojaWire Daily Publish Summary",
-              f"- **Run Type:** `daily publish` (never held by `finalized: false`)",
+              "## MojaWire Daily Publish Summary (Format: `short`)",
+              f"- **Fresh Render Editor Score:** `{ec.get('overallScore', 'n/a')}/10` (approved=`{ec.get('publishApproved', 'n/a')}`)",
+              f"- **ready_queue/short/ Before Upload:** `{q_count}` approved buffered item(s)",
+              f"- **Published From Queue:** `{q_has}` (`{q_title or 'none — no approved item in queue'}`)",
               f"- **Best Score Used:** `{ps.get('best_score')}` (from iteration `#{ps.get('best_iteration')}`, `best_config` keys=`{len(ps.get('best_config') or {})}`)",
-              f"- **Editor-in-Chief:** `{ec.get('overallScore', 'n/a')}/10` (approved=`{ec.get('publishApproved', 'n/a')}`)",
-              f"- **Uploaded Story:** `{meta.get('title', 'N/A')}`",
-              f"- **Source URL:** {meta.get('sourceUrl', 'N/A')}",
-              f"- **Drive References Synced (last bootcamp):** `{ps.get('drive_refs_synced', 0)}`",
-              f"- **Pipeline Finalized:** `{str(finalized).lower()}`" + (" — 30-minute bootcamp will automatically resume improving quality for tomorrow's Short." if not finalized else " — running daily-only mode."),
+              f"- **Fresh Story Candidate:** `{meta.get('title', 'N/A')}`",
+              f"- **Pipeline Finalized:** `{str(finalized).lower()}`",
           ]
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
@@ -216,6 +258,10 @@ jobs:
           for f in state/editor_chief_state.json state/upload_health.json state/pending_upload.json; do
             [ -e "$f" ] && git add "$f"
           done
+          git add -u ready_queue/short 2>/dev/null || true
+          if [ -d ready_queue/short ]; then
+            find ready_queue/short -type f -size -45M -exec git add {} +
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(supervisor): log editorial & supervisor review [skip ci]"
             git pull --rebase origin main || true

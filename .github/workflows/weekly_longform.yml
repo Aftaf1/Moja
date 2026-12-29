@@ -36,20 +36,25 @@ jobs:
           pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Plan 8-10 min weekly roundup (longform_storyboard.json)
+      - name: Plan hybrid 16:9 long-form roundup (longform_storyboard.json)
         run: |
           python generate_longform_plan.py \
             --rules config/longform_rules.json \
             --weekly-state state/weekly_stories.json \
+            --drive-blueprint drive_blueprint.json \
+            --viral-long-blueprint viral_long_blueprint.json \
             --output longform_storyboard.json \
             --metadata-output longform_metadata.json \
             --thumbnail-spec thumbnail_spec.json
 
       - name: Pre-render intro hook quality gate
+        continue-on-error: true
+        id: hook_gate
         run: |
           python tools/hookscore.py --storyboard longform_storyboard.json --mode longform --fail-under 50
 
       - name: Synthesize locked-voice long-form audio & chapter timestamps
+        if: steps.hook_gate.outcome == 'success'
         run: |
           python generate_sfx.py --out-dir remotion/public/sfx
           python generate_longform_audio.py \
@@ -59,6 +64,7 @@ jobs:
             --sfx-dir remotion/public/sfx
 
       - name: Install Remotion & copy audio
+        if: steps.hook_gate.outcome == 'success'
         run: |
           mkdir -p remotion/public
           cp longform_mix.mp3 remotion/public/longform_mix.mp3
@@ -66,20 +72,58 @@ jobs:
           npm install
 
       - name: Render 1280x720 High-CTR Thumbnail
+        if: steps.hook_gate.outcome == 'success'
         run: |
           cd remotion
           node render.mjs --mode still --composition LongformThumbnail --props=../thumbnail_spec.json --output=../thumbnail.jpg --gl=angle
 
-      - name: Render 1920x1080 16:9 Weekly Roundup Video
+      - name: Render 1920x1080 MainLong in chunks with ffmpeg concat & /tmp cleanup
+        if: steps.hook_gate.outcome == 'success'
         run: |
-          cd remotion
-          node render.mjs --composition MainLongform --props=../longform_storyboard.json --output=../video_longform.mp4 --gl=angle
+          python render_long_chunked.py \
+            --composition MainLong \
+            --props longform_storyboard.json \
+            --output video_longform.mp4 \
+            --audio longform_mix.mp3 \
+            --chunk-max-sec 75 \
+            --gl angle
 
       - name: Verify video & audio with ffprobe
+        if: steps.hook_gate.outcome == 'success'
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video_longform.mp4
 
+      - name: Editor-in-Chief & identity lock gate (long-form >= 9.2/10)
+        id: editor_long
+        if: steps.hook_gate.outcome == 'success'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard longform_storyboard.json \
+            --playbook data/editorial_playbook.json \
+            --visual-critic-report state/quality_comparison.json \
+            --out state/editor_chief_long_report.json \
+            --fail-on-reject
+
+      - name: Enqueue approved Long-Form into ready_queue/long/ (ALL gates required)
+        if: steps.hook_gate.outcome == 'success' && steps.editor_long.outputs.publish_approved == 'true'
+        run: |
+          python ready_queue.py enqueue \
+            --format long \
+            --video video_longform.mp4 \
+            --metadata longform_metadata.json \
+            --storyboard longform_storyboard.json \
+            --thumbnail thumbnail.jpg \
+            --quality-report state/quality_comparison.json \
+            --editor-report state/editor_chief_long_report.json \
+            --artifact-name "mojawire-weekly-longform" \
+            --max-per-format 5
+
       - name: Upload Weekly Roundup artifact
+        if: steps.hook_gate.outcome == 'success'
         uses: actions/upload-artifact@v7
         with:
           name: mojawire-weekly-longform
@@ -88,9 +132,17 @@ jobs:
             thumbnail.jpg
             longform_storyboard.json
             longform_metadata.json
+            state/editor_chief_long_report.json
           retention-days: 14
+          if-no-files-found: ignore
 
-      - name: Upload Long-Form Roundup to YouTube (affiliates + chapters + disclosure comment)
+      - name: Peek oldest approved Long-Form from ready_queue/long/
+        id: queue_peek_long
+        run: |
+          python ready_queue.py peek --format long
+
+      - name: Upload oldest approved Long-Form from ready_queue/long/ to YouTube
+        if: steps.queue_peek_long.outputs.has_item == 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -100,9 +152,28 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python upload.py \
-            --format longform \
-            --video video_longform.mp4 \
-            --metadata longform_metadata.json \
-            --storyboard longform_storyboard.json \
-            --thumbnail thumbnail.jpg \
-            --posted-history data/posted_history.json
+            --run-mode daily \
+            --format long \
+            --video "${{ steps.queue_peek_long.outputs.video_path }}" \
+            --metadata "${{ steps.queue_peek_long.outputs.metadata_path }}" \
+            --storyboard "${{ steps.queue_peek_long.outputs.storyboard_path }}" \
+            --thumbnail "${{ steps.queue_peek_long.outputs.thumbnail_path }}" \
+            --posted-history data/posted_history.json \
+            --consume-entry-dir "${{ steps.queue_peek_long.outputs.entry_dir }}"
+
+      - name: Commit ready_queue/long/ updates (<=45MB) & report
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -e state/editor_chief_long_report.json ] && git add state/editor_chief_long_report.json
+          git add -u ready_queue/long 2>/dev/null || true
+          if [ -d ready_queue/long ]; then
+            find ready_queue/long -type f -size -45M -exec git add {} +
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(weekly-long): update ready_queue/long & report [skip ci]"
+            git pull --rebase origin main || true
+            git push origin HEAD:main || true
+          fi
