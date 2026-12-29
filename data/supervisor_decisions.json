@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "vision_critic/renderer:config/optimization_rules.json",
+  "last_bottleneck_key": "vision_critic:none",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -630,6 +630,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "visual_critic=False"
+    },
+    {
+      "id": "sup-20261229T102422Z-20",
+      "timestamp": "2026-12-29T10:24:22Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "vision_critic",
+      "bottleneckKey": "vision_critic:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 16,
+      "cooldownActive": false,
+      "diagnosis": "Visual quality below bar due to flat static cards and lack of 3D depth, causing visualCriticStatus to fail and blocking publish approval.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 86.7,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "visual_critic=False"
     }
   ],
   "safetyGuards": {
@@ -648,5 +673,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T09:28:29Z"
+  "updatedAt": "2026-12-29T10:24:22Z"
 }

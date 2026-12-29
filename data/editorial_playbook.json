@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
-    "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
     "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
     "Never treat essay titles or post headlines as product names in calls-to-action.",
     "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
@@ -121,7 +119,9 @@
     "Never repeat the exact same headline or title phrasing across consecutive visual cards or audio beats.",
     "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone.",
     "Always translate corporate PR speak ('Team or Enterprise accounts') into plain terms ('big company accounts') for general audiences.",
-    "Ensure that when dealing with privacy stories, the script explicitly calls out what data was or wasn't touched early on."
+    "Ensure that when dealing with privacy stories, the script explicitly calls out what data was or wasn't touched early on.",
+    "Translating technical terms like 'Enterprise accounts' to 'big company accounts' works well for non-coding listeners.",
+    "Keeping timelines clear without getting bogged down in version numbers maintains short-form momentum."
   ],
-  "updatedAt": "2026-12-29T09:28:26Z"
+  "updatedAt": "2026-12-29T10:24:09Z"
 }
