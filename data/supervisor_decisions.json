@@ -1,7 +1,7 @@
 {
   "version": 1,
   "last_bottleneck_key": "vision_critic:none",
-  "consecutive_bottleneck_count": 1,
+  "consecutive_bottleneck_count": 2,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -655,6 +655,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "visual_critic=False"
+    },
+    {
+      "id": "sup-20261229T112321Z-21",
+      "timestamp": "2026-12-29T11:23:21Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "vision_critic",
+      "bottleneckKey": "vision_critic:none",
+      "consecutiveBottleneckCount": 2,
+      "runsSinceLastEdit": 17,
+      "cooldownActive": false,
+      "diagnosis": "Visual critic reports visual benchmark failure due to flat static cards, duplicate layout structures, and lacking 3D isometric parallax environments.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 87.6,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "visual_critic=False"
     }
   ],
   "safetyGuards": {
@@ -673,5 +698,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T10:24:22Z"
+  "updatedAt": "2026-12-29T11:23:21Z"
 }
