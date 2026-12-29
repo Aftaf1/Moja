@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Reference Blueprint Extractor (`reference_blueprint.py`).
+"""7-Aspect Reference Blueprint Extractor (`reference_blueprint.py`).
 
-Extracts measurable structural, visual, and pacing JSON blueprints from real MP4
-videos using OpenCV, Pillow, NumPy, and ffmpeg/ffprobe:
-  - `cut_timestamps` & `cuts_per_min` (scene-change detection)
-  - `avg_shot_duration_sec`
-  - `dominant_palette` (exact `#rrggbb` hex codes + per-second `contrast_curve`)
-  - `motion_energy_curve` (frame-to-frame motion intensity per second)
+Extracts measurable structural, visual, depth/motion, typography, palette, and
+audio-transient JSON blueprints from real MP4 videos using OpenCV, Pillow,
+NumPy, and ffmpeg/ffprobe (zero paid APIs):
+
+  1) `cut_timestamps`, `cuts_per_min`, `avg_shot_duration_sec`
+  2) `visual_density` (edge density, subject/asset coverage & cluster counts)
+  3) `depth_motion_profile` (center-vs-edge parallax, flow separation, camera mode)
+  4) `transition_types` (`hard_cut`, `whip_slide`, `scale_punch`, `flash`) + `motion_energy_curve`
+  5) `typography_zones` (top/mid/bottom safe zones & `text_zone_ratio`)
+  6) `dominant_palette` (exact `#rrggbb` hex codes + luminance/contrast curve)
+  7) `sfx_timestamps` & `audio_transients` (onset peak detection + band classification)
 
 Used for:
   - Selected Drive reference MP4 -> `drive_blueprint.json`
@@ -21,18 +26,30 @@ from datetime import datetime, timezone
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 from typing import Any
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MIN_CUT_GAP_SEC = 0.35
 DEFAULT_HARD_CUT_DIFF = 28.0
 DEFAULT_HIST_CUT_DIST = 0.42
 DEFAULT_HIST_PIXEL_FLOOR = 16.0
+DEFAULT_AUDIO_SR = 16000
+SCENE_BLOCK_TYPES = (
+    "KineticHookSlam",
+    "Perspective3DStage",
+    "DataSplitScene",
+    "SpotlightCropScene",
+)
+SFX_FILE_MAP = {
+    "whoosh": "sfx/whoosh.wav",
+    "riser": "sfx/riser.wav",
+    "impact_hit": "sfx/impact_hit.wav",
+    "ui_pop": "sfx/ui_pop.wav",
+}
 
 
 def _to_hex(rgb: tuple[int, int, int] | list[int]) -> str:
@@ -61,9 +78,10 @@ def _rgb_saturation(rgb: tuple[int, int, int]) -> float:
     return (mx - mn) / float(mx)
 
 
-def _probe_video_meta(video_path: str) -> dict[str, float]:
+def _probe_video_meta(video_path: str) -> dict[str, Any]:
     dur = 0.0
     fps = 0.0
+    has_audio = False
     ffprobe = shutil.which("ffprobe")
     if ffprobe and video_path and os.path.exists(video_path):
         try:
@@ -72,10 +90,8 @@ def _probe_video_meta(video_path: str) -> dict[str, float]:
                     ffprobe,
                     "-v",
                     "error",
-                    "-select_streams",
-                    "v:0",
                     "-show_entries",
-                    "stream=r_frame_rate,duration:format=duration",
+                    "stream=codec_type,r_frame_rate,duration:format=duration",
                     "-of",
                     "json",
                     video_path,
@@ -88,21 +104,23 @@ def _probe_video_meta(video_path: str) -> dict[str, float]:
             fmt_dur = (data.get("format") or {}).get("duration")
             if fmt_dur not in (None, "N/A", ""):
                 dur = float(fmt_dur)
-            streams = data.get("streams") or []
-            if streams:
-                s0 = streams[0]
-                if dur <= 0 and s0.get("duration") not in (None, "N/A", ""):
-                    dur = float(s0["duration"])
-                fr = str(s0.get("r_frame_rate") or "")
-                if "/" in fr:
-                    num, den = fr.split("/", 1)
-                    if float(den) > 0:
-                        fps = float(num) / float(den)
-                elif fr:
-                    fps = float(fr)
+            for s in data.get("streams") or []:
+                ctype = str(s.get("codec_type") or "")
+                if ctype == "audio":
+                    has_audio = True
+                elif ctype == "video":
+                    if dur <= 0 and s.get("duration") not in (None, "N/A", ""):
+                        dur = float(s["duration"])
+                    fr = str(s.get("r_frame_rate") or "")
+                    if "/" in fr:
+                        num, den = fr.split("/", 1)
+                        if float(den) > 0:
+                            fps = float(num) / float(den)
+                    elif fr:
+                        fps = float(fr)
         except Exception:
             pass
-    return {"duration_sec": max(0.0, dur), "fps": max(0.0, fps)}
+    return {"duration_sec": max(0.0, dur), "fps": max(0.0, fps), "has_audio": has_audio}
 
 
 def _ffmpeg_scene_cuts(video_path: str, threshold: float = 0.30, max_sec: float | None = None) -> list[float]:
@@ -127,6 +145,130 @@ def _ffmpeg_scene_cuts(video_path: str, threshold: float = 0.30, max_sec: float 
         return []
 
 
+def _extract_audio_transients(video_path: str, *, max_sec: float | None = None, sr: int = DEFAULT_AUDIO_SR) -> tuple[list[float], dict[str, Any]]:
+    """Decode audio track via ffmpeg PCM pipe and detect onset transient peaks with NumPy (no paid APIs)."""
+    empty_meta = {
+        "has_audio": False,
+        "peak_count": 0,
+        "peaks_per_min": 0.0,
+        "peaks": [],
+        "rms_mean_db": -90.0,
+        "sample_rate": sr,
+    }
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or not video_path or not os.path.exists(video_path):
+        return [], empty_meta
+    try:
+        import numpy as np
+
+        cmd = [ffmpeg, "-v", "error", "-i", video_path]
+        if max_sec and max_sec > 0:
+            cmd.extend(["-t", f"{max_sec:.2f}"])
+        cmd.extend(["-vn", "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"])
+        proc = subprocess.run(cmd, capture_output=True, timeout=30, check=False)
+        if proc.returncode != 0 or not proc.stdout or len(proc.stdout) < 640:
+            return [], empty_meta
+
+        pcm = np.frombuffer(proc.stdout, dtype="<i2").astype(np.float64) / 32768.0
+        if pcm.size < 400:
+            return [], empty_meta
+        dur = pcm.size / float(sr)
+        rms_global = float(np.sqrt(np.mean(pcm ** 2)) + 1e-9)
+        rms_db = round(max(-90.0, 20.0 * math.log10(rms_global)), 2)
+
+        win_len = max(128, int(sr * 0.025))   # 25 ms
+        hop_len = max(64, int(sr * 0.0125))   # 12.5 ms
+        hann = np.hanning(win_len)
+        freqs = np.fft.rfftfreq(win_len, d=1.0 / sr)
+        low_mask = freqs < 240.0
+        high_mask = freqs >= 2200.0
+
+        energies = []
+        low_ratios = []
+        high_ratios = []
+        times = []
+        for start in range(0, pcm.size - win_len, hop_len):
+            seg = pcm[start : start + win_len]
+            rms = float(np.sqrt(np.mean(seg ** 2)))
+            energies.append(rms)
+            spec = np.abs(np.fft.rfft(seg * hann)) ** 2
+            tot = float(np.sum(spec)) + 1e-12
+            low_ratios.append(float(np.sum(spec[low_mask])) / tot)
+            high_ratios.append(float(np.sum(spec[high_mask])) / tot)
+            times.append(start / float(sr))
+
+        if len(energies) < 6:
+            empty_meta["has_audio"] = True
+            empty_meta["rms_mean_db"] = rms_db
+            return [], empty_meta
+
+        e_arr = np.asarray(energies, dtype=np.float64)
+        novelty = np.maximum(0.0, np.diff(e_arr, prepend=e_arr[0]))
+        med = float(np.median(novelty))
+        std = float(np.std(novelty))
+        mx = float(np.max(novelty))
+        if mx < 0.012:
+            empty_meta["has_audio"] = True
+            empty_meta["rms_mean_db"] = rms_db
+            return [], empty_meta
+        thresh = max(0.018, med + 1.45 * std, mx * 0.24)
+
+        peaks: list[dict[str, Any]] = []
+        sfx_ts: list[float] = []
+        for i in range(1, len(novelty) - 1):
+            val = float(novelty[i])
+            if val < thresh or val < novelty[i - 1] or val < novelty[i + 1]:
+                continue
+            ts = round(float(times[i]), 3)
+            if ts < 0.04:
+                continue
+            if sfx_ts and (ts - sfx_ts[-1]) < MIN_CUT_GAP_SEC:
+                # Keep stronger peak within refractory window
+                if val > peaks[-1]["_raw"]:
+                    sfx_ts[-1] = ts
+                    peaks[-1]["sec"] = ts
+                    peaks[-1]["_raw"] = val
+                    peaks[-1]["strength"] = round(min(1.0, val / max(mx, 1e-6)), 3)
+                continue
+            lr = float(low_ratios[i])
+            hr = float(high_ratios[i])
+            # Simple band/build classifier matching assets/sfx/ starter pack
+            pre_slice = e_arr[max(0, i - 16) : i]
+            rising_build = pre_slice.size >= 8 and float(np.mean(pre_slice[-4:])) > float(np.mean(pre_slice[:4])) * 1.45 and hr >= 0.12
+            if lr >= 0.42:
+                band, sfx_kind = "low", "impact_hit"
+            elif rising_build:
+                band, sfx_kind = "build", "riser"
+            elif hr >= 0.40:
+                band, sfx_kind = "high", "ui_pop"
+            else:
+                band, sfx_kind = "mid_wide", "whoosh"
+            sfx_ts.append(ts)
+            peaks.append(
+                {
+                    "sec": ts,
+                    "strength": round(min(1.0, val / max(mx, 1e-6)), 3),
+                    "band": band,
+                    "suggested_sfx": sfx_kind,
+                    "_raw": val,
+                }
+            )
+
+        for pk in peaks:
+            pk.pop("_raw", None)
+        peaks_per_min = round((len(sfx_ts) / max(1.0, dur)) * 60.0, 2)
+        return sfx_ts, {
+            "has_audio": True,
+            "peak_count": len(sfx_ts),
+            "peaks_per_min": peaks_per_min,
+            "peaks": peaks[:60],
+            "rms_mean_db": rms_db,
+            "sample_rate": sr,
+        }
+    except Exception:
+        return [], empty_meta
+
+
 def _extract_palette_and_roles(rgb_samples: list[Any], num_colors: int = 5) -> tuple[list[str], str, str, str]:
     """Quantize sampled RGB frames via Pillow into exact dominant hex codes + accent/bg picks."""
     if not rgb_samples:
@@ -135,7 +277,6 @@ def _extract_palette_and_roles(rgb_samples: list[Any], num_colors: int = 5) -> t
         import numpy as np
         from PIL import Image
 
-        # Stack sampled frames vertically into one mosaic strip for global quantization
         strip = np.vstack(rgb_samples)
         img = Image.fromarray(strip.astype("uint8"), mode="RGB")
         quant = img.quantize(colors=max(3, min(8, num_colors)), method=2).convert("RGB")
@@ -153,7 +294,6 @@ def _extract_palette_and_roles(rgb_samples: list[Any], num_colors: int = 5) -> t
     if not hex_codes:
         hex_codes = ["#0f172a", "#38bdf8", "#facc15"]
 
-    # Background = darkest color; primary/secondary = most vibrant distinct accents
     sorted_by_lum = sorted(rgbs, key=_rgb_luminance)
     bg_hex = _to_hex(sorted_by_lum[0]) if sorted_by_lum else hex_codes[0]
 
@@ -187,6 +327,117 @@ def _shot_durations_from_cuts(cut_timestamps: list[float], duration_sec: float) 
     return [round(bounds[i + 1] - bounds[i], 3) for i in range(len(bounds) - 1) if bounds[i + 1] > bounds[i]]
 
 
+def _measure_density_and_text_zones(gray: Any, cv2_mod: Any, np_mod: Any) -> dict[str, float]:
+    """Measure edge/asset density, foreground coverage, subject clusters, and text-band ratios."""
+    h, w = gray.shape[:2]
+    edges = cv2_mod.Canny(gray, 70, 160)
+    edge_density = float(np_mod.count_nonzero(edges)) / float(max(1, h * w))
+
+    # Foreground coverage + cluster count via dilated edge contours
+    kernel = np_mod.ones((5, 5), dtype=np_mod.uint8)
+    dilated = cv2_mod.dilate(edges, kernel, iterations=1)
+    contours, _ = cv2_mod.findContours(dilated, cv2_mod.RETR_EXTERNAL, cv2_mod.CHAIN_APPROX_SIMPLE)
+    min_area = (h * w) * 0.012
+    covered_area = 0.0
+    clusters = 0
+    for c in contours:
+        x, y, cw, ch = cv2_mod.boundingRect(c)
+        area = float(cw * ch)
+        if area >= min_area:
+            clusters += 1
+            covered_area += area
+    coverage_ratio = min(1.0, covered_area / float(max(1, h * w)))
+
+    # Horizontal text-band energy (Sobel-X emphasizes vertical strokes of glyphs)
+    sobel_x = np_mod.abs(cv2_mod.Sobel(gray, cv2_mod.CV_32F, 1, 0, ksize=3))
+    thr = max(35.0, float(np_mod.mean(sobel_x) + 1.5 * np_mod.std(sobel_x)))
+    text_mask = (sobel_x >= thr).astype(np_mod.uint8)
+    # Dilate horizontally to capture word/line bars rather than isolated noise dots
+    txt_kernel = np_mod.ones((2, 9), dtype=np_mod.uint8)
+    text_bars = cv2_mod.dilate(text_mask, txt_kernel, iterations=1)
+
+    t1 = max(1, h // 3)
+    t2 = max(t1 + 1, (2 * h) // 3)
+    top_r = float(np_mod.mean(text_bars[:t1, :]))
+    mid_r = float(np_mod.mean(text_bars[t1:t2, :]))
+    bot_r = float(np_mod.mean(text_bars[t2:, :]))
+    overall_txt = float(np_mod.mean(text_bars))
+
+    return {
+        "edge_density": round(edge_density, 4),
+        "coverage_ratio": round(coverage_ratio, 4),
+        "clusters": float(clusters),
+        "top_text": round(top_r, 4),
+        "mid_text": round(mid_r, 4),
+        "bot_text": round(bot_r, 4),
+        "text_ratio": round(overall_txt, 4),
+    }
+
+
+def _classify_transition(
+    abs_diff: float,
+    luma_delta: float,
+    center_diff: float,
+    edge_diff: float,
+    flow_stats: dict[str, float] | None,
+) -> str:
+    if abs(luma_delta) >= 36.0:
+        return "flash"
+    if flow_stats:
+        h_ratio = float(flow_stats.get("directional_ratio") or 0.0)
+        mag = float(flow_stats.get("avg_mag") or 0.0)
+        radial = float(flow_stats.get("radial_score") or 0.0)
+        if mag >= 3.2 and h_ratio >= 0.56:
+            return "whip_slide"
+        if mag >= 2.0 and (radial >= 0.42 or center_diff > edge_diff * 1.38):
+            return "scale_punch"
+    if center_diff > edge_diff * 1.48 and abs_diff >= 22.0:
+        return "scale_punch"
+    return "hard_cut"
+
+
+def _compute_flow_stats(prev_gray: Any, gray: Any, cv2_mod: Any, np_mod: Any) -> dict[str, float]:
+    """Compute compact Farneback optical flow stats for parallax/depth & transition classification."""
+    flow = cv2_mod.calcOpticalFlowFarneback(
+        prev_gray, gray, None, 0.5, 2, 11, 2, 5, 1.1, 0
+    )
+    fx = flow[..., 0]
+    fy = flow[..., 1]
+    mag = np_mod.sqrt(fx * fx + fy * fy)
+    h, w = mag.shape[:2]
+    y0, y1 = int(h * 0.25), int(h * 0.75)
+    x0, x1 = int(w * 0.25), int(w * 0.75)
+    center_mask = np_mod.zeros((h, w), dtype=bool)
+    center_mask[y0:y1, x0:x1] = True
+
+    center_flow = float(np_mod.mean(mag[center_mask])) if np_mod.any(center_mask) else 0.0
+    edge_flow = float(np_mod.mean(mag[~center_mask])) if np_mod.any(~center_mask) else 0.0
+    avg_mag = float(np_mod.mean(mag))
+    parallax_ratio = center_flow / max(0.15, edge_flow)
+
+    mean_fx = float(np_mod.mean(fx))
+    mean_fy = float(np_mod.mean(fy))
+    directional_ratio = math.hypot(mean_fx, mean_fy) / max(0.15, avg_mag)
+
+    # Radial divergence proxy for zoom/scale punch
+    yy, xx = np_mod.mgrid[0:h, 0:w]
+    cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+    rx = xx - cx
+    ry = yy - cy
+    rnorm = np_mod.sqrt(rx * rx + ry * ry) + 1e-6
+    radial_proj = (fx * (rx / rnorm) + fy * (ry / rnorm))
+    radial_score = abs(float(np_mod.mean(radial_proj))) / max(0.15, avg_mag)
+
+    return {
+        "avg_mag": round(avg_mag, 3),
+        "center_flow": round(center_flow, 3),
+        "edge_flow": round(edge_flow, 3),
+        "parallax_ratio": round(min(6.0, parallax_ratio), 3),
+        "directional_ratio": round(min(1.0, directional_ratio), 3),
+        "radial_score": round(min(1.0, radial_score), 3),
+    }
+
+
 def _empty_blueprint(video_path: str, role: str, reason: str) -> dict[str, Any]:
     return {
         "schema_version": SCHEMA_VERSION,
@@ -201,6 +452,36 @@ def _empty_blueprint(video_path: str, role: str, reason: str) -> dict[str, Any]:
         "cut_count": 0,
         "cuts_per_min": 0.0,
         "avg_shot_duration_sec": 0.0,
+        "visual_density": {
+            "avg_edge_density": 0.0,
+            "avg_frame_coverage_ratio": 0.0,
+            "avg_subject_clusters": 0.0,
+            "density_curve": [],
+        },
+        "depth_motion_profile": {
+            "parallax_score": 0.0,
+            "layer_separation_ratio": 1.0,
+            "avg_flow_magnitude": 0.0,
+            "dominant_camera_mode": "static",
+            "per_sec": [],
+        },
+        "transition_types": {
+            "events": [],
+            "counts": {"hard_cut": 0, "whip_slide": 0, "scale_punch": 0, "flash": 0},
+            "dominant": "hard_cut",
+        },
+        "typography_zones": {
+            "text_zone_ratio": 0.0,
+            "top_band_ratio": 0.0,
+            "mid_band_ratio": 0.0,
+            "bottom_band_ratio": 0.0,
+            "primary_text_zone": "mid",
+            "safe_zones": {
+                "top": [0.06, 0.30],
+                "mid": [0.38, 0.64],
+                "bottom": [0.68, 0.94],
+            },
+        },
         "dominant_palette": {
             "hex_codes": [],
             "primary_hex": "",
@@ -221,6 +502,15 @@ def _empty_blueprint(video_path: str, role: str, reason: str) -> dict[str, Any]:
             "min_energy": 0.0,
             "energy_std": 0.0,
         },
+        "sfx_timestamps": [],
+        "audio_transients": {
+            "has_audio": False,
+            "peak_count": 0,
+            "peaks_per_min": 0.0,
+            "peaks": [],
+            "rms_mean_db": -90.0,
+            "sample_rate": DEFAULT_AUDIO_SR,
+        },
         "recommended_pacing": {
             "target_cuts_per_min": 0.0,
             "target_shot_duration_sec": 0.0,
@@ -239,7 +529,7 @@ def extract_reference_blueprint(
     max_sec: float | None = None,
     sample_fps: float = 12.0,
 ) -> dict[str, Any]:
-    """Extract measurable scene cuts, shot duration, dominant palette/contrast curve, and motion energy curve."""
+    """Extract all 7 measurable aspects from an MP4 video."""
     if not video_path or not os.path.exists(video_path):
         bp = _empty_blueprint(video_path, role, "missing_video_file")
         if output_path:
@@ -248,13 +538,18 @@ def extract_reference_blueprint(
 
     probe = _probe_video_meta(video_path)
     cut_timestamps: list[float] = []
+    transition_events: list[dict[str, Any]] = []
     motion_buckets: dict[int, list[float]] = {}
     contrast_buckets: dict[int, list[tuple[float, float, float]]] = {}
+    density_buckets: dict[int, list[dict[str, float]]] = {}
+    depth_buckets: dict[int, list[dict[str, float]]] = {}
     palette_samples: list[Any] = []
     last_palette_sec = -1
+    last_density_sec = -1
+    last_flow_idx = -999
     duration_sec = probe["duration_sec"]
     fps = probe["fps"]
-    extraction_method = "opencv_hsv_scene"
+    extraction_method = "opencv_7aspect_v2"
 
     try:
         import cv2
@@ -274,7 +569,9 @@ def extract_reference_blueprint(
 
         prev_gray = None
         prev_hist = None
+        prev_luma = 0.0
         frame_idx = 0
+        sample_idx = 0
         last_sec_seen = 0.0
         while True:
             ok, bgr = cap.read()
@@ -308,24 +605,66 @@ def extract_reference_blueprint(
                 palette_samples.append(cv2.resize(small_rgb, (96, 54), interpolation=cv2.INTER_AREA))
                 last_palette_sec = sec_bin
 
+            if sec_bin != last_density_sec:
+                dm = _measure_density_and_text_zones(gray, cv2, np)
+                density_buckets.setdefault(sec_bin, []).append(dm)
+                last_density_sec = sec_bin
+
             if prev_gray is not None and prev_hist is not None:
-                abs_diff = float(np.mean(cv2.absdiff(gray, prev_gray)))
+                diff_map = cv2.absdiff(gray, prev_gray)
+                abs_diff = float(np.mean(diff_map))
                 hist_dist = float(cv2.compareHist(prev_hist, hist, cv2.HISTCMP_BHATTACHARYYA))
-                # Normalize motion energy smoothly onto 0..100 scale (frame diff of ~64 ~= 100)
                 energy = min(100.0, round(abs_diff * 1.56, 2))
                 motion_buckets.setdefault(sec_bin, []).append(energy)
+
+                cy0, cy1 = int(th * 0.25), int(th * 0.75)
+                cx0, cx1 = int(tw * 0.25), int(tw * 0.75)
+                c_mask = np.zeros((th, tw), dtype=bool)
+                c_mask[cy0:cy1, cx0:cx1] = True
+                center_diff = float(np.mean(diff_map[c_mask]))
+                edge_diff = float(np.mean(diff_map[~c_mask]))
+                luma_delta = mean_luma - prev_luma
 
                 is_cut = (abs_diff >= DEFAULT_HARD_CUT_DIFF) or (
                     hist_dist >= DEFAULT_HIST_CUT_DIST and abs_diff >= DEFAULT_HIST_PIXEL_FLOOR
                 )
+                flow_stats = None
+                if is_cut or (sample_idx - last_flow_idx) >= 3:
+                    try:
+                        # Compute flow on compact 80px wide buffer for fast reliable CI extraction
+                        fw = 80
+                        fh = max(40, int(round((th / float(tw)) * fw)))
+                        flow_stats = _compute_flow_stats(
+                            cv2.resize(prev_gray, (fw, fh), interpolation=cv2.INTER_AREA),
+                            cv2.resize(gray, (fw, fh), interpolation=cv2.INTER_AREA),
+                            cv2,
+                            np,
+                        )
+                        depth_buckets.setdefault(sec_bin, []).append(flow_stats)
+                        last_flow_idx = sample_idx
+                    except Exception:
+                        flow_stats = None
+
                 if is_cut and ts >= 0.12 and (not cut_timestamps or (ts - cut_timestamps[-1]) >= MIN_CUT_GAP_SEC):
-                    cut_timestamps.append(round(ts, 3))
+                    t_round = round(ts, 3)
+                    cut_timestamps.append(t_round)
+                    t_type = _classify_transition(abs_diff, luma_delta, center_diff, edge_diff, flow_stats)
+                    transition_events.append(
+                        {
+                            "sec": t_round,
+                            "type": t_type,
+                            "diff_score": round(abs_diff, 2),
+                            "luma_delta": round(luma_delta, 2),
+                        }
+                    )
             else:
                 motion_buckets.setdefault(sec_bin, [])
 
             prev_gray = gray
             prev_hist = hist
+            prev_luma = mean_luma
             frame_idx += 1
+            sample_idx += 1
 
         cap.release()
         if duration_sec <= 0 and last_sec_seen > 0:
@@ -335,35 +674,32 @@ def extract_reference_blueprint(
         if frame_idx == 0:
             raise RuntimeError("cv2_zero_frames")
     except Exception:
-        # Fallback cleanly to ffmpeg scene detection if OpenCV fails to decode
         extraction_method = "ffmpeg_scene"
         cut_timestamps = _ffmpeg_scene_cuts(video_path, max_sec=max_sec)
+        transition_events = [{"sec": ts, "type": "hard_cut", "diff_score": 0.0, "luma_delta": 0.0} for ts in cut_timestamps]
         if max_sec and max_sec > 0 and duration_sec > 0:
             duration_sec = min(duration_sec, float(max_sec))
 
-    # Optionally union ffmpeg cuts when OpenCV found 0 on high-contrast compressed clips?
-    # Keep OpenCV primary so synthetic/rendered hard cuts match real pixel diffs accurately.
     duration_sec = round(max(0.0, duration_sec), 3)
     cut_count = len(cut_timestamps)
     cuts_per_min = round((cut_count / max(1.0, duration_sec)) * 60.0, 2) if duration_sec > 0 else 0.0
     shot_durs = _shot_durations_from_cuts(cut_timestamps, duration_sec)
     avg_shot_sec = round(sum(shot_durs) / len(shot_durs), 3) if shot_durs else round(duration_sec, 3)
 
+    # Aspect 6: Dominant palette + contrast curve
     hex_codes, primary_hex, secondary_hex, bg_hex = _extract_palette_and_roles(palette_samples, num_colors=5)
-
     contrast_curve = []
     for sec in sorted(contrast_buckets):
         rows = contrast_buckets[sec]
-        if not rows:
-            continue
-        contrast_curve.append(
-            {
-                "sec": int(sec),
-                "mean_luma": round(sum(r[0] for r in rows) / len(rows), 2),
-                "contrast_std": round(sum(r[1] for r in rows) / len(rows), 2),
-                "dynamic_range": round(sum(r[2] for r in rows) / len(rows), 2),
-            }
-        )
+        if rows:
+            contrast_curve.append(
+                {
+                    "sec": int(sec),
+                    "mean_luma": round(sum(r[0] for r in rows) / len(rows), 2),
+                    "contrast_std": round(sum(r[1] for r in rows) / len(rows), 2),
+                    "dynamic_range": round(sum(r[2] for r in rows) / len(rows), 2),
+                }
+            )
     c_stds = [c["contrast_std"] for c in contrast_curve]
     c_lumas = [c["mean_luma"] for c in contrast_curve]
     contrast_summary = {
@@ -371,6 +707,117 @@ def extract_reference_blueprint(
         "avg_contrast_std": round(sum(c_stds) / len(c_stds), 2) if c_stds else 0.0,
         "peak_contrast_std": round(max(c_stds), 2) if c_stds else 0.0,
         "min_contrast_std": round(min(c_stds), 2) if c_stds else 0.0,
+    }
+
+    # Aspect 2 & 5: Visual density & typography safe zones
+    density_curve = []
+    top_vals, mid_vals, bot_vals, txt_vals = [], [], [], []
+    edge_vals, cov_vals, clus_vals = [], [], []
+    for sec in sorted(density_buckets):
+        rows = density_buckets[sec]
+        if not rows:
+            continue
+        ed = sum(r["edge_density"] for r in rows) / len(rows)
+        cv = sum(r["coverage_ratio"] for r in rows) / len(rows)
+        cl = sum(r["clusters"] for r in rows) / len(rows)
+        edge_vals.append(ed)
+        cov_vals.append(cv)
+        clus_vals.append(cl)
+        top_vals.append(sum(r["top_text"] for r in rows) / len(rows))
+        mid_vals.append(sum(r["mid_text"] for r in rows) / len(rows))
+        bot_vals.append(sum(r["bot_text"] for r in rows) / len(rows))
+        txt_vals.append(sum(r["text_ratio"] for r in rows) / len(rows))
+        density_curve.append(
+            {
+                "sec": int(sec),
+                "edge_density": round(ed, 4),
+                "coverage_ratio": round(cv, 4),
+                "clusters": round(cl, 2),
+            }
+        )
+    visual_density = {
+        "avg_edge_density": round(sum(edge_vals) / len(edge_vals), 4) if edge_vals else 0.0,
+        "avg_frame_coverage_ratio": round(sum(cov_vals) / len(cov_vals), 4) if cov_vals else 0.0,
+        "avg_subject_clusters": round(sum(clus_vals) / len(clus_vals), 2) if clus_vals else 0.0,
+        "density_curve": density_curve,
+    }
+    avg_top_t = round(sum(top_vals) / len(top_vals), 4) if top_vals else 0.0
+    avg_mid_t = round(sum(mid_vals) / len(mid_vals), 4) if mid_vals else 0.0
+    avg_bot_t = round(sum(bot_vals) / len(bot_vals), 4) if bot_vals else 0.0
+    avg_txt_r = round(sum(txt_vals) / len(txt_vals), 4) if txt_vals else 0.0
+    band_map = {"top": avg_top_t, "mid": avg_mid_t, "bottom": avg_bot_t}
+    primary_text_zone = max(band_map, key=band_map.get) if avg_txt_r > 0.005 else "mid"
+    typography_zones = {
+        "text_zone_ratio": avg_txt_r,
+        "top_band_ratio": avg_top_t,
+        "mid_band_ratio": avg_mid_t,
+        "bottom_band_ratio": avg_bot_t,
+        "primary_text_zone": primary_text_zone,
+        "safe_zones": {
+            "top": [0.06, 0.30],
+            "mid": [0.38, 0.64],
+            "bottom": [0.68, 0.94],
+        },
+    }
+
+    # Aspect 3: Depth & parallax motion profile
+    depth_per_sec = []
+    all_cflow, all_eflow, all_prat, all_mag, all_dir, all_rad = [], [], [], [], [], []
+    for sec in sorted(depth_buckets):
+        rows = depth_buckets[sec]
+        if not rows:
+            continue
+        cf = sum(r["center_flow"] for r in rows) / len(rows)
+        ef = sum(r["edge_flow"] for r in rows) / len(rows)
+        pr = sum(r["parallax_ratio"] for r in rows) / len(rows)
+        mg = sum(r["avg_mag"] for r in rows) / len(rows)
+        dr = sum(r["directional_ratio"] for r in rows) / len(rows)
+        rd = sum(r["radial_score"] for r in rows) / len(rows)
+        all_cflow.append(cf)
+        all_eflow.append(ef)
+        all_prat.append(pr)
+        all_mag.append(mg)
+        all_dir.append(dr)
+        all_rad.append(rd)
+        depth_per_sec.append(
+            {
+                "sec": int(sec),
+                "center_flow": round(cf, 3),
+                "edge_flow": round(ef, 3),
+                "parallax_ratio": round(pr, 3),
+            }
+        )
+    avg_mag_v = sum(all_mag) / len(all_mag) if all_mag else 0.0
+    avg_pr_v = sum(all_prat) / len(all_prat) if all_prat else 1.0
+    avg_dir_v = sum(all_dir) / len(all_dir) if all_dir else 0.0
+    avg_rad_v = sum(all_rad) / len(all_rad) if all_rad else 0.0
+    parallax_score = round(min(100.0, abs(avg_pr_v - 1.0) * 60.0 + avg_mag_v * 14.0), 1) if all_mag else 0.0
+    if avg_mag_v < 0.22:
+        cam_mode = "static"
+    elif avg_dir_v >= 0.55:
+        cam_mode = "pan"
+    elif avg_rad_v >= 0.42:
+        cam_mode = "zoom_in"
+    else:
+        cam_mode = "parallax"
+    depth_motion_profile = {
+        "parallax_score": parallax_score,
+        "layer_separation_ratio": round(avg_pr_v, 3),
+        "avg_flow_magnitude": round(avg_mag_v, 3),
+        "dominant_camera_mode": cam_mode,
+        "per_sec": depth_per_sec,
+    }
+
+    # Aspect 4: Transition types + motion energy curve
+    t_counts = {"hard_cut": 0, "whip_slide": 0, "scale_punch": 0, "flash": 0}
+    for ev in transition_events:
+        k = ev["type"] if ev["type"] in t_counts else "hard_cut"
+        t_counts[k] += 1
+    dominant_trans = max(t_counts, key=t_counts.get) if transition_events else "hard_cut"
+    transition_types = {
+        "events": transition_events,
+        "counts": t_counts,
+        "dominant": dominant_trans,
     }
 
     motion_energy_curve = []
@@ -398,6 +845,9 @@ def extract_reference_blueprint(
     else:
         motion_summary = {"avg_energy": 0.0, "peak_energy": 0.0, "min_energy": 0.0, "energy_std": 0.0}
 
+    # Aspect 7: SFX timestamps & audio transient peaks
+    sfx_timestamps, audio_transients = _extract_audio_transients(video_path, max_sec=max_sec)
+
     hook_vals = [m["motion_energy"] for m in motion_energy_curve if m["sec"] < 2]
     hook_energy = round(sum(hook_vals) / len(hook_vals), 2) if hook_vals else motion_summary["avg_energy"]
     target_cpm = max(18.0, min(48.0, cuts_per_min if cuts_per_min >= 10.0 else 24.0))
@@ -416,6 +866,10 @@ def extract_reference_blueprint(
         "cut_count": cut_count,
         "cuts_per_min": cuts_per_min,
         "avg_shot_duration_sec": avg_shot_sec,
+        "visual_density": visual_density,
+        "depth_motion_profile": depth_motion_profile,
+        "transition_types": transition_types,
+        "typography_zones": typography_zones,
         "dominant_palette": {
             "hex_codes": hex_codes,
             "primary_hex": primary_hex,
@@ -426,6 +880,8 @@ def extract_reference_blueprint(
         },
         "motion_energy_curve": motion_energy_curve,
         "motion_summary": motion_summary,
+        "sfx_timestamps": sfx_timestamps,
+        "audio_transients": audio_transients,
         "recommended_pacing": {
             "target_cuts_per_min": round(target_cpm, 1),
             "target_shot_duration_sec": target_shot,
@@ -482,7 +938,7 @@ def compare_blueprint_parity(
     *,
     label: str = "drive",
 ) -> dict[str, Any]:
-    """Compare rendered MP4 blueprint against a single reference blueprint (Drive OR viral)."""
+    """Compare rendered MP4 blueprint across all 7 aspects against a single reference blueprint."""
     ren = rendered_bp if isinstance(rendered_bp, dict) else {}
     ref = ref_bp if isinstance(ref_bp, dict) else {}
     if not ren.get("available") or not ref.get("available"):
@@ -501,8 +957,18 @@ def compare_blueprint_parity(
             "motion_energy_rendered": float((ren.get("motion_summary") or {}).get("avg_energy") or 0.0),
             "motion_energy_ref": float((ref.get("motion_summary") or {}).get("avg_energy") or 0.0),
             "motion_energy_ratio": None,
+            "edge_density_rendered": float((ren.get("visual_density") or {}).get("avg_edge_density") or 0.0),
+            "edge_density_ref": float((ref.get("visual_density") or {}).get("avg_edge_density") or 0.0),
+            "parallax_rendered": float((ren.get("depth_motion_profile") or {}).get("parallax_score") or 0.0),
+            "parallax_ref": float((ref.get("depth_motion_profile") or {}).get("parallax_score") or 0.0),
+            "text_zone_ratio_rendered": float((ren.get("typography_zones") or {}).get("text_zone_ratio") or 0.0),
+            "text_zone_ratio_ref": float((ref.get("typography_zones") or {}).get("text_zone_ratio") or 0.0),
             "contrast_std_rendered": float(((ren.get("dominant_palette") or {}).get("contrast_summary") or {}).get("avg_contrast_std") or 0.0),
             "contrast_std_ref": float(((ref.get("dominant_palette") or {}).get("contrast_summary") or {}).get("avg_contrast_std") or 0.0),
+            "sfx_peaks_per_min_rendered": float((ren.get("audio_transients") or {}).get("peaks_per_min") or 0.0),
+            "sfx_peaks_per_min_ref": float((ref.get("audio_transients") or {}).get("peaks_per_min") or 0.0),
+            "transition_types_rendered": dict((ren.get("transition_types") or {}).get("counts") or {}),
+            "transition_types_ref": dict((ref.get("transition_types") or {}).get("counts") or {}),
             "palette_overlap_score": 0.0,
         }
 
@@ -512,8 +978,16 @@ def compare_blueprint_parity(
     ref_shot = float(ref.get("avg_shot_duration_sec") or 0.0)
     ren_mot = float((ren.get("motion_summary") or {}).get("avg_energy") or 0.0)
     ref_mot = float((ref.get("motion_summary") or {}).get("avg_energy") or 0.0)
+    ren_ed = float((ren.get("visual_density") or {}).get("avg_edge_density") or 0.0)
+    ref_ed = float((ref.get("visual_density") or {}).get("avg_edge_density") or 0.0)
+    ren_px = float((ren.get("depth_motion_profile") or {}).get("parallax_score") or 0.0)
+    ref_px = float((ref.get("depth_motion_profile") or {}).get("parallax_score") or 0.0)
+    ren_tz = float((ren.get("typography_zones") or {}).get("text_zone_ratio") or 0.0)
+    ref_tz = float((ref.get("typography_zones") or {}).get("text_zone_ratio") or 0.0)
     ren_cstd = float(((ren.get("dominant_palette") or {}).get("contrast_summary") or {}).get("avg_contrast_std") or 0.0)
     ref_cstd = float(((ref.get("dominant_palette") or {}).get("contrast_summary") or {}).get("avg_contrast_std") or 0.0)
+    ren_sfx = float((ren.get("audio_transients") or {}).get("peaks_per_min") or 0.0)
+    ref_sfx = float((ref.get("audio_transients") or {}).get("peaks_per_min") or 0.0)
     ren_hex = list((ren.get("dominant_palette") or {}).get("hex_codes") or [])
     ref_hex = list((ref.get("dominant_palette") or {}).get("hex_codes") or [])
 
@@ -523,7 +997,7 @@ def compare_blueprint_parity(
     pal_overlap = _palette_overlap_score(ren_hex, ref_hex)
 
     reasons: list[str] = []
-    if ref_cpm >= 10.0 and ren_cpm < 10.0:
+    if ren_cpm < 10.0 and ref_cpm >= 10.0:
         reasons.append(f"{label}_cuts_per_min_mismatch:{ren_cpm:.1f}<10.0_vs_ref_{ref_cpm:.1f}")
     elif ref_cpm >= 18.0 and ren_cpm < ref_cpm * 0.45:
         reasons.append(f"{label}_cuts_density_below_45pct:{ren_cpm:.1f}_vs_ref_{ref_cpm:.1f}")
@@ -550,8 +1024,18 @@ def compare_blueprint_parity(
         "motion_energy_rendered": round(ren_mot, 2),
         "motion_energy_ref": round(ref_mot, 2),
         "motion_energy_ratio": mot_ratio,
+        "edge_density_rendered": round(ren_ed, 4),
+        "edge_density_ref": round(ref_ed, 4),
+        "parallax_rendered": round(ren_px, 1),
+        "parallax_ref": round(ref_px, 1),
+        "text_zone_ratio_rendered": round(ren_tz, 4),
+        "text_zone_ratio_ref": round(ref_tz, 4),
         "contrast_std_rendered": round(ren_cstd, 2),
         "contrast_std_ref": round(ref_cstd, 2),
+        "sfx_peaks_per_min_rendered": round(ren_sfx, 2),
+        "sfx_peaks_per_min_ref": round(ref_sfx, 2),
+        "transition_types_rendered": dict((ren.get("transition_types") or {}).get("counts") or {}),
+        "transition_types_ref": dict((ref.get("transition_types") or {}).get("counts") or {}),
         "palette_overlap_score": pal_overlap,
     }
 
@@ -604,7 +1088,6 @@ def build_cut_timestamps_from_blueprints(
     step = max(min_gap_sec, min(max_gap_sec, target_shot))
 
     raw_cuts: list[float] = list(anchors)
-    # Use measured viral cut intervals directly when available (tiled cleanly across our story duration)
     measured = [float(t) for t in (v_bp.get("cut_timestamps") or []) if float(t) >= 0.4]
     if len(measured) >= 2:
         intervals = []
@@ -625,7 +1108,6 @@ def build_cut_timestamps_from_blueprints(
             raw_cuts.append(round(cur, 3))
             cur += step
 
-    # Merge & enforce minimum spacing so cuts stay punchy without strobing
     merged: list[float] = []
     for ts in sorted(raw_cuts):
         if ts < 0.35 or ts >= dur - 0.35:
@@ -635,8 +1117,110 @@ def build_cut_timestamps_from_blueprints(
     return merged
 
 
+def build_scene_blocks_and_sfx_plan(
+    duration_sec: float,
+    cut_timestamps: list[float],
+    drive_bp: dict[str, Any] | None = None,
+    viral_bp: dict[str, Any] | None = None,
+    *,
+    has_blender_asset: bool = False,
+) -> dict[str, Any]:
+    """Map Drive & viral blueprints directly onto the 4 switchable Remotion scene blocks and onset-synced SFX cues."""
+    dur = max(1.0, float(duration_sec or 0.0))
+    d_bp = drive_bp if isinstance(drive_bp, dict) and drive_bp.get("available") else {}
+    v_bp = viral_bp if isinstance(viral_bp, dict) and viral_bp.get("available") else {}
+
+    v_trans_events = list(((v_bp.get("transition_types") or {}).get("events")) or [])
+    d_palette = d_bp.get("dominant_palette") or {}
+    d_hex = [h for h in (d_palette.get("hex_codes") or []) if isinstance(h, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", h)]
+    parallax_score = float((d_bp.get("depth_motion_profile") or {}).get("parallax_score") or 0.0)
+    text_ratio = float((d_bp.get("typography_zones") or {}).get("text_zone_ratio") or 0.0)
+
+    bounds = [0.0] + [round(float(t), 3) for t in sorted(cut_timestamps) if 0.2 < float(t) < dur - 0.2] + [round(dur, 3)]
+    # Pick rotation order weighted by blueprint cues (ensures all 4 scene block types appear cleanly!)
+    rotation: list[str] = ["KineticHookSlam"]
+    if has_blender_asset or parallax_score >= 12.0:
+        rotation.extend(["Perspective3DStage", "DataSplitScene", "SpotlightCropScene"])
+    elif text_ratio >= 0.08:
+        rotation.extend(["DataSplitScene", "Perspective3DStage", "SpotlightCropScene"])
+    else:
+        rotation.extend(["SpotlightCropScene", "Perspective3DStage", "DataSplitScene"])
+
+    scene_blocks: list[dict[str, Any]] = []
+    for idx in range(len(bounds) - 1):
+        t0, t1 = bounds[idx], bounds[idx + 1]
+        if idx == 0:
+            block_type = "KineticHookSlam"
+            trans = "hard_cut"
+        else:
+            # Never repeat the same scene block back-to-back
+            cand = rotation[idx % len(rotation)]
+            if cand == scene_blocks[-1]["blockType"]:
+                cand = rotation[(idx + 1) % len(rotation)]
+            block_type = cand
+            if v_trans_events:
+                trans = str(v_trans_events[(idx - 1) % len(v_trans_events)].get("type") or "hard_cut")
+            else:
+                trans = ("hard_cut", "whip_slide", "scale_punch", "flash")[(idx - 1) % 4]
+        accent_hex = d_hex[idx % len(d_hex)] if d_hex else ""
+        scene_blocks.append(
+            {
+                "index": idx,
+                "blockType": block_type,
+                "startSec": round(t0, 3),
+                "endSec": round(t1, 3),
+                "transition": trans,
+                "accentHex": accent_hex,
+                "cameraMode": "parallax" if block_type == "Perspective3DStage" else ("zoom_in" if block_type == "SpotlightCropScene" else "snap"),
+            }
+        )
+
+    # Onset-synced SFX cues mapped directly from viral sfx_timestamps + hard cuts (ducked cleanly under VO)
+    sfx_cues: list[dict[str, Any]] = [
+        {"type": "impact_hit", "file": SFX_FILE_MAP["impact_hit"], "timeSec": 0.0, "volume": 0.24, "reason": "hook_slam_start"}
+    ]
+    used_ts = [0.0]
+
+    def _add_cue(kind: str, ts: float, vol: float, reason: str) -> None:
+        t = round(float(ts), 3)
+        if t < 0.05 or t > dur - 0.15:
+            return
+        if any(abs(t - prev) < 0.32 for prev in used_ts):
+            return
+        k = kind if kind in SFX_FILE_MAP else "ui_pop"
+        sfx_cues.append({"type": k, "file": SFX_FILE_MAP[k], "timeSec": t, "volume": round(vol, 3), "reason": reason})
+        used_ts.append(t)
+
+    # 1) Map extracted viral audio onset peaks tiled within duration
+    v_peaks = list(((v_bp.get("audio_transients") or {}).get("peaks")) or [])
+    for pk in v_peaks:
+        pt = float(pk.get("sec") or 0.0)
+        if 0.25 <= pt < dur - 0.2:
+            _add_cue(str(pk.get("suggested_sfx") or "ui_pop"), pt, 0.16, "viral_sfx_onset")
+
+    # 2) Guarantee crisp SFX accent aligned to hard-cut boundaries
+    for blk in scene_blocks[1:]:
+        ct = float(blk["startSec"])
+        tr = blk["transition"]
+        if tr == "whip_slide":
+            _add_cue("whoosh", max(0.05, ct - 0.08), 0.20, "cut_whip_slide")
+        elif tr == "flash":
+            _add_cue("impact_hit", ct, 0.20, "cut_flash")
+        elif tr == "scale_punch":
+            _add_cue("ui_pop", ct, 0.18, "cut_scale_punch")
+        else:
+            _add_cue("whoosh" if blk["index"] % 2 == 1 else "ui_pop", max(0.05, ct - 0.05), 0.18, "hard_cut")
+
+    # 3) Subtle riser leading into final beat payoff
+    if dur >= 4.0:
+        _add_cue("riser", max(0.5, dur - 2.3), 0.14, "ending_riser")
+
+    sfx_cues.sort(key=lambda c: c["timeSec"])
+    return {"sceneBlocks": scene_blocks, "sfxCues": sfx_cues}
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Extract measurable JSON blueprint from a reference or rendered MP4.")
+    parser = argparse.ArgumentParser(description="Extract 7-aspect measurable JSON blueprint from an MP4.")
     parser.add_argument("--input", required=True, help="Path to MP4 video")
     parser.add_argument("--output", required=True, help="Path to output JSON blueprint")
     parser.add_argument("--role", choices=["drive", "viral", "rendered", "reference"], default="reference")
@@ -654,14 +1238,19 @@ def main() -> int:
     print(
         json.dumps(
             {
+                "schema_version": bp["schema_version"],
                 "role": bp["role"],
                 "available": bp["available"],
                 "duration_sec": bp["duration_sec"],
                 "cut_count": bp["cut_count"],
                 "cuts_per_min": bp["cuts_per_min"],
                 "avg_shot_duration_sec": bp["avg_shot_duration_sec"],
-                "hex_codes": (bp.get("dominant_palette") or {}).get("hex_codes"),
-                "avg_motion_energy": (bp.get("motion_summary") or {}).get("avg_energy"),
+                "edge_density": bp["visual_density"]["avg_edge_density"],
+                "parallax_score": bp["depth_motion_profile"]["parallax_score"],
+                "transition_counts": bp["transition_types"]["counts"],
+                "text_zone_ratio": bp["typography_zones"]["text_zone_ratio"],
+                "hex_codes": bp["dominant_palette"]["hex_codes"],
+                "sfx_peak_count": bp["audio_transients"]["peak_count"],
                 "output": os.path.abspath(args.output),
             },
             indent=2,

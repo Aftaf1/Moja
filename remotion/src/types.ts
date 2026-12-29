@@ -276,6 +276,37 @@ export interface StoryboardBeat {
   data: Record<string, any>;
 }
 
+export type SceneBlockType =
+  | "KineticHookSlam"
+  | "Perspective3DStage"
+  | "DataSplitScene"
+  | "SpotlightCropScene";
+
+export interface SceneBlockEvent {
+  index: number;
+  blockType: SceneBlockType;
+  startSec: number;
+  endSec: number;
+  transition?: "hard_cut" | "whip_slide" | "scale_punch" | "flash" | string;
+  accentHex?: string;
+  cameraMode?: string;
+}
+
+export interface SfxCue {
+  type: "whoosh" | "riser" | "impact_hit" | "ui_pop" | string;
+  file: string;
+  timeSec: number;
+  volume?: number;
+  reason?: string;
+}
+
+export interface BlenderStageAsset {
+  kind: "glb" | "mp4" | "webm";
+  filename: string;
+  publicPath: string;
+  sourcePath?: string;
+}
+
 export interface ReferenceBlueprint {
   schema_version?: number;
   role?: string;
@@ -285,6 +316,32 @@ export interface ReferenceBlueprint {
   cut_count?: number;
   cuts_per_min?: number;
   avg_shot_duration_sec?: number;
+  visual_density?: {
+    avg_edge_density?: number;
+    avg_frame_coverage_ratio?: number;
+    avg_subject_clusters?: number;
+    density_curve?: Array<{ sec: number; edge_density: number; coverage_ratio: number; clusters: number }>;
+  };
+  depth_motion_profile?: {
+    parallax_score?: number;
+    layer_separation_ratio?: number;
+    avg_flow_magnitude?: number;
+    dominant_camera_mode?: string;
+    per_sec?: Array<{ sec: number; center_flow: number; edge_flow: number; parallax_ratio: number }>;
+  };
+  transition_types?: {
+    events?: Array<{ sec: number; type: string; diff_score: number; luma_delta: number }>;
+    counts?: Record<string, number>;
+    dominant?: string;
+  };
+  typography_zones?: {
+    text_zone_ratio?: number;
+    top_band_ratio?: number;
+    mid_band_ratio?: number;
+    bottom_band_ratio?: number;
+    primary_text_zone?: string;
+    safe_zones?: Record<string, [number, number]>;
+  };
   dominant_palette?: {
     hex_codes?: string[];
     primary_hex?: string;
@@ -293,6 +350,14 @@ export interface ReferenceBlueprint {
     contrast_curve?: Array<{ sec: number; mean_luma: number; contrast_std: number; dynamic_range: number }>;
   };
   motion_energy_curve?: Array<{ sec: number; motion_energy: number; peak_delta: number }>;
+  sfx_timestamps?: number[];
+  audio_transients?: {
+    has_audio?: boolean;
+    peak_count?: number;
+    peaks_per_min?: number;
+    peaks?: Array<{ sec: number; strength: number; band: string; suggested_sfx: string }>;
+    rms_mean_db?: number;
+  };
   recommended_pacing?: {
     target_cuts_per_min?: number;
     target_shot_duration_sec?: number;
@@ -317,6 +382,9 @@ export interface Storyboard {
   driveBlueprint?: ReferenceBlueprint | null;
   viralBlueprint?: ReferenceBlueprint | null;
   cutTimestamps?: number[];
+  sceneBlocks?: SceneBlockEvent[];
+  sfxCues?: SfxCue[];
+  blenderAssets?: BlenderStageAsset[];
   voice: string;
   voiceRate: string;
   durationSeconds: number;

@@ -319,6 +319,125 @@ class TestReferenceBlueprintAndDiffGate(unittest.TestCase):
             self.assertNotIn("actions/checkout@v4", raw, wf.name)
             self.assertIn("uses: actions/checkout@v7", raw, wf.name)
 
+    def test_all_7_aspects_extracted_including_audio_transients_and_scene_sfx_mapping(self) -> None:
+        import shutil
+        import subprocess
+        import wave
+        import numpy as np
+
+        ffmpeg = shutil.which("ffmpeg")
+        self.assertIsNotNone(ffmpeg, "ffmpeg required for audio-onset test")
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            silent_mp4 = p / "silent.mp4"
+            audio_wav = p / "hits.wav"
+            muxed_mp4 = p / "viral_with_sfx.mp4"
+
+            _write_synthetic_mp4(
+                silent_mp4,
+                [(15, 25, 130), (220, 210, 200), (20, 180, 70), (190, 40, 170), (20, 120, 230), (25, 25, 35)],
+                sec_per_scene=2.0,
+            )
+            # Synthesize crisp onset bursts at 1.0s (low hit), 3.0s (high pop), 5.0s (wide burst), 7.0s (low hit)
+            sr = 16000
+            dur = 12.0
+            sig = np.zeros(int(sr * dur), dtype=np.float64)
+            for hit_sec, freq in ((1.0, 90.0), (3.0, 3200.0), (5.0, 800.0), (7.0, 110.0)):
+                s0 = int(hit_sec * sr)
+                ln = int(0.18 * sr)
+                t = np.arange(ln) / float(sr)
+                sig[s0 : s0 + ln] += np.sin(2.0 * np.pi * freq * t) * np.exp(-t / 0.045) * 0.9
+            pcm = np.clip(np.round(sig * 32767.0), -32768, 32767).astype("<i2")
+            with wave.open(str(audio_wav), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sr)
+                wf.writeframes(pcm.tobytes())
+
+            subprocess.run(
+                [ffmpeg, "-y", "-i", str(silent_mp4), "-i", str(audio_wav), "-c:v", "copy", "-c:a", "aac", "-shortest", str(muxed_mp4)],
+                check=True,
+                capture_output=True,
+            )
+
+            bp = reference_blueprint.extract_reference_blueprint(str(muxed_mp4), role="viral")
+            self.assertEqual(bp["schema_version"], 2)
+            # Aspect 1: cuts
+            self.assertGreaterEqual(bp["cut_count"], 4)
+            # Aspect 2: visual_density
+            self.assertGreater(bp["visual_density"]["avg_edge_density"], 0.0)
+            self.assertGreater(bp["visual_density"]["avg_frame_coverage_ratio"], 0.0)
+            # Aspect 3: depth_motion_profile
+            self.assertIn(bp["depth_motion_profile"]["dominant_camera_mode"], ("static", "pan", "zoom_in", "parallax"))
+            self.assertIn("parallax_score", bp["depth_motion_profile"])
+            # Aspect 4: transition_types + motion_energy_curve
+            self.assertGreaterEqual(len(bp["transition_types"]["events"]), 4)
+            self.assertGreater(sum(bp["transition_types"]["counts"].values()), 0)
+            self.assertGreater(len(bp["motion_energy_curve"]), 0)
+            # Aspect 5: typography_zones & text_zone_ratio
+            self.assertIn(bp["typography_zones"]["primary_text_zone"], ("top", "mid", "bottom"))
+            self.assertIn("text_zone_ratio", bp["typography_zones"])
+            # Aspect 6: dominant_palette & contrast_curve
+            self.assertGreaterEqual(len(bp["dominant_palette"]["hex_codes"]), 3)
+            self.assertGreater(len(bp["dominant_palette"]["contrast_curve"]), 0)
+            # Aspect 7: sfx_timestamps & audio_transients
+            self.assertTrue(bp["audio_transients"]["has_audio"])
+            self.assertGreaterEqual(len(bp["sfx_timestamps"]), 3, bp["audio_transients"])
+            self.assertGreater(bp["audio_transients"]["peaks_per_min"], 0.0)
+
+            # Verify scene block rotation & onset-synced SFX cue mapping
+            plan = reference_blueprint.build_scene_blocks_and_sfx_plan(
+                16.0,
+                [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0],
+                drive_bp=bp,
+                viral_bp=bp,
+                has_blender_asset=True,
+            )
+            block_types = [b["blockType"] for b in plan["sceneBlocks"]]
+            self.assertEqual(block_types[0], "KineticHookSlam")
+            for name in ("KineticHookSlam", "Perspective3DStage", "DataSplitScene", "SpotlightCropScene"):
+                self.assertIn(name, block_types, block_types)
+            for i in range(1, len(block_types)):
+                self.assertNotEqual(block_types[i], block_types[i - 1], block_types)
+            cue_files = {c["file"] for c in plan["sfxCues"]}
+            self.assertIn("sfx/impact_hit.wav", cue_files)
+            self.assertIn("sfx/riser.wav", cue_files)
+            self.assertTrue(cue_files & {"sfx/whoosh.wav", "sfx/ui_pop.wav"})
+            for c in plan["sfxCues"]:
+                self.assertLessEqual(c["volume"], 0.30)
+                self.assertTrue((ROOT / "remotion" / "public" / c["file"]).exists(), c["file"])
+
+    def test_low_cuts_per_min_6_triggers_hard_cap_40_and_60(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            mp4 = p / "slow.mp4"
+            mp4.write_bytes(b"s" * 30_000)
+            sb_path = p / "sb.json"
+            sb_path.write_text(json.dumps({
+                "backgroundId": "indigo_nebula",
+                "fullScript": "OpenAI added workspace controls today. Small teams ship faster. Would you switch today?",
+                "groundingRule": "strict",
+                "beats": [
+                    {"module": "kinetic_headline", "narration": "OpenAI added workspace controls.", "subFrames": [{"startSec": 0, "endSec": 1.6}]},
+                    {"module": "closing_split", "narration": "Would you switch today?", "subFrames": [{"startSec": 1.6, "endSec": 3.2}]},
+                ],
+                "sfxEvents": [{}, {}, {}, {}],
+            }), encoding="utf-8")
+            with (
+                mock.patch.object(competitor_agent, "measure_cuts", return_value={"durationSec": 20.0, "cutCount": 2, "cutsPerMin": 6.0, "avgShotLengthSec": 10.0}),
+                mock.patch.object(competitor_agent, "_probe_audio_quality", return_value={"videoPresent": True, "hasAudio": True, "meanVolumeDb": -17.0, "maxVolumeDb": -2.0, "durationSec": 20.0}),
+            ):
+                scored = competitor_agent.score_our_video_quality(
+                    str(sb_path),
+                    str(mp4),
+                    {},
+                    critic_mode_override="gemini_full_video_dual_benchmark",
+                    side_by_side_res={"hookClarity": 96, "visualPacing": 96, "captionReadability": 96, "audioMix": 98, "motionAndTransitions": 96, "overallVibe": 96},
+                )
+            self.assertLessEqual(scored["scores"]["visualPacing"], 40.0)
+            self.assertLessEqual(scored["scores"]["overallScore"], 60.0)
+
 
 if __name__ == "__main__":
     unittest.main()

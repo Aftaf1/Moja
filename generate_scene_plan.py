@@ -2039,6 +2039,51 @@ def build_storyboard(
     if isinstance(drive_palette.get("primary_hex"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", drive_palette["primary_hex"]):
         palette["driveAccent"] = drive_palette["primary_hex"]
 
+    # Discover optional Blender 3D stage assets (.glb, looping .mp4/.webm) under assets/blender_3d/
+    blender_assets = []
+    blender_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "blender_3d")
+    if os.path.isdir(blender_dir):
+        public_bdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "remotion", "public", "blender_3d")
+        for fname in sorted(os.listdir(blender_dir)):
+            ext = os.path.splitext(fname)[1].lower().lstrip(".")
+            if ext not in ("glb", "mp4", "webm"):
+                continue
+            src_fp = os.path.join(blender_dir, fname)
+            if not os.path.isfile(src_fp) or os.path.getsize(src_fp) <= 0:
+                continue
+            if persist_state:
+                try:
+                    import shutil as _shutil
+                    os.makedirs(public_bdir, exist_ok=True)
+                    _shutil.copy2(src_fp, os.path.join(public_bdir, fname))
+                except Exception:
+                    pass
+            blender_assets.append(
+                {
+                    "kind": ext,
+                    "filename": fname,
+                    "publicPath": f"blender_3d/{fname}",
+                    "sourcePath": f"assets/blender_3d/{fname}",
+                }
+            )
+
+    # Map blueprints onto the 4 switchable Remotion scene blocks + onset-synced SFX cues
+    scene_blocks = []
+    sfx_cues = []
+    try:
+        from reference_blueprint import build_scene_blocks_and_sfx_plan as _build_plan
+        bp_plan = _build_plan(
+            duration_sec,
+            cut_timestamps,
+            drive_bp=drive_bp,
+            viral_bp=viral_bp,
+            has_blender_asset=bool(blender_assets),
+        )
+        scene_blocks = bp_plan["sceneBlocks"]
+        sfx_cues = bp_plan["sfxCues"]
+    except Exception:
+        pass
+
     plan = {
         "generatedAt": generated_at,
         "seed": seed,
@@ -2060,6 +2105,9 @@ def build_storyboard(
         "driveBlueprint": drive_bp if drive_bp else None,
         "viralBlueprint": viral_bp if viral_bp else None,
         "cutTimestamps": cut_timestamps,
+        "sceneBlocks": scene_blocks,
+        "sfxCues": sfx_cues,
+        "blenderAssets": blender_assets,
         "voice": LOCKED_VOICE_ID,
         "voiceLocked": True,
         "voiceRate": LOCKED_VOICE_RATE,
@@ -2083,7 +2131,7 @@ def build_storyboard(
         "beats": beats,
         "wordTimings": [],
         "captions": [],
-        "sfxEvents": [],
+        "sfxEvents": sfx_cues,
     }
     sanitize_storyboard_metadata(plan)
     deduplicate_storyboard_cards(plan, facts)

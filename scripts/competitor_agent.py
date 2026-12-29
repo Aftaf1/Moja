@@ -2769,11 +2769,13 @@ def score_our_video_quality(
     drive_parity_fail = bool(blueprint_diff.get("driveHardCapTriggered"))
     viral_parity_fail = bool(blueprint_diff.get("viralHardCapTriggered"))
     parity_fail = bool(blueprint_diff.get("anyHardCapTriggered"))
-    zero_cuts_fail = bool(video_present and vid_dur >= 10.0 and cuts_pm == 0.0)
+    zero_cuts_fail = bool(video_present and vid_dur >= 10.0 and cuts_pm is not None and cuts_pm < 10.0)
     for pr in parity_reasons:
         if pr not in penalties:
             penalties.append(f"blueprint_parity_fail: {pr}")
-    if parity_fail:
+    if zero_cuts_fail and not any("cuts_per_min" in p for p in parity_reasons):
+        penalties.append(f"low_real_scene_cuts_lt_10: cutsPerMin={cuts_pm:.1f}<10.0")
+    if parity_fail or zero_cuts_fail:
         concrete_fixes.append(
             "Wire drive_blueprint.json and viral_blueprint.json into Remotion so hard cuts match measured reference cuts/min and motion energy."
         )
@@ -3106,13 +3108,17 @@ def _format_blueprint_diff_markdown_lines(blueprint_diff: dict) -> list:
             f"| **{title}** | `{state}` | `{d.get('cuts_per_min_rendered', 0):.1f}` vs `{d.get('cuts_per_min_ref', 0):.1f}` "
             f"| `{d.get('avg_shot_duration_rendered', 0):.2f}s` vs `{d.get('avg_shot_duration_ref', 0):.2f}s` "
             f"| `{d.get('motion_energy_rendered', 0):.1f}` vs `{d.get('motion_energy_ref', 0):.1f}` "
+            f"| `{d.get('edge_density_rendered', 0):.3f}` vs `{d.get('edge_density_ref', 0):.3f}` "
+            f"| `{d.get('parallax_rendered', 0):.1f}` vs `{d.get('parallax_ref', 0):.1f}` "
+            f"| `{d.get('text_zone_ratio_rendered', 0):.3f}` vs `{d.get('text_zone_ratio_ref', 0):.3f}` "
+            f"| `{d.get('sfx_peaks_per_min_rendered', 0):.1f}` vs `{d.get('sfx_peaks_per_min_ref', 0):.1f}` "
             f"| `{d.get('palette_overlap_score', 0):.1f}%` |"
         )
     return [
         "",
-        "### Programmatic Reference Blueprint Diff Gate",
-        "| Comparison | Status | Cuts/Min (Ours vs Ref) | Avg Shot (Ours vs Ref) | Motion Energy | Palette Overlap |",
-        "|---|---|---:|---:|---:|---:|",
+        "### Programmatic 7-Aspect Reference Blueprint Diff Gate",
+        "| Comparison | Status | Cuts/Min | Avg Shot | Motion | Edge Density | Parallax | Text Zone | SFX Peaks/Min | Palette |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         *rows,
     ]
 

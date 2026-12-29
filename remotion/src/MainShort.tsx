@@ -3,6 +3,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -18,6 +19,12 @@ import { PhonePreviewCard } from "./components/PhonePreviewCard";
 import { PillarChartCard } from "./components/PillarChartCard";
 import { Presenter } from "./components/Presenter";
 import { QuoteDebateBeat } from "./components/QuoteDebateBeat";
+import {
+  DataSplitScene,
+  KineticHookSlam,
+  Perspective3DStage,
+  SpotlightCropScene,
+} from "./components/SceneBlocks";
 import { SelectionCaption } from "./components/SelectionCaption";
 import { TerminalDiffBeat } from "./components/TerminalDiffBeat";
 import { TimelineScrubberBeat } from "./components/TimelineScrubberBeat";
@@ -463,9 +470,79 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
     .toUpperCase();
   const domain = sb.lead?.sourceDomain ?? "";
 
-  return (
-    <AbsoluteFill style={{ backgroundColor: optRules.dominantBg || "#050811", overflow: "hidden", fontFamily: getFontFamily(fontStyle) }}>
-      {/* Full-bleed blurred futuristic AI newsroom studio backdrop driven by blueprint cuts & palette */}
+  // Build or resolve switchable blueprint scene blocks (never fall back to a static gradient slideshow)
+  const fallbackBlocks = [
+    0,
+    ...effectiveCutTimestamps,
+  ].map((start, idx, arr) => {
+    const order: Array<"KineticHookSlam" | "Perspective3DStage" | "DataSplitScene" | "SpotlightCropScene"> = [
+      "KineticHookSlam",
+      "Perspective3DStage",
+      "DataSplitScene",
+      "SpotlightCropScene",
+    ];
+    return {
+      index: idx,
+      blockType: idx === 0 ? "KineticHookSlam" : order[idx % order.length],
+      startSec: start,
+      endSec: idx + 1 < arr.length ? arr[idx + 1] : sb.durationSeconds || 30,
+      transition: idx === 0 ? "hard_cut" : "hard_cut",
+    };
+  });
+  const activeBlocks = sb.sceneBlocks && sb.sceneBlocks.length > 0 ? sb.sceneBlocks : fallbackBlocks;
+  let activeSceneBlock = activeBlocks[0];
+  for (let b = 0; b < activeBlocks.length; b += 1) {
+    if (time >= activeBlocks[b].startSec) {
+      activeSceneBlock = activeBlocks[b];
+    }
+  }
+  const blockLocalFrames = Math.max(0, (time - (activeSceneBlock?.startSec ?? 0)) * fps);
+  const blockFlash = activeSceneBlock && activeSceneBlock.index > 0 && blockLocalFrames < 3 ? Math.max(0, 1 - blockLocalFrames / 3) : cutFlash;
+
+  // Onset-synced SFX cues (uses assets/sfx starter pack staged under remotion/public/sfx/)
+  const resolvedSfxCues =
+    sb.sfxCues && sb.sfxCues.length > 0
+      ? sb.sfxCues
+      : [
+          { type: "impact_hit", file: "sfx/impact_hit.wav", timeSec: 0.0, volume: 0.22 },
+          ...effectiveCutTimestamps.map((ct, idx) => ({
+            type: idx % 2 === 0 ? "whoosh" : "ui_pop",
+            file: idx % 2 === 0 ? "sfx/whoosh.wav" : "sfx/ui_pop.wav",
+            timeSec: Math.max(0.05, ct - (idx % 2 === 0 ? 0.06 : 0)),
+            volume: 0.18,
+          })),
+        ];
+  const isHostSpeakingAt = (sec: number): boolean => {
+    const wts = sb.wordTimings || [];
+    for (let i = 0; i < wts.length; i += 1) {
+      if (sec >= wts[i].start - 0.05 && sec <= wts[i].end + 0.05) return true;
+    }
+    return false;
+  };
+
+  const renderSceneBlock = () => {
+    const common = {
+      block: activeSceneBlock,
+      palette: sb.palette,
+      driveBlueprint: sb.driveBlueprint,
+      viralBlueprint: sb.viralBlueprint,
+      framesSinceCut: blockLocalFrames,
+      cutFlash: blockFlash,
+      blenderAssets: sb.blenderAssets,
+    };
+    if (activeSceneBlock?.blockType === "KineticHookSlam") {
+      return <KineticHookSlam {...common} />;
+    }
+    if (activeSceneBlock?.blockType === "Perspective3DStage") {
+      return <Perspective3DStage {...common} />;
+    }
+    if (activeSceneBlock?.blockType === "DataSplitScene") {
+      return <DataSplitScene {...common} />;
+    }
+    if (activeSceneBlock?.blockType === "SpotlightCropScene") {
+      return <SpotlightCropScene {...common} />;
+    }
+    return (
       <BackdropStage
         concept={sb.concept}
         palette={sb.palette}
@@ -480,9 +557,29 @@ export const MainShort: React.FC<Storyboard> = (incomingProps) => {
         cutFlash={cutFlash}
         driveHexCodes={driveHexCodes}
       />
+    );
+  };
 
-      {/* Master voiceover + sub-frame SFX + auto-ducked ambient music bed */}
+  return (
+    <AbsoluteFill style={{ backgroundColor: optRules.dominantBg || "#050811", overflow: "hidden", fontFamily: getFontFamily(fontStyle) }}>
+      {/* Switchable blueprint-driven scene blocks (KineticHookSlam / Perspective3DStage / DataSplitScene / SpotlightCropScene) */}
+      {renderSceneBlock()}
+
+      {/* Master voiceover + ambient bed */}
       {sb.audioFile ? <Audio src={staticFile(sb.audioFile)} /> : null}
+
+      {/* Onset-synced SFX cues from assets/sfx/ ducked cleanly beneath active speech */}
+      {resolvedSfxCues.map((cue, idx) => {
+        const startFrame = Math.max(0, Math.round(cue.timeSec * fps));
+        if (startFrame >= durationInFrames) return null;
+        const baseVol = Math.max(0.05, Math.min(0.35, cue.volume ?? 0.18));
+        const duckedVol = isHostSpeakingAt(cue.timeSec) ? baseVol * 0.65 : baseVol;
+        return (
+          <Sequence key={`sfx-${idx}-${startFrame}`} from={startFrame} durationInFrames={Math.max(15, Math.round(fps * 1.25))}>
+            <Audio src={staticFile(cue.file)} volume={duckedVol} />
+          </Sequence>
+        );
+      })}
 
       {/* Subtle top holographic progress bar */}
       <div
