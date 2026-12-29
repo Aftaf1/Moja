@@ -1,7 +1,7 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 1,
+  "consecutive_bottleneck_count": 2,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -732,6 +732,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.76/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261229T133821Z-24",
+      "timestamp": "2026-12-29T13:38:21Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 2,
+      "runsSinceLastEdit": 20,
+      "cooldownActive": false,
+      "diagnosis": "scriptwriter wrote the script from a corporate first-person perspective ('We') verbatim from PR statements, missing key concrete facts and causing editor_chief rejection with a journalism score of 6.64/10.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never read company press releases in the first person ('We'); journalists must report on companies in the third person ('Anthropic', 'They')."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "noop_already_set",
+      "scoreBefore": 77.6,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.64/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -750,5 +777,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T12:55:51Z"
+  "updatedAt": "2026-12-29T13:38:21Z"
 }

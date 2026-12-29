@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Match the Call To Action directly to the story's core dilemma\u2014an article about startup strategy requires a strategic founder question, not a generic consumer 'Would you try OpenAI' prompt.",
-    "Unexplained technical jargon for non-coders: trojan.",
-    "Never tease specific advice or lessons in the hook without actually delivering them in the script body.",
     "Avoid trailing off sentences mid-clause (e.g., 'built.' and 'and more.') which break audio clarity on first listen.",
     "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats.",
     "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact.",
@@ -121,7 +118,10 @@
     "Pair closing engagement prompts directly to the core ethical or practical tension of the story.",
     "Never narrate press releases in the first person ('We did not run...')\u2014always frame stories from an independent journalist's perspective.",
     "Explain the actual mechanism behind tech headlines: viewers need to know the 'test' involved deep system/hardware probing, not just vague 'fraud prevention'.",
-    "Ensure script lines form complete sentences before rendering (fix truncated phrasing like 'Free, Pro.')."
+    "Ensure script lines form complete sentences before rendering (fix truncated phrasing like 'Free, Pro.').",
+    "Never read company press releases in the first person ('We'); journalists must report on companies in the third person ('Anthropic', 'They').",
+    "Always include the concrete details that make a story real \u2014 specify the exact telemetry collected (serial numbers, PC specs, antivirus status) rather than vague PR disclaimers.",
+    "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames."
   ],
-  "updatedAt": "2026-12-29T12:55:47Z"
+  "updatedAt": "2026-12-29T13:38:19Z"
 }
