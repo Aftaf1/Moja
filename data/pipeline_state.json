@@ -5,8 +5,10 @@
   "iteration": 16,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
-  "targetQualityScore": 85.0,
-  "minDimensionScore": 75.0,
+  "targetQualityScore": 90.0,
+  "minDimensionScore": 82.0,
+  "minDriveScore": 88.0,
+  "minViralScore": 88.0,
   "best_score": 94.6,
   "best_score_at": "2026-12-28T14:00:41Z",
   "best_iteration": 2,
@@ -418,7 +420,7 @@
       ]
     }
   ],
-  "minJournalismScore": 9.0,
+  "minJournalismScore": 9.2,
   "lastJournalismScore": 5.96,
   "lastJournalismPassed": false
 }

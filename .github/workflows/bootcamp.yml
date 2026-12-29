@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check pipeline_state.json finalized gate
         id: gate
@@ -41,13 +41,13 @@ jobs:
 
       - name: Set up Node.js
         if: steps.gate.outputs.finalized != 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
 
       - name: Set up Python
         if: steps.gate.outputs.finalized != 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -129,8 +129,10 @@ jobs:
             --longform-rules config/longform_rules.json \
             --retention-report state/retention_report.json \
             --audit-out reports/latest_audit.md \
-            --target-score 85 \
-            --min-dimension-score 75 \
+            --target-score 90 \
+            --min-dimension-score 82 \
+            --min-drive-score 88 \
+            --min-viral-score 88 \
             $EXTRA
 
       - name: Run Editor-in-Chief Journalism Critic (0-10 rubric + visual critic)
@@ -150,7 +152,7 @@ jobs:
             --update-playbook \
             --out state/editor_chief_report.json
 
-      - name: Save best_score/best_config & run self_coder.py (requires visual + journalism >= 9.0)
+      - name: Save best_score/best_config & run self_coder.py (requires visual 90/82 + dual 88/88 + journalism >= 9.2)
         id: self_coder
         if: steps.gate.outputs.finalized != 'true'
         env:
@@ -164,13 +166,15 @@ jobs:
             --pipeline-state data/pipeline_state.json \
             --drive-sync-status state/drive_sync_status.json \
             --artifact-name "mojawire-bootcamp-failed-render-${{ github.run_number }}" \
-            --target-score 85 \
-            --min-dimension-score 75 \
-            --min-journalism-score 9.0
+            --target-score 90 \
+            --min-dimension-score 82 \
+            --min-drive-score 88 \
+            --min-viral-score 88 \
+            --min-journalism-score 9.2
 
       - name: Upload failed bootcamp render for preview (no YouTube clutter)
         if: steps.gate.outputs.finalized != 'true' && steps.self_coder.outputs.passed != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mojawire-bootcamp-failed-render-${{ github.run_number }}
           path: output/*.mp4

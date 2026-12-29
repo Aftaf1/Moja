@@ -14,7 +14,7 @@ with deterministic hard-fail gates so a hollow script can NEVER slip through eve
 Gemini is optimistic or unavailable. Maintains `data/editorial_playbook.json`.
 
 Blocks rendering and publishing unless:
-  - Journalism overall score >= 9.0/10 (and zero hard-fail violations), AND
+  - Journalism overall score >= 9.2/10 (and zero hard-fail violations), AND
   - Existing visual critic passes (`state/quality_comparison.json`, when checked).
 """
 
@@ -30,7 +30,7 @@ DEFAULT_PLAYBOOK_PATH = "data/editorial_playbook.json"
 DEFAULT_OUT_PATH = "state/editor_chief_report.json"
 DEFAULT_VISUAL_CRITIC_PATH = "state/quality_comparison.json"
 
-MIN_JOURNALISM_FLOOR = 9.0
+MIN_JOURNALISM_FLOOR = 9.2
 
 STRONGEST_GEMINI_MODELS = (
     "gemini-2.5-pro",
@@ -78,7 +78,7 @@ EXPLAINER_CUES = (
 DEFAULT_PLAYBOOK = {
     "version": 1,
     "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts).",
-    "minJournalismScore": 9.0,
+    "minJournalismScore": 9.2,
     "requireVisualCriticPass": True,
     "rubricWeights": {
         "contextDepth": 0.25,

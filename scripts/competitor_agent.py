@@ -42,6 +42,10 @@ MAX_GEMINI_VIDEO_BYTES = 20 * 1024 * 1024
 MAX_REF_SLICE_SEC = 20.0
 DENSE_KEYFRAME_COUNT = 10
 GEMINI_FILE_WAIT_TIMEOUT_SEC = 90.0
+LOCKED_TARGET_SCORE = 90.0
+LOCKED_MIN_DIM_SCORE = 82.0
+LOCKED_MIN_DRIVE_SCORE = 88.0
+LOCKED_MIN_VIRAL_SCORE = 88.0
 
 SHORTS_QUERIES = [
     "ai tools explained #shorts",
@@ -2908,25 +2912,62 @@ def score_competitor_reference_quality(
     }
 
 
-def compare_quality(our_res: dict, comp_res: dict, target_score: float = 85.0, min_dim_score: float = 75.0) -> dict:
+def compare_quality(
+    our_res: dict,
+    comp_res: dict,
+    target_score: float = LOCKED_TARGET_SCORE,
+    min_dim_score: float = LOCKED_MIN_DIM_SCORE,
+    *,
+    min_drive_score: float = LOCKED_MIN_DRIVE_SCORE,
+    min_viral_score: float = LOCKED_MIN_VIRAL_SCORE,
+    require_dual_benchmarks: bool = True,
+) -> dict:
+    # Clamp all gates to locked floors so callers can never lower quality bars.
+    eff_target = max(LOCKED_TARGET_SCORE, float(target_score))
+    eff_min_dim = max(LOCKED_MIN_DIM_SCORE, float(min_dim_score))
+    eff_min_drive = max(LOCKED_MIN_DRIVE_SCORE, float(min_drive_score))
+    eff_min_viral = max(LOCKED_MIN_VIRAL_SCORE, float(min_viral_score))
+
     our_q = (our_res or {}).get("scores") or {}
     comp_q = (comp_res or {}).get("scores") or {}
     deltas = {d: round(float(our_q.get(d, 0.0)) - float(comp_q.get(d, 0.0)), 1) for d in QUALITY_DIMENSIONS}
     deltas["overallScore"] = round(float(our_q.get("overallScore", 0.0)) - float(comp_q.get("overallScore", 0.0)), 1)
     weak = [
         d for d in QUALITY_DIMENSIONS
-        if float(our_q.get(d, 0.0)) < float(min_dim_score)
-        or (float(our_q.get("overallScore", 0.0)) < float(target_score) and float(our_q.get(d, 0.0)) < float(target_score))
+        if float(our_q.get(d, 0.0)) < eff_min_dim
+        or (float(our_q.get("overallScore", 0.0)) < eff_target and float(our_q.get(d, 0.0)) < eff_target)
     ]
     min_our = min((float(our_q.get(d, 0.0)) for d in QUALITY_DIMENSIONS), default=0.0)
-    passed = float(our_q.get("overallScore", 0.0)) >= float(target_score) and min_our >= float(min_dim_score)
+
+    dual_bms = ((our_res or {}).get("details") or {}).get("dualBenchmarks") or {}
+    drive_score = (dual_bms.get("driveReference") or {}).get("score")
+    viral_score = (dual_bms.get("liveViralCompetitor") or {}).get("score")
+    if bool(dual_bms) or require_dual_benchmarks:
+        drive_passed = isinstance(drive_score, (int, float)) and float(drive_score) >= eff_min_drive
+        viral_passed = isinstance(viral_score, (int, float)) and float(viral_score) >= eff_min_viral
+    else:
+        drive_passed = True
+        viral_passed = True
+    dual_passed = drive_passed and viral_passed
+    passed = (
+        float(our_q.get("overallScore", 0.0)) >= eff_target
+        and min_our >= eff_min_dim
+        and dual_passed
+    )
     return {
         "ourQuality": our_q,
         "competitorQuality": comp_q,
         "deltas": deltas,
         "weakDimensions": weak,
-        "targetScore": float(target_score),
-        "minDimensionScore": float(min_dim_score),
+        "targetScore": eff_target,
+        "minDimensionScore": eff_min_dim,
+        "minDriveScore": eff_min_drive,
+        "minViralScore": eff_min_viral,
+        "driveBenchmarkScore": drive_score,
+        "viralBenchmarkScore": viral_score,
+        "driveBenchmarkPassed": drive_passed,
+        "viralBenchmarkPassed": viral_passed,
+        "dualBenchmarksPassed": dual_passed,
         "passedTarget": passed,
         "metricBasis": "style_framing_captions_pacing_no_length_no_views",
         "durationIgnoredForBenchmark": True,
@@ -3032,7 +3073,7 @@ def write_step_summary_comparison(comparison: dict, ref_winner: dict, cache_stat
         f"- **Overall Video Critic:** `{od.get('sideBySideMode', 'n/a')}` (our_mp4=`{od.get('ourVideoUploaded', False)}`, drive_mp4=`{od.get('driveVideoUploaded', False)}`, viral_mp4=`{od.get('viralVideoUploaded', False)}`, keyframes=`{od.get('ourKeyframesCount', 0)}/{od.get('refKeyframesCount', 0)}` from `{od.get('refKeyframeSource', 'none')}`, audio_beat_aligned=`{align_info.get('audioBeatAligned', 'n/a')}`){fb_note}",
         f"- **Competitor Ref (cached):** [{(ref_winner or {}).get('title', 'N/A')}]({(ref_winner or {}).get('url', '')}) — {(ref_winner or {}).get('channel', 'N/A')}",
         f"- **YouTube `search.list` Quota Status:** `{cache_status}`",
-        f"- **Target Bar:** overall `>= {comparison.get('targetScore', 85)}` | min dimension `>= {comparison.get('minDimensionScore', 75)}` | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
+        f"- **Target Bar:** overall `>= {comparison.get('targetScore', LOCKED_TARGET_SCORE)}` | min dim `>= {comparison.get('minDimensionScore', LOCKED_MIN_DIM_SCORE)}` | drive `>= {comparison.get('minDriveScore', LOCKED_MIN_DRIVE_SCORE)}` (`{'PASS' if comparison.get('driveBenchmarkPassed') else 'FAIL'}`) | viral `>= {comparison.get('minViralScore', LOCKED_MIN_VIRAL_SCORE)}` (`{'PASS' if comparison.get('viralBenchmarkPassed') else 'FAIL'}`) | Result: **{'PASS' if comparison.get('passedTarget') else 'BELOW TARGET'}**",
     ]
     lines.extend(_format_dual_benchmark_markdown_lines(od.get("dualBenchmarks") or {}))
     lines.extend([
@@ -3572,8 +3613,10 @@ def main():
     parser.add_argument("--our-storyboard", default="storyboard.json")
     parser.add_argument("--our-video", default="video.mp4")
     parser.add_argument("--quality-report", default="state/quality_comparison.json")
-    parser.add_argument("--target-score", type=float, default=85.0)
-    parser.add_argument("--min-dimension-score", type=float, default=75.0)
+    parser.add_argument("--target-score", type=float, default=LOCKED_TARGET_SCORE)
+    parser.add_argument("--min-dimension-score", type=float, default=LOCKED_MIN_DIM_SCORE)
+    parser.add_argument("--min-drive-score", type=float, default=LOCKED_MIN_DRIVE_SCORE)
+    parser.add_argument("--min-viral-score", type=float, default=LOCKED_MIN_VIRAL_SCORE)
     parser.add_argument("--audit-out", default="reports/latest_audit.md")
     parser.add_argument("--json-out", default="")
     parser.add_argument("--dry-run", action="store_true", help="Do not overwrite config/*.json or cache files")
@@ -3743,7 +3786,15 @@ def main():
             critic_meta=critic_meta,
         )
         comp_quality = score_competitor_reference_quality(ref_winner, ref_spec, ref_cuts, ref_craft, local_refs=local_refs)
-        comparison = compare_quality(our_quality, comp_quality, target_score=args.target_score, min_dim_score=args.min_dimension_score)
+        comparison = compare_quality(
+            our_quality,
+            comp_quality,
+            target_score=args.target_score,
+            min_dim_score=args.min_dimension_score,
+            min_drive_score=args.min_drive_score,
+            min_viral_score=args.min_viral_score,
+            require_dual_benchmarks=True,
+        )
 
         cache_status = (
             f"CACHE HIT (age={age_h:.1f}h < {args.refs_ttl_hours}h, 0 search.list calls)"
@@ -3802,7 +3853,12 @@ def main():
                 for line in _format_dual_benchmark_markdown_lines(dual_final):
                     f.write(line + "\n")
                 f.write("\n### Combined Quality Matrix\n")
-                f.write(f"- Target: overall `>= {args.target_score}` / min dim `>= {args.min_dimension_score}` | Passed: `{comparison['passedTarget']}`\n")
+                f.write(
+                    f"- Target: overall `>= {comparison['targetScore']}` / min dim `>= {comparison['minDimensionScore']}` "
+                    f"/ drive `>= {comparison['minDriveScore']}` (`{comparison['driveBenchmarkPassed']}`) "
+                    f"/ viral `>= {comparison['minViralScore']}` (`{comparison['viralBenchmarkPassed']}`) "
+                    f"| Passed: `{comparison['passedTarget']}`\n"
+                )
                 f.write("| Dimension | MojaWire | Competitor Ref | Delta |\n|---|---:|---:|---:|\n")
                 for k in list(QUALITY_DIMENSIONS) + ["overallScore"]:
                     d = comparison["deltas"][k]

@@ -325,7 +325,7 @@ class TestAlertsAndThresholds(unittest.TestCase):
                 "generatedAt": "2026-12-28T12:00:00Z",
                 "modelUsed": "det",
                 "tone": "neutral",
-                "minJournalismScore": 9.0,
+                "minJournalismScore": 9.2,
                 "overallScore": 5.0,
                 "rubricScores": {"contextDepth": 4, "clarityForNonExperts": 5, "noRepetition": 5, "cleanMetadata": 5, "toneMatchedCta": 6},
                 "hardFails": ["context_depth"],

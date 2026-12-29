@@ -1,7 +1,7 @@
 {
   "version": 1,
   "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts). Every line must make complete sense on first listen to someone with zero coding background.",
-  "minJournalismScore": 9.0,
+  "minJournalismScore": 9.2,
   "requireVisualCriticPass": true,
   "rubricWeights": {
     "contextDepth": 0.25,

@@ -809,5 +809,224 @@ class TestOverallVideoCritic(unittest.TestCase):
             self.assertIsNone(vr["rubric"]["audioEnergy"])
 
 
+class TestTightenedQualityThresholds(unittest.TestCase):
+    def _perfect_comp(self) -> dict:
+        return {"scores": {"hookClarity": 88, "visualPacing": 88, "captionReadability": 88, "audioMix": 88, "scriptTightness": 88, "overallScore": 88.0}}
+
+    def _strong_our(self, overall: float = 91.0, min_dim_override: tuple[str, float] | None = None, drive: float | None = 89.0, viral: float | None = 89.0) -> dict:
+        scores = {
+            "hookClarity": 91.0,
+            "visualPacing": 90.0,
+            "captionReadability": 92.0,
+            "audioMix": 91.0,
+            "scriptTightness": 91.0,
+            "overallScore": overall,
+        }
+        if min_dim_override:
+            scores[min_dim_override[0]] = min_dim_override[1]
+        dual = {}
+        if drive is not None:
+            dual["driveReference"] = {"score": drive}
+        if viral is not None:
+            dual["liveViralCompetitor"] = {"score": viral}
+        return {"scores": scores, "details": {"dualBenchmarks": dual}}
+
+    def test_compare_quality_enforces_90_82_88_88_and_clamps_lower_args(self) -> None:
+        comp = self._perfect_comp()
+        # Overall 89.9 fails >= 90.0 even when caller tries lowering thresholds
+        res_overall = competitor_agent.compare_quality(
+            self._strong_our(overall=89.9), comp, target_score=80.0, min_dim_score=70.0, min_drive_score=75.0, min_viral_score=75.0
+        )
+        self.assertFalse(res_overall["passedTarget"])
+        self.assertEqual(res_overall["targetScore"], 90.0)
+        self.assertEqual(res_overall["minDimensionScore"], 82.0)
+        self.assertEqual(res_overall["minDriveScore"], 88.0)
+        self.assertEqual(res_overall["minViralScore"], 88.0)
+
+        # Single dimension 81.9 fails >= 82.0
+        res_dim = competitor_agent.compare_quality(self._strong_our(min_dim_override=("audioMix", 81.9)), comp)
+        self.assertFalse(res_dim["passedTarget"])
+        self.assertIn("audioMix", res_dim["weakDimensions"])
+
+        # Independent Drive Reference benchmark 87.9 fails >= 88.0 even with strong viral & overall
+        res_drive = competitor_agent.compare_quality(self._strong_our(overall=93.0, drive=87.9, viral=92.0), comp)
+        self.assertFalse(res_drive["driveBenchmarkPassed"])
+        self.assertTrue(res_drive["viralBenchmarkPassed"])
+        self.assertFalse(res_drive["passedTarget"])
+
+        # Independent Live Viral benchmark 87.9 fails >= 88.0 even with strong drive & overall
+        res_viral = competitor_agent.compare_quality(self._strong_our(overall=93.0, drive=92.0, viral=87.9), comp)
+        self.assertTrue(res_viral["driveBenchmarkPassed"])
+        self.assertFalse(res_viral["viralBenchmarkPassed"])
+        self.assertFalse(res_viral["passedTarget"])
+
+        # Missing Drive or Viral benchmark fails when dual benchmarks are required
+        res_missing = competitor_agent.compare_quality(self._strong_our(overall=95.0, drive=None, viral=92.0), comp)
+        self.assertFalse(res_missing["driveBenchmarkPassed"])
+        self.assertFalse(res_missing["passedTarget"])
+
+        # 429 dense-keyframe fallback cap (<=89.0) cannot clear >= 90.0 overall
+        res_fb = competitor_agent.compare_quality(self._strong_our(overall=89.0, drive=89.0, viral=89.0), comp)
+        self.assertFalse(res_fb["passedTarget"])
+
+        # Clearing every gate independently passes
+        res_pass = competitor_agent.compare_quality(self._strong_our(overall=90.0, min_dim_override=("visualPacing", 82.0), drive=88.0, viral=88.0), comp)
+        self.assertTrue(res_pass["driveBenchmarkPassed"])
+        self.assertTrue(res_pass["viralBenchmarkPassed"])
+        self.assertTrue(res_pass["passedTarget"])
+
+    def test_self_coder_enforces_independent_dual_benchmarks_and_clamps_floors(self) -> None:
+        import shutil
+        scripts_dir = str(ROOT / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import self_coder
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            qr_path = p / "qr.json"
+            er_path = p / "er.json"
+            sr_path = p / "rules.json"
+            ps_path = p / "state.json"
+            shutil.copy2(ROOT / "config" / "optimization_rules.json", sr_path)
+            ps_path.write_text(json.dumps({
+                "version": 2, "finalized": False, "mode": "bootcamp", "iteration": 0,
+                "consecutivePasses": 0, "requiredConsecutivePasses": 1,
+                "targetQualityScore": 70, "minDimensionScore": 60,
+                "minDriveScore": 60, "minViralScore": 60,
+                "best_score": None, "best_config": {}, "history": [],
+            }), encoding="utf-8")
+            er_path.write_text(json.dumps({"overallScore": 9.5, "journalismPassed": True, "hardFails": []}), encoding="utf-8")
+
+            def write_qr(drive_s, viral_s, overall=92.0, min_dim=90.0):
+                qr_path.write_text(json.dumps({
+                    "dualBenchmarks": {
+                        "driveReference": {} if drive_s is None else {"score": drive_s},
+                        "liveViralCompetitor": {} if viral_s is None else {"score": viral_s},
+                    },
+                    "comparison": {
+                        "ourQuality": {"hookClarity": 92, "visualPacing": min_dim, "captionReadability": 93, "audioMix": 91, "scriptTightness": 92, "overallScore": overall},
+                        "competitorQuality": {"hookClarity": 88, "visualPacing": 88, "captionReadability": 88, "audioMix": 88, "scriptTightness": 88, "overallScore": 88.0},
+                    },
+                }), encoding="utf-8")
+
+            # Strong overall (92) & journalism (9.5), but Drive 87.9 -> blocked & state floors clamped upward
+            write_qr(87.9, 91.0)
+            r1 = self_coder.apply_bootcamp_step(
+                str(qr_path), str(sr_path), str(ps_path),
+                editor_report_path=str(er_path), target_score=75.0, min_dim_score=65.0,
+                min_drive_score=70.0, min_viral_score=70.0, min_journalism_score=8.0,
+            )
+            self.assertFalse(r1["driveBenchmarkPassed"])
+            self.assertTrue(r1["viralBenchmarkPassed"])
+            self.assertFalse(r1["visualPassed"])
+            self.assertFalse(r1["finalized"])
+            saved_state = json.loads(ps_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved_state["targetQualityScore"], 90.0)
+            self.assertEqual(saved_state["minDimensionScore"], 82.0)
+            self.assertEqual(saved_state["minDriveScore"], 88.0)
+            self.assertEqual(saved_state["minViralScore"], 88.0)
+            self.assertEqual(saved_state["minJournalismScore"], 9.2)
+
+            # Viral 87.9 -> blocked
+            write_qr(91.0, 87.9)
+            r2 = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertTrue(r2["driveBenchmarkPassed"])
+            self.assertFalse(r2["viralBenchmarkPassed"])
+            self.assertFalse(r2["finalized"])
+
+            # Missing dual benchmark -> blocked
+            write_qr(None, 91.0)
+            r3 = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertFalse(r3["driveBenchmarkPassed"])
+            self.assertFalse(r3["finalized"])
+
+            # Exact floor pass (90/82/88/88 + journalism 9.2) -> finalized!
+            er_path.write_text(json.dumps({"overallScore": 9.2, "journalismPassed": True, "hardFails": []}), encoding="utf-8")
+            write_qr(88.0, 88.0, overall=90.0, min_dim=82.0)
+            r4 = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
+            self.assertTrue(r4["visualPassed"])
+            self.assertTrue(r4["driveBenchmarkPassed"])
+            self.assertTrue(r4["viralBenchmarkPassed"])
+            self.assertTrue(r4["journalismPassed"])
+            self.assertTrue(r4["finalized"])
+
+    def test_editor_chief_floor_is_9_2_and_blocks_9_1(self) -> None:
+        self.assertEqual(editor_chief.MIN_JOURNALISM_FLOOR, 9.2)
+        with tempfile.TemporaryDirectory() as td:
+            pb = Path(td) / "pb.json"
+            pb.write_text(json.dumps({"minJournalismScore": 8.5, "requireVisualCriticPass": False}), encoding="utf-8")
+            vc = Path(td) / "vc.json"
+            vc.write_text(json.dumps({"comparison": {"passedTarget": True}}), encoding="utf-8")
+            sb = {
+                "fullScript": "A software team patched a flaw in their open plugin right after researchers disclosed how it leaked keys. Developers who install the latest update block the theft path immediately. Would you audit extensions now or rely on store checks?",
+                "beats": [
+                    {"module": "kinetic_headline", "narration": "A software team patched a flaw in their open plugin right after researchers disclosed how it leaked keys.", "data": {"headline": "Plugin flaw patched"}},
+                    {"module": "closing_split", "narration": "Would you audit extensions now or rely on store checks?", "data": {"question": "Audit now or trust stores?", "sideALabel": "AUDIT", "sideBLabel": "TRUST"}},
+                ],
+                "wordTimings": [{"word": w, "end": round((i + 1) * 0.35, 2)} for i, w in enumerate(
+                    "A software team patched a flaw in their open plugin right after researchers disclosed how it leaked keys. Developers who install the latest update block the theft path immediately. Would you audit extensions now or rely on store checks?".split()
+                )],
+                "captions": [{"text": "A software team patched a flaw in their open plugin right after researchers disclosed how it leaked keys. Developers who install the latest update block the theft path immediately. Would you audit extensions now or rely on store checks?"}],
+            }
+            news = {
+                "lead": {
+                    "headline": "Open plugin flaw patched",
+                    "summary": (
+                        "Security researchers disclosed a flaw where an open coding plugin leaked local signing keys "
+                        "during workspace sync. The software team released version two today, rotated affected tokens, "
+                        "published a full incident write-up with reproduction steps, and confirmed older versions "
+                        "stop connecting to remote build servers immediately."
+                    ),
+                    "source": "Security Blog",
+                }
+            }
+            # Gemini returns 8.75 -> blended with high deterministic rubric (~9.5) lands in [9.0, 9.2)
+            with mock.patch.object(editor_chief, "_call_strongest_gemini", return_value=({
+                "contextDepth": 8.75, "clarityForNonExperts": 8.75, "noRepetition": 8.75, "cleanMetadata": 8.75, "toneMatchedCta": 8.75,
+            }, "mock-gemini", "")):
+                rep = editor_chief.evaluate_script(sb, news, str(pb), str(vc), require_visual_critic=True)
+            self.assertEqual(rep["hardFails"], [])
+            self.assertEqual(rep["minJournalismScore"], 9.2)
+            self.assertGreaterEqual(rep["overallScore"], 9.0)
+            self.assertLess(rep["overallScore"], 9.2)
+            self.assertFalse(rep["journalismPassed"])
+            self.assertFalse(rep["publishApproved"])
+
+    def test_workflows_parse_cleanly_and_use_node24_actions(self) -> None:
+        import shutil
+        import subprocess
+
+        deprecated = (
+            "actions/checkout@v4",
+            "actions/setup-node@v4",
+            "actions/setup-python@v5",
+            "actions/upload-artifact@v4",
+        )
+        wf_files = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        self.assertGreaterEqual(len(wf_files), 5)
+        try:
+            import yaml  # type: ignore
+        except ModuleNotFoundError:
+            yaml = None
+        ruby_bin = shutil.which("ruby")
+        for wf in wf_files:
+            raw = wf.read_text(encoding="utf-8")
+            if yaml is not None:
+                parsed = yaml.safe_load(raw)
+                self.assertIsInstance(parsed, dict, wf.name)
+            elif ruby_bin:
+                proc = subprocess.run(
+                    [ruby_bin, "-ryaml", "-e", "d = YAML.load_file(ARGV[0]); raise 'not a map' unless d.is_a?(Hash)", str(wf)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, f"{wf.name}: {proc.stderr}")
+            for old_ref in deprecated:
+                self.assertNotIn(old_ref, raw, f"{wf.name} still references {old_ref}")
+            self.assertIn("uses: actions/", raw, f"{wf.name} missing expected actions/")
+
+
 if __name__ == "__main__":
     unittest.main()

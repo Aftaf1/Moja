@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -57,7 +57,11 @@ jobs:
             --shorts-rules config/optimization_rules.json \
             --longform-rules config/longform_rules.json \
             --retention-report state/retention_report.json \
-            --audit-out reports/latest_audit.md
+            --audit-out reports/latest_audit.md \
+            --target-score 90 \
+            --min-dimension-score 82 \
+            --min-drive-score 88 \
+            --min-viral-score 88
 
       - name: Commit updated rules, competitor cache & diagnostic audit back to main
         run: |
@@ -73,7 +77,7 @@ jobs:
           fi
 
       - name: Upload audit report artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mojawire-daily-audit
           path: |

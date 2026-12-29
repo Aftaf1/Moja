@@ -130,7 +130,7 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
                     rich_sb, rich_news, str(ROOT / "data" / "editorial_playbook.json"), str(vc_pass), require_visual_critic=True
                 )
             self.assertTrue(rep_fail_vc["journalismPassed"], rep_fail_vc)
-            self.assertGreaterEqual(rep_fail_vc["overallScore"], 9.0, rep_fail_vc)
+            self.assertGreaterEqual(rep_fail_vc["overallScore"], 9.2, rep_fail_vc)
             self.assertFalse(rep_fail_vc["publishApproved"])
             self.assertTrue(rep_pass["publishApproved"])
 
@@ -167,7 +167,7 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
                 )
             self.assertEqual(res_blocked["decision"]["status"], "blocked_safety_guard")
 
-            # 2. Attempting to lower minJournalismScore below 9.0 MUST be blocked
+            # 2. Attempting to lower minJournalismScore below 9.2 (including 9.0) MUST be blocked
             res_floor = supervisor.run_supervisor(
                 report_paths={"editor_chief": str(ec_path), "vision_critic": str(vc_path)},
                 decisions_path=str(decisions_path),
@@ -177,12 +177,12 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
                     "weakestAgent": "editor_chief",
                     "diagnosis": "Tried lowering bar",
                     "proposedFile": "data/editorial_playbook.json",
-                    "proposedPatch": {"minJournalismScore": 6.0, "requireVisualCriticPass": False},
+                    "proposedPatch": {"minJournalismScore": 9.0, "requireVisualCriticPass": False},
                 },
             )
             self.assertEqual(res_floor["decision"]["status"], "blocked_safety_guard")
             pb_after = json.loads((td / "data" / "editorial_playbook.json").read_text())
-            self.assertGreaterEqual(pb_after["minJournalismScore"], 9.0)
+            self.assertGreaterEqual(pb_after["minJournalismScore"], 9.2)
             self.assertTrue(pb_after["requireVisualCriticPass"])
 
             # 3. Valid allowlisted patch waits for >=2 consecutive same-bottleneck runs, then applies, saves backupBefore, and auto-reverts on score drop!
@@ -264,14 +264,21 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
             ps_path.write_text(json.dumps({
                 "version": 2, "finalized": False, "mode": "bootcamp", "iteration": 0,
                 "consecutivePasses": 0, "requiredConsecutivePasses": 1,
-                "targetQualityScore": 85, "minDimensionScore": 75,
+                "targetQualityScore": 90, "minDimensionScore": 82,
+                "minDriveScore": 88, "minViralScore": 88,
                 "best_score": None, "best_config": {}, "history": [],
             }))
-            # Strong visual score (92.0 overall, every dimension >= 88)
-            qr_path.write_text(json.dumps({"comparison": {
-                "ourQuality": {"hookClarity": 92, "visualPacing": 90, "captionReadability": 94, "audioMix": 92, "scriptTightness": 92, "overallScore": 92.0},
-                "competitorQuality": {"hookClarity": 88, "visualPacing": 88, "captionReadability": 88, "audioMix": 88, "scriptTightness": 88, "overallScore": 88.0},
-            }}))
+            # Strong visual score (92.0 overall, every dimension >= 90, Drive/Viral >= 89)
+            qr_path.write_text(json.dumps({
+                "dualBenchmarks": {
+                    "driveReference": {"score": 89.0},
+                    "liveViralCompetitor": {"score": 89.0},
+                },
+                "comparison": {
+                    "ourQuality": {"hookClarity": 92, "visualPacing": 90, "captionReadability": 94, "audioMix": 92, "scriptTightness": 92, "overallScore": 92.0},
+                    "competitorQuality": {"hookClarity": 88, "visualPacing": 88, "captionReadability": 88, "audioMix": 88, "scriptTightness": 88, "overallScore": 88.0},
+                },
+            }))
 
             # 1. Missing editor report blocks finalization
             r_miss = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
@@ -286,13 +293,13 @@ class TestEditorChiefAndSupervisor(unittest.TestCase):
             self.assertFalse(r_fail["journalismPassed"])
             self.assertFalse(r_fail["finalized"])
 
-            # 3. Borderline score 8.9/10 blocks finalization even if flag were true
-            er_path.write_text(json.dumps({"overallScore": 8.9, "journalismPassed": True, "hardFails": []}))
+            # 3. Borderline score 9.1/10 blocks finalization even if flag were true
+            er_path.write_text(json.dumps({"overallScore": 9.1, "journalismPassed": True, "hardFails": []}))
             r_low = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
             self.assertFalse(r_low["journalismPassed"])
             self.assertFalse(r_low["finalized"])
 
-            # 4. Passing both visual (92.0) and journalism (9.2/10, 0 hard fails) finalizes
+            # 4. Passing visual (92.0), dual benchmarks (89/89), and journalism (9.2/10, 0 hard fails) finalizes
             er_path.write_text(json.dumps({"overallScore": 9.2, "journalismPassed": True, "hardFails": []}))
             r_pass = self_coder.apply_bootcamp_step(str(qr_path), str(sr_path), str(ps_path), editor_report_path=str(er_path))
             self.assertTrue(r_pass["visualPassed"])

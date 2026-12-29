@@ -14,7 +14,7 @@ founder:
     on validation failure OR on score regression in the next run.
   - NEVER touches secrets, `.github/workflows/`, `Presenter.tsx`, `generate_audio.py`,
     `generate_longform_audio.py`, `data/posted_stories.json`, or safety guards
-    (`ref_videos_synthesized >= 1`, `minJournalismScore >= 9.0`, `lockedComponents`).
+    (`ref_videos_synthesized >= 1`, `minJournalismScore >= 9.2`, `lockedComponents`).
   - Prepends a crisp 5-line **Executive Summary** at the very TOP of `$GITHUB_STEP_SUMMARY`.
 """
 
@@ -59,7 +59,7 @@ FORBIDDEN_PATH_TOKENS = (
 )
 
 LOCKED_COMPONENTS = ["Presenter2D", "OriginalTTSVoice"]
-MIN_JOURNALISM_FLOOR = 9.0
+MIN_JOURNALISM_FLOOR = 9.2
 MIN_REF_VIDEOS_SYNTHESIZED = 1
 MIN_REPEAT_FOR_TUNING = 2
 MIN_RUNS_BETWEEN_EDITS = 3
@@ -279,7 +279,7 @@ def _diagnose_deterministic(reports: dict) -> dict:
         lesson = (ec.get("issues") or ["Reject hollow scripts missing article context or clean metadata."])[0]
         return {
             "weakestAgent": target_agent,
-            "diagnosis": f"editor_chief blocked script ({ec.get('overallScore')}/10): {hard or 'below 9.0 bar'}",
+            "diagnosis": f"editor_chief blocked script ({ec.get('overallScore')}/10): {hard or 'below 9.2 bar'}",
             "proposedFile": "data/editorial_playbook.json",
             "proposedPatch": {"appendLesson": lesson},
         }
@@ -300,7 +300,7 @@ def _diagnose_deterministic(reports: dict) -> dict:
             patch["duckingDepthDb"] = -13.5
         return {
             "weakestAgent": "vision_critic/renderer",
-            "diagnosis": f"Visual quality below bar ({(vc.get('ourQuality') or {}).get('overallScore')}/{vc.get('targetScore', 85)}); weak={weak_dims}",
+            "diagnosis": f"Visual quality below bar ({(vc.get('ourQuality') or {}).get('overallScore')}/{vc.get('targetScore', 90)}); weak={weak_dims}",
             "proposedFile": "config/optimization_rules.json" if patch else "",
             "proposedPatch": patch,
         }
@@ -491,7 +491,7 @@ def run_supervisor(
             f"consecutive runs AND at most 1 edit every {MIN_RUNS_BETWEEN_EDITS} runs "
             f"(runsSinceLastEdit={runs_since_edit}, cooldownActive={cooldown_active}).\n"
             "NEVER propose editing `.github/workflows/`, secrets, `Presenter.tsx`, `generate_audio.py`, "
-            "`data/posted_stories.json`, `data/posted_history.json`, `data/pipeline_state.json`, or lowering `minJournalismScore` below 9.0.\n"
+            "`data/posted_stories.json`, `data/posted_history.json`, `data/pipeline_state.json`, or lowering `minJournalismScore` below 9.2.\n"
             f"Agent Reports: {json.dumps(reports)[:6000]}\n"
             f"Deterministic Baseline: {json.dumps(det_diag)}\n"
             'Return ONLY JSON: {"weakestAgent": string, "diagnosis": string, '
@@ -572,7 +572,7 @@ def run_supervisor(
     health = "GREEN" if pub_ok else ("YELLOW" if current_score >= 70 else "RED")
     delta_str = f"{current_score - prev_score:+.1f}" if prev_score is not None else "N/A (baseline)"
     pub_reason = (
-        "All journalism (>=9.0) & visual critic gates passed"
+        "All journalism (>=9.2) & visual/dual-benchmark gates passed"
         if pub_ok
         else (
             f"editor_chief={ec.get('overallScore')}/10 (hardFails={len(ec.get('hardFails') or [])})"

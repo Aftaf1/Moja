@@ -280,6 +280,13 @@ def write_github_outputs(kv: dict):
         print(f"[self_coder] Could not write GITHUB_OUTPUT: {exc}")
 
 
+LOCKED_TARGET_SCORE = 90.0
+LOCKED_MIN_DIM_SCORE = 82.0
+LOCKED_MIN_DRIVE_SCORE = 88.0
+LOCKED_MIN_VIRAL_SCORE = 88.0
+LOCKED_MIN_JOURNALISM_SCORE = 9.2
+
+
 def apply_bootcamp_step(
     quality_report_path: str,
     shorts_rules_path: str,
@@ -289,7 +296,10 @@ def apply_bootcamp_step(
     drive_sync_status_path: str = "",
     artifact_name: str = "",
     editor_report_path: str = "",
-    min_journalism_score: float = 9.0,
+    min_journalism_score: float = LOCKED_MIN_JOURNALISM_SCORE,
+    min_drive_score: float = LOCKED_MIN_DRIVE_SCORE,
+    min_viral_score: float = LOCKED_MIN_VIRAL_SCORE,
+    require_dual_benchmarks: bool = True,
     dry_run: bool = False,
 ) -> dict:
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -306,8 +316,11 @@ def apply_bootcamp_step(
             "iteration": 0,
             "consecutivePasses": 0,
             "requiredConsecutivePasses": 1,
-            "targetQualityScore": 85,
-            "minDimensionScore": 75,
+            "targetQualityScore": LOCKED_TARGET_SCORE,
+            "minDimensionScore": LOCKED_MIN_DIM_SCORE,
+            "minDriveScore": LOCKED_MIN_DRIVE_SCORE,
+            "minViralScore": LOCKED_MIN_VIRAL_SCORE,
+            "minJournalismScore": LOCKED_MIN_JOURNALISM_SCORE,
             "best_score": None,
             "best_score_at": None,
             "best_iteration": None,
@@ -326,9 +339,12 @@ def apply_bootcamp_step(
     rules = _load_json(shorts_rules_path, {})
     drive_status = _load_json(drive_sync_status_path, {}) if drive_sync_status_path else {}
 
-    tgt = float(target_score if target_score is not None else state.get("targetQualityScore", 85))
-    min_dim = float(min_dim_score if min_dim_score is not None else state.get("minDimensionScore", 75))
-    min_j = max(9.0, float(min_journalism_score))
+    # Never allow callers or stale state files to lower locked quality floors.
+    tgt = max(LOCKED_TARGET_SCORE, float(target_score if target_score is not None else state.get("targetQualityScore", LOCKED_TARGET_SCORE)))
+    min_dim = max(LOCKED_MIN_DIM_SCORE, float(min_dim_score if min_dim_score is not None else state.get("minDimensionScore", LOCKED_MIN_DIM_SCORE)))
+    min_drive = max(LOCKED_MIN_DRIVE_SCORE, float(min_drive_score if min_drive_score is not None else state.get("minDriveScore", LOCKED_MIN_DRIVE_SCORE)))
+    min_viral = max(LOCKED_MIN_VIRAL_SCORE, float(min_viral_score if min_viral_score is not None else state.get("minViralScore", LOCKED_MIN_VIRAL_SCORE)))
+    min_j = max(LOCKED_MIN_JOURNALISM_SCORE, float(min_journalism_score))
     req_passes = max(1, int(state.get("requiredConsecutivePasses", 1)))
 
     comp = qr.get("comparison") or {}
@@ -338,7 +354,20 @@ def apply_bootcamp_step(
     comp_score = round(float(comp_q.get("overallScore", 0.0)), 1)
     dims = ("hookClarity", "visualPacing", "captionReadability", "audioMix", "scriptTightness")
     min_our_dim = min((float(our_q.get(d, 0.0)) for d in dims), default=0.0)
-    visual_passed = (our_score >= tgt) and (min_our_dim >= min_dim)
+
+    # Independent Drive Reference and Live Viral/Competitor benchmark gates
+    dual_bms = qr.get("dualBenchmarks") or ((qr.get("ourDetails") or {}).get("dualBenchmarks")) or {}
+    drive_bm_score = (dual_bms.get("driveReference") or {}).get("score")
+    viral_bm_score = (dual_bms.get("liveViralCompetitor") or {}).get("score")
+    enforce_dual = bool(dual_bms) or bool(require_dual_benchmarks)
+    if enforce_dual:
+        drive_passed = isinstance(drive_bm_score, (int, float)) and float(drive_bm_score) >= min_drive
+        viral_passed = isinstance(viral_bm_score, (int, float)) and float(viral_bm_score) >= min_viral
+    else:
+        drive_passed = True
+        viral_passed = True
+
+    visual_passed = (our_score >= tgt) and (min_our_dim >= min_dim) and drive_passed and viral_passed
 
     # Journalism gate (enforced whenever --editor-report is provided)
     journalism_score = None
@@ -391,6 +420,10 @@ def apply_bootcamp_step(
                 rules.setdefault("constraints", {})["lockedComponents"] = LOCKED_COMPONENTS
                 rules["updatedAt"] = now_iso
                 _save_json(shorts_rules_path, rules)
+            if not drive_passed:
+                rationale.append(f"Drive Reference benchmark below floor (score={drive_bm_score}, min={min_drive:.1f})")
+            if not viral_passed:
+                rationale.append(f"Live Viral/Competitor benchmark below floor (score={viral_bm_score}, min={min_viral:.1f})")
         if not journalism_passed:
             rationale.append(
                 f"editor_chief blocked finalization (status={journalism_status}, score={journalism_score}/10, min={min_j}, hardFails={len(editor_hard_fails)})"
@@ -398,10 +431,14 @@ def apply_bootcamp_step(
 
     state["targetQualityScore"] = tgt
     state["minDimensionScore"] = min_dim
+    state["minDriveScore"] = min_drive
+    state["minViralScore"] = min_viral
     state["minJournalismScore"] = min_j
     state["lastOverallScore"] = our_score
     state["lastCompetitorScore"] = comp_score
     state["lastQualityGap"] = round(our_score - comp_score, 1)
+    state["lastDriveBenchmarkScore"] = drive_bm_score
+    state["lastViralBenchmarkScore"] = viral_bm_score
     state["lastJournalismScore"] = journalism_score
     state["lastJournalismPassed"] = journalism_passed if editor_report_path else None
     state["lastRunAt"] = now_iso
@@ -428,6 +465,8 @@ def apply_bootcamp_step(
             "bestScore": state["best_score"],
             "newBest": new_best,
             "competitorScore": comp_score,
+            "driveBenchmarkScore": drive_bm_score,
+            "viralBenchmarkScore": viral_bm_score,
             "visualPassed": visual_passed,
             "journalismScore": journalism_score,
             "journalismPassed": journalism_passed if editor_report_path else None,
@@ -446,6 +485,8 @@ def apply_bootcamp_step(
         {
             "passed": str(passed).lower(),
             "visual_passed": str(visual_passed).lower(),
+            "drive_passed": str(drive_passed).lower(),
+            "viral_passed": str(viral_passed).lower(),
             "journalism_passed": str(journalism_passed).lower(),
             "journalism_score": "" if journalism_score is None else journalism_score,
             "finalized": str(bool(state.get("finalized"))).lower(),
@@ -475,7 +516,7 @@ def apply_bootcamp_step(
         "### Self-Coder Local Bootcamp Summary",
         f"- **Run Type:** `local bootcamp` (no YouTube upload / no `posted_stories.json` update)",
         f"- **Iteration:** `#{state['iteration']}` | **This Run:** `{our_score:.1f}` | **Best Score:** `{state['best_score']}`{' *(NEW BEST saved to `best_config`)*' if new_best else ''}",
-        f"- **Visual Gate:** `{'PASS' if visual_passed else 'FAIL'}` (overall `>= {tgt:.1f}` & min dim `>= {min_dim:.1f}`, min dim this run: `{min_our_dim:.1f}`)",
+        f"- **Visual Gate:** `{'PASS' if visual_passed else 'FAIL'}` (overall `>= {tgt:.1f}` & min dim `>= {min_dim:.1f}` [this run `{min_our_dim:.1f}`] & drive `>= {min_drive:.1f}` [`{drive_bm_score}`] & viral `>= {min_viral:.1f}` [`{viral_bm_score}`])",
         f"- **Journalism Gate (`editor_chief.py`):** {journalism_line}",
         f"- **Drive References:** {drive_line}",
         f"- **Failed Render Artifact:** {art_line}",
@@ -486,9 +527,9 @@ def apply_bootcamp_step(
         for e in edits:
             summary_lines.append(f"  - `{e['key']}`: `{e['before']}` -> `{e['after']}`")
     elif passed:
-        summary_lines.append("- No further edits needed — both visual and journalism bars met.")
+        summary_lines.append("- No further edits needed — visual, dual-benchmark, and journalism bars met.")
     elif not journalism_passed and visual_passed:
-        summary_lines.append("- Visual quality passed, but `finalized` stayed `false` because `editor_chief.py` did not clear `>= 9.0/10`.")
+        summary_lines.append(f"- Visual quality passed, but `finalized` stayed `false` because `editor_chief.py` did not clear `>= {min_j:.1f}/10`.")
     else:
         summary_lines.append("- Config rules already at tuned bounds for flagged dimensions; `best_config` preserved for daily publishing.")
     if rationale:
@@ -499,6 +540,10 @@ def apply_bootcamp_step(
         "iteration": state["iteration"],
         "passed": passed,
         "visualPassed": visual_passed,
+        "driveBenchmarkPassed": drive_passed,
+        "viralBenchmarkPassed": viral_passed,
+        "driveBenchmarkScore": drive_bm_score,
+        "viralBenchmarkScore": viral_bm_score,
         "journalismPassed": journalism_passed,
         "journalismScore": journalism_score,
         "finalized": bool(state.get("finalized")),
@@ -524,7 +569,9 @@ def main() -> int:
     parser.add_argument("--artifact-name", default="")
     parser.add_argument("--target-score", type=float, default=None)
     parser.add_argument("--min-dimension-score", type=float, default=None)
-    parser.add_argument("--min-journalism-score", type=float, default=9.0)
+    parser.add_argument("--min-drive-score", type=float, default=None)
+    parser.add_argument("--min-viral-score", type=float, default=None)
+    parser.add_argument("--min-journalism-score", type=float, default=LOCKED_MIN_JOURNALISM_SCORE)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -542,6 +589,8 @@ def main() -> int:
         artifact_name=args.artifact_name,
         editor_report_path=args.editor_report,
         min_journalism_score=args.min_journalism_score,
+        min_drive_score=args.min_drive_score,
+        min_viral_score=args.min_viral_score,
         dry_run=args.dry_run,
     )
     print(json.dumps(res, indent=2))
