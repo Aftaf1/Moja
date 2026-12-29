@@ -415,14 +415,56 @@ def clean_root_domain(domain_or_url: str) -> str:
     return root or "news"
 
 
-def strip_raw_hn_and_rss(text: str) -> str:
+RAW_COUNT_RE = re.compile(
+    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    re.IGNORECASE,
+)
+BARE_DOMAIN_RE = re.compile(
+    r"\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|co|news|app|tv|me)\b",
+    re.IGNORECASE,
+)
+
+
+def strip_raw_metadata(text: str) -> str:
+    """Strip raw HN comment/point counts, URLs, and bare domains from voiceover, timelines, and card copy."""
     s = (text or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
-    s = re.sub(r"https?://\S+", "", s)
+    s = re.sub(r"https?://\S+", " ", s)
     s = re.sub(r"^(?:tell|show|ask|launch)\s+hn\s*:\s*", "", s.strip(), flags=re.I)
-    s = re.sub(r"\b(?:Article URL|Comments URL|Points:\s*\d+|#\s*Comments:\s*\d+)\b.*", "", s, flags=re.I)
-    s = re.sub(r"\bTrending on Hacker News with \d+ points.*", "", s, flags=re.I)
-    s = re.sub(r"\s+", " ", s).strip(" .;-–|")
+    s = re.sub(r"\b(?:Article URL|Comments URL|Points:\s*\d+|#\s*Comments:\s*\d+)\b.*", " ", s, flags=re.I)
+    s = re.sub(r"\bTrending on Hacker News with \d+ points[^.!?]*[.!?]?", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:over|with|has|got|reached)\s+" + RAW_COUNT_RE.pattern, " ", s, flags=re.I)
+    s = RAW_COUNT_RE.sub(" ", s)
+    s = re.sub(r"\b(?:on|at|via|from|source:)\s+" + BARE_DOMAIN_RE.pattern, " ", s, flags=re.I)
+    s = BARE_DOMAIN_RE.sub(" ", s)
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r"\b(?:on|at|via|from|with|and|or)\s*([,.;:!?]|$)", r"\1", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip(" .;-–|:,")
     return s
+
+
+def clean_source_display_name(source_name: str, domain: str = "") -> str:
+    """Return a clean human-readable source label without bare domains (e.g. never 'twitter.com')."""
+    raw = (source_name or "").strip()
+    low = raw.lower()
+    if not raw or BARE_DOMAIN_RE.search(raw):
+        dlow = (domain or raw).lower()
+        if "ycombinator" in dlow or "hacker news" in low:
+            return "Hacker News"
+        if "techcrunch" in dlow:
+            return "TechCrunch AI"
+        if "theverge" in dlow:
+            return "The Verge"
+        if any(tok in dlow for tok in ("twitter", "x.com", "threads.net", "bsky.app")):
+            return "online reports"
+        if "github" in dlow:
+            return "GitHub"
+        base = re.sub(r"\.[a-z0-9.-]+$", "", dlow).replace("www.", "").strip(" .-")
+        return base.title() if base else "tech reports"
+    return raw
+
+
+def strip_raw_hn_and_rss(text: str) -> str:
+    return strip_raw_metadata(text)
 
 
 def normalize_stat_text(raw: str) -> str:
@@ -439,7 +481,7 @@ def normalize_stat_text(raw: str) -> str:
 
 
 def eli10_simplify_text(text: str) -> str:
-    s = strip_raw_hn_and_rss(text)
+    s = strip_raw_metadata(text)
     s = normalize_stat_text(s)
     for pat, repl in JARGON_SWAPS:
         s = re.sub(pat, repl, s, flags=re.I)
@@ -476,8 +518,11 @@ def compact_stars(n: int) -> str:
 
 
 def extract_facts(lead: dict) -> dict:
-    headline = strip_raw_hn_and_rss(lead.get("headline", ""))
-    summary = strip_raw_hn_and_rss(lead.get("summary", ""))
+    headline = strip_raw_metadata(lead.get("headline", ""))
+    article_body = strip_raw_metadata(lead.get("articleBody", ""))
+    raw_summary = strip_raw_metadata(lead.get("summary", ""))
+    summary = article_body if len(article_body.split()) > len(raw_summary.split()) else raw_summary
+    comments_text = strip_raw_metadata(lead.get("commentsText", "") or " | ".join(lead.get("topComments") or []))
     blob = f"{headline} {summary}".strip()
     low = blob.lower()
 
@@ -509,15 +554,28 @@ def extract_facts(lead: dict) -> dict:
     points = int(lead.get("points", 0) or 0)
     comments = int(lead.get("comments", 0) or 0)
 
-    sents = [
-        eli10_simplify_text(s)
-        for s in re.split(r"(?<=[.!?])\s+", summary)
-        if len(s.strip()) >= 22
+    raw_sent_list = [s for s in (lead.get("summarySentences") or []) if isinstance(s, str) and len(s.strip()) >= 22]
+    if summary and len(re.split(r"(?<=[.!?])\s+", summary)) > len(raw_sent_list):
+        raw_sent_list = [s.strip() for s in re.split(r"(?<=[.!?])\s+", summary) if len(s.strip()) >= 22]
+    sents = [eli10_simplify_text(s) for s in raw_sent_list]
+    sents = [s for s in sents if len(s.split()) >= 5]
+
+    comment_sents = [
+        eli10_simplify_text(c)
+        for c in re.split(r"\s*\|\s*|(?<=[.!?])\s+", comments_text)
+        if len(c.strip().split()) >= 7
     ]
+
+    dom = clean_root_domain(lead.get("sourceDomain") or lead.get("url", ""))
+    src_name = clean_source_display_name(lead.get("sourceName", ""), dom)
 
     return {
         "headline": headline,
         "summary": summary,
+        "raw_summary": raw_summary or summary,
+        "article_word_count": int(lead.get("articleWordCount") or len(summary.split())),
+        "comments_text": comments_text,
+        "comment_sents": comment_sents,
         "low": low,
         "h_low": headline.lower(),
         "entities": entities,
@@ -531,8 +589,8 @@ def extract_facts(lead: dict) -> dict:
         "points": points,
         "comments": comments,
         "sents": sents,
-        "domain": clean_root_domain(lead.get("sourceDomain") or lead.get("url", "")),
-        "source_name": lead.get("sourceName") or clean_root_domain(lead.get("sourceDomain", "")),
+        "domain": dom,
+        "source_name": src_name,
     }
 
 
@@ -645,14 +703,28 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
     def _grounded_sent(idx: int, max_words: int = 20) -> str:
         if idx >= len(facts["sents"]):
             return ""
-        txt = facts["sents"][idx].rstrip(".")
+        txt = strip_raw_metadata(facts["sents"][idx]).rstrip(".")
         words = txt.split()
         if len(words) > max_words:
             txt = trim_dangling_words(" ".join(words[:max_words]))
         return (txt + ".") if txt else ""
 
+    def _comment_sent(idx: int = 0, max_words: int = 18) -> str:
+        c_list = facts.get("comment_sents") or []
+        if idx >= len(c_list):
+            return ""
+        txt = strip_raw_metadata(c_list[idx]).rstrip(".")
+        words = txt.split()
+        if len(words) > max_words:
+            txt = trim_dangling_words(" ".join(words[:max_words]))
+        return (txt + ".") if txt else ""
+
+    def _detail_b4(fallback_text: str) -> str:
+        return _grounded_sent(2) or _comment_sent(0) or strip_raw_metadata(fallback_text)
+
     has_lockout = any(k in h_low for k in ("locked out", "lockout", "rate limit", "usage limit", "suspended", "blocked", "ban ", "banned"))
     has_outage = any(k in h_low for k in ("outage", "went down", "is down", "crash", "crashed", "offline"))
+    has_ethics_drama = any(k in blob for k in ("trojan", "malware", "hacked", "breach", "scam", "stolen", "stole", "without credit", "plagiar", "lawsuit", "sued", "allegation", "accused", "banned"))
     has_chip_news = theme == "hardware_infra" and any(k in h_low for k in ("chip", "chips", "gpu", "gpus", "nvidia", "silicon", "semiconductor", "amd", "intel", "tsmc", "data center", "datacenter", "server", "rack", "blackwell", "rubin", "tpu"))
     has_funding_news = bool(val) and any(k in blob for k in ("valuation", "valued", "raises", "raised", "funding", "series ", "ipo", "worth"))
     has_named_mobile_agent = ("iphone" in blob or "ipad" in blob or "app store" in blob) and (
@@ -668,7 +740,7 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
             hook = f"{subj} just locked users out mid-project." if "lock" in h_low else f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
             b2 = s0 or f"{plain_h.rstrip('.')}."
             b3 = s1 or f"This directly affects people relying on {subj} access."
-            b4 = f"Over {cmts} comments are discussing the restriction on {dom}." if cmts > 0 else f"Check {src_name} for the latest access status on {subj}."
+            b4 = _detail_b4(f"Builders are reviewing alternatives while watching {src_name} for updates on {subj}.")
             b5 = f"Would you stay with {subj}, or switch to another option?"
             side_a, side_a_sub = f"STAY: {subj.upper()[:8]}", "Keep current setup"
             side_b, side_b_sub = "SWITCH", "Move off platform"
@@ -677,16 +749,16 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
             hook = f"{subj} just went down in a reported outage." if "outage" in h_low or "down" in h_low else f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
             b2 = s0 or f"{plain_h.rstrip('.')}."
             b3 = s1 or f"Service disruptions on {subj} affect anyone depending on it."
-            b4 = f"Over {cmts} comments are tracking the issue on {dom}." if cmts > 0 else f"See {src_name} for updates on {subj}."
+            b4 = _detail_b4(f"Teams are watching {src_name} closely for recovery details on {subj}.")
             b5 = f"Would you keep relying on {subj}, or keep a backup ready?"
             side_a, side_a_sub = "TRUST IT", "Stay on main setup"
             side_b, side_b_sub = "KEEP BACKUP", "Prepare a fallback"
             status_lbl = "OUTAGE REPORT"
         cards = [
             ("STATUS", status_lbl),
-            ("DETAIL", crisp_label(b2, 2, 4)),
-            ("IMPACT", crisp_label(b3, 2, 4)),
-            ("SOURCE", dom),
+            ("WHAT HAPPENED", crisp_label(b2, 2, 4)),
+            ("WHO IS HIT", crisp_label(b3, 2, 4)),
+            ("REPORTED BY", src_name),
         ]
         kw = [subj, "locked" if has_lockout else "outage"]
 
@@ -700,13 +772,13 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
             hook = f"{subj} shared new {chip_name} news."
         b2 = s0 or f"{plain_h.rstrip('.')}."
         b3 = s1 or f"The report focuses on {subj}'s {chip_name} update."
-        b4 = f"Over {cmts} comments are discussing {subj} on {dom}." if cmts > 0 else f"Details come directly from {src_name}."
+        b4 = _detail_b4(f"Engineers are tracking what this means for next-wave hardware via {src_name}.")
         b5 = f"Does this {subj} update stand out, or are you waiting on rivals?"
         cards = [
             ("HARDWARE", f"{subj} {chip_name}" if sec else subj),
-            ("DETAIL", crisp_label(b2, 2, 4)),
+            ("UPDATE", crisp_label(b2, 2, 4)),
             ("KEY POINT", crisp_label(b3, 2, 4)),
-            ("SOURCE", dom),
+            ("REPORTED BY", src_name),
         ]
         side_a, side_a_sub = f"{subj.upper()[:10]}", "Follow the update"
         side_b, side_b_sub = "WAIT FOR MORE", "Compare alternatives"
@@ -721,13 +793,13 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         hook = f"{agent} is now on {device}." if agent != subj else f"{subj} brought coding to {device}."
         b2 = s0 or f"{plain_h.rstrip('.')}."
         b3 = s1 or f"This brings {agent} directly to {device} users."
-        b4 = f"{pts} Hacker News upvotes and {cmts} replies reacted to this." if pts > 0 else f"Full details are in {src_name}'s report."
+        b4 = _detail_b4(f"Developers are debating how practical mobile coding feels in {src_name}'s coverage.")
         b5 = f"Would you use {agent} on {device}, or stick to a laptop?"
         cards = [
             ("LISTED VALUE" if val else "DEVICE", val or device),
             ("AGENT", agent),
             ("UPDATE", crisp_label(b2, 2, 4)),
-            ("SIGNAL", f"{pts} HN upvotes" if pts > 0 else dom),
+            ("REPORTED BY", src_name),
         ]
         side_a, side_a_sub = f"USE {device.upper()}", f"Try {agent} mobile"
         side_b, side_b_sub = "LAPTOP ONLY", "Stay on desktop"
@@ -740,13 +812,13 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         hook = f"{subj} reported {pct} while costing {mult} less."
         b2 = _grounded_sent(0) or f"{plain_h.rstrip('.')}."
         b3 = s1 or f"The report cites {pct} on {test_kind} and {mult} lower cost."
-        b4 = f"Over {cmts} comments are debating {subj} on {dom}." if cmts > 0 else f"Figures come directly from {src_name}."
+        b4 = _detail_b4(f"Readers are checking whether those numbers hold up outside {src_name}'s summary.")
         b5 = f"Would you test {subj} for the {mult} savings, or stay with your current tool?"
         cards = [
             ("SCORE", f"{pct} {test_kind}"),
             ("COST", f"{mult} less"),
-            ("REACTION", f"{cmts} replies" if cmts > 0 else src_name),
-            ("SOURCE", dom),
+            ("CONTEXT", crisp_label(b3, 2, 4)),
+            ("REPORTED BY", src_name),
         ]
         side_a, side_a_sub = f"TEST {subj.upper()[:8]}", f"Check {mult} savings"
         side_b, side_b_sub = "STAY PUT", "Wait for more proof"
@@ -758,15 +830,15 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         hook = f"{subj} passed {stars_c} GitHub stars."
         b2 = s0 or f"{plain_h.rstrip('.')}."
         b3 = s1 or f"The repo is live on GitHub with {stars_c} stars."
-        b4 = f"Over {cmts} comments are discussing {subj}." if cmts > 0 else f"Repo source listed at {dom}."
-        b5 = f"Would you try {subj} right now, or wait for more updates?"
+        b4 = _detail_b4(f"Developers are inspecting the public repository and testing it locally.")
+        b5 = f"Would you check out {subj} right now, or wait for more updates?"
         cards = [
             ("GITHUB STARS", f"{stars_c} ★"),
             ("DETAIL", crisp_label(b2, 2, 4)),
-            ("REACTION", f"{cmts} replies" if cmts > 0 else src_name),
-            ("SOURCE", dom),
+            ("WHY IT MATTERS", crisp_label(b3, 2, 4)),
+            ("REPORTED BY", src_name),
         ]
-        side_a, side_a_sub = f"TRY {subj.upper()[:10]}", "Check the repo"
+        side_a, side_a_sub = f"EXPLORE {subj.upper()[:8]}", "Review the repo"
         side_b, side_b_sub = "WAIT & SEE", "Track more updates"
         kw = [subj, stars_c]
 
@@ -778,56 +850,47 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         hook = f"{subj} hit {val} in funding news." if val_total == val else f"{subj} hit {val_total} after {val}."
         b2 = s0 or f"{plain_h.rstrip('.')}."
         b3 = s1 or f"The headline highlights {subj} and {val_total}."
-        b4 = f"Over {cmts} comments are reacting on {dom}." if cmts > 0 else f"Reported directly by {src_name}."
+        b4 = _detail_b4(f"Investors are watching how fast {subj} turns funding into products, per {src_name}.")
         b5 = f"Does {subj} justify {val_total}, or is that price too steep?"
         cards = [
             ("AMOUNT" if val_total != val else "VALUATION", val),
             ("TOTAL" if val_total != val else "SUBJECT", val_total if val_total != val else subj),
             ("DETAIL", crisp_label(b2, 2, 4)),
-            ("SOURCE", dom),
+            ("REPORTED BY", src_name),
         ]
         side_a, side_a_sub = "WORTH IT", f"Back {val_total}"
         side_b, side_b_sub = "TOO HIGH", "Stay cautious"
         kw = [val_total, subj]
 
-    # 6. SAFETY / POLICY / LAWSUIT (strictly anchored in article sentences)
-    elif theme in ("safety_policy", "debate_opinion") and any(
+    # 6. SAFETY / POLICY / LAWSUIT / ETHICS (strictly anchored in article sentences)
+    elif has_ethics_drama or (theme in ("safety_policy", "debate_opinion") and any(
         k in blob for k in ("lawsuit", "sued", "copyright", "policy", "regulation", "safety", "alignment", "drift", "security", "breach", "leak", "ethics", "debate", "privacy")
-    ):
+    )):
         s0 = _grounded_sent(0)
         s1 = _grounded_sent(1)
         hook = f"{crisp_label(plain_h, 3, 8).rstrip('.')}."
         b2 = s0 or f"{plain_h.rstrip('.')}."
-        b3 = s1 or f"The report focuses on {subj} and the policy debate in the headline."
-        b4 = f"Over {cmts} comments are weighing in on {dom}." if cmts > 0 else f"Full context comes from {src_name}."
-        b5 = f"Do you agree with this move around {subj}, or should rules be tighter?"
+        b3 = s1 or f"The core issue raises accountability questions around {subj}."
+        b4 = _detail_b4(f"Builders and researchers are demanding clearer answers from {subj}.")
+        b5 = f"Should {subj} face tighter oversight here, or wait for more proof?"
         cards = [
-            ("TOPIC", crisp_label(plain_h, 2, 4)),
-            ("DETAIL", crisp_label(b2, 2, 4)),
-            ("KEY POINT", crisp_label(b3, 2, 4)),
-            ("SOURCE", dom),
+            ("ISSUE", crisp_label(plain_h, 2, 4)),
+            ("CLAIM", crisp_label(b2, 2, 4)),
+            ("STAKES", crisp_label(b3, 2, 4)),
+            ("REPORTED BY", src_name),
         ]
-        side_a, side_a_sub = "SUPPORT IT", "Agree with headline"
-        side_b, side_b_sub = "TIGHTER RULES", "Push back on it"
+        side_a, side_a_sub = "TIGHTER RULES", "Hold teams accountable"
+        side_b, side_b_sub = "WAIT FOR PROOF", "Hear full response"
         kw = [subj, crisp_label(plain_h, 1, 1)]
 
     # 7. STRICTLY GROUNDED DEFAULT (all product, OS, phone, open-source-without-stars, and general stories)
     else:
         s0 = _grounded_sent(0)
         s1 = _grounded_sent(1)
-        s2 = _grounded_sent(2)
         hook = plain_h.rstrip(".") + "." if 3 <= len(plain_h.split()) <= 9 else crisp_label(plain_h, 3, 8).rstrip(".") + "."
         b2 = s0 or f"{plain_h.rstrip('.')}."
-        lower_h = plain_h[:1].lower() + plain_h[1:] if plain_h and not plain_h.startswith(subj) and not plain_h[:2].isupper() else plain_h
-        b3 = s1 or f"In short, {lower_h.rstrip('.')}."
-        if s2:
-            b4 = s2
-        elif cmts > 0:
-            b4 = f"Over {cmts} comments are discussing this on {dom}."
-        elif pts > 0:
-            b4 = f"The story reached {pts} upvotes on Hacker News."
-        else:
-            b4 = f"That summary comes straight from {src_name}'s report."
+        b3 = s1 or f"The shift affects how builders and everyday users interact with {subj}."
+        b4 = _detail_b4(f"Follow-up details from {src_name} will show how quickly {subj} rolls this out.")
 
         is_retail_price = bool(val) and not re.search(r"[BMK]\b", val, re.I)
         if is_retail_price:
@@ -851,15 +914,21 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
             side_b, side_b_sub = "WAIT & SEE", "Need more details"
             first_card = ("HEADLINE", crisp_label(plain_h, 2, 5))
 
-        third_lbl = "REPLIES" if (not s1 and cmts > 0) else ("UPVOTES" if (not s1 and pts > 0) else ("KEY POINT" if s1 else "REPORTED BY"))
-        third_val = f"{cmts} comments" if (not s1 and cmts > 0) else (f"{pts} HN points" if (not s1 and pts > 0) else (crisp_label(s1, 2, 5) if s1 else src_name))
         cards = [
             first_card,
             ("DETAIL", crisp_label(b2, 2, 5)),
-            (third_lbl, third_val),
-            ("SOURCE", dom),
+            ("KEY POINT", crisp_label(b3, 2, 5)),
+            ("REPORTED BY", src_name),
         ]
         kw = [k for k in [val or pct or stars_c, subj, crisp_label(plain_h, 1, 1)] if k][:2]
+
+    # Final safety scrub on every spoken line & card value
+    hook = strip_raw_metadata(hook).rstrip(".") + "."
+    b2 = strip_raw_metadata(b2).rstrip(".") + "."
+    b3 = strip_raw_metadata(b3).rstrip(".") + "."
+    b4 = strip_raw_metadata(b4).rstrip(".") + "."
+    b5 = strip_raw_metadata(b5)
+    clean_cards = [(lbl, strip_raw_metadata(str(val_txt)) or src_name) for lbl, val_txt in cards]
 
     return {
         "hook": hook,
@@ -868,7 +937,7 @@ def build_eli10_story(facts: dict, theme: str, hook_style: str) -> dict:
         "b4": b4,
         "b5": b5,
         "keywords": [k for k in kw if k][:2],
-        "cards": cards,
+        "cards": clean_cards,
         "sideALabel": side_a,
         "sideASub": side_a_sub,
         "sideBLabel": side_b,
@@ -964,8 +1033,6 @@ def build_subframes(
             return mult.upper(), "REPORTED DIFF", "EXACT FIGURE"
         if stars_c and ("star" in sl or "github" in sl):
             return f"{stars_c} ★", "GITHUB STARS", "LIVE REPO"
-        if cmts > 0 and ("comment" in sl or "repl" in sl):
-            return f"{cmts}", "COMMENTS", "COMMUNITY"
         if "lock" in sl and "lock" in facts["low"]:
             return "LOCKED OUT", f"{subj.upper()} ALERT", "WARNING"
         if ("outage" in sl or "down" in sl) and any(k in facts["low"] for k in ("outage", "went down", "is down", "offline")):
@@ -973,7 +1040,7 @@ def build_subframes(
         if "iphone" in sl and "iphone" in facts["low"]:
             return "iPHONE", f"{subj.upper()} UPDATE", theme_label
         lbl, desc = story["cards"][min(idx, len(story["cards"]) - 1)]
-        return desc.upper(), lbl, theme_label
+        return strip_raw_metadata(desc).upper(), lbl, theme_label
 
     hook_zoom = 1.12 if hook_intensity == "ultra" else (1.08 if hook_intensity == "high" else 1.04)
     out = []
@@ -981,7 +1048,7 @@ def build_subframes(
     for idx, (ls, le) in enumerate(spans):
         frac = (le - ls + 1) / float(total_w)
         sf_dur = max(0.9, dur * frac)
-        slice_txt = " ".join(words[ls : le + 1]).strip()
+        slice_txt = strip_raw_metadata(" ".join(words[ls : le + 1]).strip()) or " ".join(words[ls : le + 1]).strip()
         h_val, h_lbl, h_eye = hero_for_slice(slice_txt, idx)
 
         if beat_idx == 0:
@@ -1015,9 +1082,9 @@ def build_subframes(
                 "wordEnd": ws_base + le,
                 "eyebrow": h_eye if mode == "zoom_callout" else theme_label,
                 "headline": slice_txt,
-                "statValue": normalize_stat_text(h_val),
+                "statValue": strip_raw_metadata(normalize_stat_text(h_val)),
                 "statLabel": h_lbl,
-                "detail": normalize_stat_text(detail_txt),
+                "detail": strip_raw_metadata(normalize_stat_text(detail_txt)),
                 "focusItemIdx": idx if idx < 2 else 3,
                 "cameraZoom": zoom,
                 "poseCue": pose,
@@ -1031,21 +1098,23 @@ def build_subframes(
 def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_text: str, ending_style: str) -> dict:
     subj = facts["subject"]
     dom = facts["domain"]
+    src_name = facts["source_name"]
     theme_label = THEMES[theme]["label"]
     cards = story["cards"]
     val = facts["prices"][0] if facts["prices"] else ""
     pct = facts["pcts"][0] if facts["pcts"] else ""
     stars_c = facts["stars_compact"]
     pts = facts["points"]
-    cmts = facts["comments"]
 
     if mod == "kinetic_headline":
         top_badge = val or pct or (f"{stars_c} ★" if stars_c else theme_label)
+        # Keep beat1.subline distinct from cards[0][1] so timeline/workflow cards never duplicate it.
+        distinct_sub = strip_raw_metadata(f"{subj} • {theme_label.title()} brief via {src_name}")
         return {
-            "kicker": f"{theme_label} • {facts['source_name'].upper()[:18]}",
+            "kicker": f"{theme_label} • {src_name.upper()[:18]}",
             "headline": story["hook"],
             "keywords": story["keywords"],
-            "subline": cards[0][1],
+            "subline": distinct_sub,
             "domain": dom,
             "statBadge": top_badge,
         }
@@ -1054,8 +1123,8 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
         return {
             "url": dom,
             "title": crisp_label(facts["headline"], 3, 9),
-            "snippet": beat_text,
-            "sourceName": facts["source_name"],
+            "snippet": strip_raw_metadata(beat_text),
+            "sourceName": src_name,
             "ctaLabel": "Open Source" if stars_c else "Read Story",
             "statusPill": f"{stars_c} ★" if stars_c else (val or theme_label),
         }
@@ -1063,45 +1132,69 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
     if mod == "terminal_diff":
         slug = re.sub(r"[^a-z0-9]+", "-", subj.lower()).strip("-") or "story"
         return {
-            "windowTitle": f"{slug}.txt — {dom}",
+            "windowTitle": f"{slug}.txt — {src_name}",
             "lines": [
                 {"kind": "cmd", "text": f"$ inspect {dom} --topic {slug}"},
-                {"kind": "del", "text": f"- {cards[0][0].lower()}: {crisp_label(cards[0][1], 1, 4)}"},
-                {"kind": "add", "text": f"+ {cards[1][0].lower()}: {crisp_label(cards[1][1], 1, 4)}"},
-                {"kind": "info", "text": f"# {cards[2][0].lower()}: {crisp_label(cards[2][1], 1, 4)}"},
+                {"kind": "del", "text": f"- {cards[0][0].lower()}: {strip_raw_metadata(crisp_label(cards[0][1], 1, 4))}"},
+                {"kind": "add", "text": f"+ {cards[1][0].lower()}: {strip_raw_metadata(crisp_label(cards[1][1], 1, 4))}"},
+                {"kind": "info", "text": f"# {cards[2][0].lower()}: {strip_raw_metadata(crisp_label(cards[2][1], 1, 4))}"},
             ],
         }
+
+    def _distinct_sent(idx: int, fallback: str, min_w: int = 2, max_w: int = 5) -> str:
+        s_list = facts.get("sents") or []
+        if 0 <= idx < len(s_list):
+            cand = strip_raw_metadata(crisp_label(s_list[idx], min_w, max_w))
+            if cand:
+                return cand
+        return strip_raw_metadata(crisp_label(fallback, min_w, max_w))
 
     if mod == "workflow_diagram":
         return {
             "title": f"{subj.upper()} BREAKDOWN",
             "nodes": [
-                {"num": 1, "label": "", "sub": crisp_label(cards[0][1], 2, 4)},
-                {"num": 2, "label": "", "sub": crisp_label(cards[1][1], 2, 4)},
-                {"num": 3, "label": "", "sub": crisp_label(cards[2][1], 2, 4)},
-                {"num": 4, "label": "", "sub": crisp_label(cards[3][1], 2, 4)},
+                {"num": 1, "label": "", "sub": _distinct_sent(0, cards[0][1], 2, 4)},
+                {"num": 2, "label": "", "sub": _distinct_sent(1, cards[1][1], 2, 4)},
+                {"num": 3, "label": "", "sub": _distinct_sent(2, cards[2][1], 2, 4)},
+                {"num": 4, "label": "", "sub": _distinct_sent(3, cards[3][1], 2, 4)},
             ],
         }
 
     if mod == "timeline_scrubber":
+        ev_tags = [
+            ("01", "TRIGGER", _distinct_sent(1, facts["headline"], 2, 5)),
+            ("02", "EXPLANATION", _distinct_sent(2, story["b3"], 2, 5)),
+            ("03", "DEVELOPMENTS", _distinct_sent(3, story["b4"], 2, 5)),
+            ("04", "TAKEAWAY", _distinct_sent(4, story["b5"], 2, 5)),
+        ]
+        # Guarantee each timeline step reads distinctly from every other step.
+        used_ev = set()
+        events = []
+        for tag, lbl, desc in ev_tags:
+            clean_desc = desc
+            if clean_desc.lower() in used_ev:
+                clean_desc = strip_raw_metadata(f"{lbl.title()} for {subj}")
+            used_ev.add(clean_desc.lower())
+            events.append({"tag": tag, "label": lbl, "desc": clean_desc})
         return {
             "title": f"WHAT HAPPENED TO {subj.upper()}",
             "badge": theme_label,
-            "events": [
-                {"tag": "01", "label": cards[0][0], "desc": cards[0][1]},
-                {"tag": "02", "label": cards[1][0], "desc": cards[1][1]},
-                {"tag": "03", "label": cards[2][0], "desc": cards[2][1]},
-                {"tag": "04", "label": cards[3][0], "desc": cards[3][1]},
-            ],
+            "events": events,
         }
 
     if mod == "pillar_chart":
         heights = [42, 66, 84, 100]
+        p_items = [
+            ("SCOPE", _distinct_sent(5, cards[0][1], 2, 4)),
+            ("IMPACT", _distinct_sent(6, cards[1][1], 2, 4)),
+            ("RESPONSE", _distinct_sent(7, cards[2][1], 2, 4)),
+            ("OUTLOOK", _distinct_sent(8, story["b5"], 2, 4)),
+        ]
         return {
             "title": f"{subj.upper()} AT A GLANCE",
             "steps": [
-                {"num": i + 1, "label": cards[i][0], "desc": crisp_label(cards[i][1], 2, 4), "heightPct": heights[i]}
-                for i in range(4)
+                {"num": i + 1, "label": lbl, "desc": desc, "heightPct": heights[i]}
+                for i, (lbl, desc) in enumerate(p_items)
             ],
         }
 
@@ -1109,9 +1202,9 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
         return {
             "title": "KEY TAKEAWAY",
             "badge": theme_label,
-            "quote": beat_text,
+            "quote": strip_raw_metadata(beat_text),
             "highlightWord": pick_highlight_word(beat_text, facts["entities"]),
-            "attribution": dom,
+            "attribution": src_name,
             "sideA": story["sideALabel"],
             "sideB": story["sideBLabel"],
             "activeSide": "B" if theme in ("outage_drama", "safety_policy") else "A",
@@ -1123,32 +1216,37 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
                 "centerLabel": "•",
                 "comparison": {
                     "title": f"{subj.upper()} REPO BUZZ",
-                    "leftLabel": "HN UPVOTES",
-                    "leftValue": f"{pts}",
+                    "leftLabel": "LICENSE",
+                    "leftValue": "OPEN",
                     "rightLabel": "GITHUB STARS",
                     "rightValue": f"{facts['stars']:,}",
                     "badge": "OPEN CODE",
-                    "footnote": dom,
+                    "footnote": src_name,
                 },
                 "metrics": [
-                    {"label": "REPLIES", "value": f"{cmts}", "tone": "yellow"},
+                    {"label": "REPORTED BY", "value": src_name, "tone": "yellow"},
                     {"label": "COST", "value": "FREE", "tone": "emerald"},
                 ],
             }
+        key_num = val or pct or ""
+        left_val = key_num.upper() if key_num else strip_raw_metadata(story["sideALabel"]).upper()
+        right_val = strip_raw_metadata(story["sideBLabel"]).upper()
+        if left_val == right_val:
+            right_val = "NEXT STEP"
         return {
-            "centerLabel": "→",
+            "centerLabel": "VS",
             "comparison": {
                 "title": f"{subj.upper()} SNAPSHOT",
-                "leftLabel": cards[0][0],
-                "leftValue": crisp_label(cards[0][1], 1, 3).upper(),
-                "rightLabel": cards[1][0],
-                "rightValue": crisp_label(cards[1][1], 1, 3).upper(),
+                "leftLabel": "KEY FIGURE" if key_num else "OPTION A",
+                "leftValue": left_val,
+                "rightLabel": "NEXT QUESTION" if key_num else "OPTION B",
+                "rightValue": right_val,
                 "badge": theme_label,
-                "footnote": dom,
+                "footnote": src_name,
             },
             "metrics": [
-                {"label": cards[2][0], "value": crisp_label(cards[2][1], 1, 3), "tone": "cyan"},
-                {"label": "SOURCE", "value": dom, "tone": "yellow"},
+                {"label": "FOCUS", "value": crisp_label(subj, 1, 2), "tone": "cyan"},
+                {"label": "SOURCE", "value": src_name, "tone": "yellow"},
             ],
         }
 
@@ -1431,7 +1529,7 @@ def build_storyboard(
 
         hook_audit = _score_hook(beats[0]["narration"], mode="short", min_score=48)
         if not hook_audit["passed"]:
-            grounded_h = crisp_label(eli10_simplify_text(facts["headline"]), 3, 8).rstrip(".")
+            grounded_h = strip_raw_metadata(crisp_label(eli10_simplify_text(facts["headline"]), 3, 8)).rstrip(".")
             alt_hook = f"Wait — {grounded_h}."
             alt_res = _score_hook(alt_hook, mode="short", min_score=48)
             if alt_res["verdict"] > hook_audit["verdict"]:
@@ -1455,7 +1553,7 @@ def build_storyboard(
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],
         "sceneSequence": scene_sequence,
-        "fullScript": " ".join(all_words),
+        "fullScript": strip_raw_metadata(" ".join(all_words)),
         "tools": facts["entities"],
         "concept": bg_id,
         "backgroundId": bg_id,
@@ -1476,7 +1574,10 @@ def build_storyboard(
             "sourceName": facts["source_name"],
             "sourceDomain": facts["domain"],
             "url": lead.get("url", ""),
-            "summary": story["b2"],
+            "summary": facts["raw_summary"][:1600] if len(facts["raw_summary"].split()) > len(story["b2"].split()) else story["b2"],
+            "summarySentences": facts["sents"][:10],
+            "articleWordCount": facts["article_word_count"],
+            "commentsText": facts["comments_text"][:1600],
         },
         "beats": beats,
         "wordTimings": [],

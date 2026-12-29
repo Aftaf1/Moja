@@ -69,6 +69,55 @@ KEYWORDS = {
 
 USER_AGENT = "MojaDailyShortsBot/1.0 (+https://github.com/Aftaf1/Moja)"
 REQUEST_TIMEOUT = 12
+MIN_ARTICLE_WORDS = 250
+
+BLOCKED_SOCIAL_DOMAINS = {
+    "twitter.com", "x.com", "t.co", "reddit.com", "youtube.com", "youtu.be",
+    "tiktok.com", "instagram.com", "facebook.com", "linkedin.com",
+    "threads.net", "bsky.app", "news.ycombinator.com",
+}
+PAYWALL_DOMAINS = {
+    "wsj.com", "ft.com", "nytimes.com", "bloomberg.com",
+    "theinformation.com", "economist.com", "barrons.com", "washingtonpost.com",
+}
+RAW_COUNT_RE = re.compile(
+    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    re.IGNORECASE,
+)
+BARE_DOMAIN_RE = re.compile(
+    r"\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|co|news|app|tv|me)\b",
+    re.IGNORECASE,
+)
+PAYWALL_PHRASES = (
+    "subscribe to continue reading",
+    "this article is for subscribers",
+    "subscribers only",
+    "already a subscriber",
+    "unlock this article",
+    "you've reached your article limit",
+    "reached your free article limit",
+    "become a member to read",
+    "register to continue reading",
+    "continue reading with a subscription",
+)
+LOGIN_GATE_PHRASES = (
+    "sign in to read",
+    "sign in to continue",
+    "log in to continue",
+    "log in to read",
+    "create a free account to continue",
+    "login required",
+    "please log in to view",
+    "sign in to view this",
+)
+BOT_BLOCK_PHRASES = (
+    "cf-browser-verification",
+    "<title>just a moment",
+    "verify you are human",
+    "attention required! | cloudflare",
+    "enable javascript and cookies",
+    "access to this page has been denied",
+)
 
 
 def fetch_url(url: str, accept: str = "*/*") -> bytes:
@@ -192,15 +241,8 @@ def parse_feed(source_name: str, xml_bytes: bytes):
                         hn_id = m_hn_src.group(1)
                         break
 
-        # Remove raw URLs and HN RSS boilerplate from summary text
-        summary = re.sub(r"https?://\S+", "", summary)
-        summary = re.sub(
-            r"(Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+|^(?:tell|ask|show|launch)\s+hn\s*:\s*)",
-            "",
-            summary,
-            flags=re.I,
-        )
-        summary = re.sub(r"\s+", " ", summary).strip(" .;-–|")
+        # Remove raw URLs, HN RSS boilerplate, raw comment counts, and bare domains from summary text
+        summary = strip_raw_metadata(summary)
         domain = extract_domain(link)
         if len(summary) < 20:
             summary = ""
@@ -223,7 +265,8 @@ def parse_feed(source_name: str, xml_bytes: bytes):
                 "hnId": hn_id,
                 "title": title[:160],
                 "summary": summary[:1600],
-                "summarySentences": raw_sents[:8],
+                "articleBody": summary[:6500],
+                "summarySentences": raw_sents[:10],
                 "numbers": list(dict.fromkeys(n.strip() for n in summary_numbers))[:8],
                 "sourceName": source_name,
                 "sourceDomain": domain,
@@ -268,8 +311,190 @@ def fetch_github_stars(url: str) -> int:
     return 0
 
 
-def safe_fetch_article_snippet(url: str) -> str:
-    """Best-effort meta description + opening prose for terse HN/RSS links."""
+def _domain_matches(domain: str, domain_set: set) -> bool:
+    d = (domain or "").strip().lower().lstrip(".")
+    if not d:
+        return False
+    return any(d == blocked or d.endswith("." + blocked) for blocked in domain_set)
+
+
+def strip_raw_metadata(text: str) -> str:
+    """Strip URLs, HN RSS boilerplate, raw comment/point counts, and bare domains from prose/card copy."""
+    if not text:
+        return ""
+    s = html.unescape(text)
+    s = re.sub(r"https?://\S+", " ", s)
+    s = re.sub(
+        r"(?:Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+|^(?:tell|ask|show|launch)\s+hn\s*:\s*)",
+        " ",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(r"\bTrending on Hacker News with \d+ points[^.!?]*[.!?]?", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:over|with|has|got|reached)\s+" + RAW_COUNT_RE.pattern, " ", s, flags=re.I)
+    s = RAW_COUNT_RE.sub(" ", s)
+    s = re.sub(r"\b(?:on|at|via|from|source:)\s+" + BARE_DOMAIN_RE.pattern, " ", s, flags=re.I)
+    s = BARE_DOMAIN_RE.sub(" ", s)
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r"\b(?:on|at|via|from|with|and|or)\s*([,.;:!?]|$)", r"\1", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip(" .;-–|:,")
+    return s
+
+
+def extract_article_body(raw_html: str, url: str = "") -> dict:
+    """Lightweight HTML reader/stripper returning clean article body text, word count, and gate flags."""
+    domain = extract_domain(url) if url else ""
+    result = {
+        "articleBody": "",
+        "summary": "",
+        "summarySentences": [],
+        "wordCount": 0,
+        "paywalled": False,
+        "loginGated": False,
+        "botBlocked": False,
+        "blockedReason": "",
+    }
+    if not raw_html:
+        result["blockedReason"] = "empty_html"
+        return result
+
+    raw_low = raw_html.lower()
+    if any(m in raw_low for m in BOT_BLOCK_PHRASES):
+        result["botBlocked"] = True
+        result["blockedReason"] = "bot_blocked"
+        return result
+
+    # Detect schema.org paywall marker before stripping scripts/JSON-LD
+    schema_paywall = bool(re.search(r'"isAccessibleForFree"\s*:\s*(?:false|"false")', raw_html, re.I))
+
+    # Prioritize article / main / GitHub README container over surrounding page chrome
+    search_html = raw_html
+    is_github_repo = "github.com/" in (url or "").lower()
+    if is_github_repo and "markdown-body" in raw_low:
+        mb = re.search(r'<article[^>]*class=["\'][^"\']*markdown-body[^"\']*["\'][^>]*>(.*?)</article>', raw_html, re.I | re.S)
+        if mb:
+            search_html = mb.group(1)
+    else:
+        for container_pat in (
+            r"(?is)<article\b[^>]*>(.*?)</article>",
+            r"(?is)<main\b[^>]*>(.*?)</main>",
+        ):
+            matches = re.findall(container_pat, raw_html)
+            if matches:
+                best = max(matches, key=len)
+                if len(best) >= 350:
+                    search_html = best
+                    break
+
+    # Strip non-article chrome & embedded code
+    cleaned_html = re.sub(r"(?is)<(script|style|noscript|svg|iframe|nav|footer|aside|form|button)\b.*?>.*?</\1>", " ", search_html)
+    # Remove outer page text for paywall/login check cleanly
+    visible_all = clean_html(
+        re.sub(r"(?is)<(script|style|noscript|svg)\b.*?>.*?</\1>", " ", raw_html)
+    ).lower()
+
+    bio_noise = (
+        "cookie", "all rights reserved", "enable javascript", "privacy policy",
+        "technologist", "proactivist", "philanthropist", "follow me on",
+        "bluesky", "mastodon", "rss feed", "email me", "terms of service",
+        "image credits", "most popular", "creating an account on github",
+        "skip to content", "copyright ©",
+    )
+
+    pieces = []
+    seen_prefixes = set()
+    for m in re.finditer(r"(?is)<(p|h2|h3|li)\b[^>]*>(.*?)</\1>", cleaned_html):
+        tag_name = m.group(1).lower()
+        p = clean_html(m.group(2))
+        p = re.sub(
+            r"^.*?\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*[A-Z]{2,4}\s*[·•\-]\s*[A-Za-z]+\s+\d{1,2},\s*\d{4}\s*",
+            "",
+            p,
+            flags=re.I,
+        ).strip()
+        min_len = 24 if tag_name in ("h2", "h3") else 40
+        if len(p) < min_len or len(p) > 900:
+            continue
+        pl = p.lower()
+        if any(b in pl for b in bio_noise):
+            continue
+        if any(cmd in pl for cmd in ("curl -", "export path=", "npm install", "pip install", "cargo add", "git clone ")):
+            continue
+        if tag_name == "li" and len(p.split()) < 6:
+            continue
+        if " & " in p and len(p.split()) <= 6:
+            continue
+        key = re.sub(r"[^a-z0-9]", "", pl)[:50]
+        if not key or key in seen_prefixes:
+            continue
+        seen_prefixes.add(key)
+        pieces.append(p)
+        if len(" ".join(pieces)) >= 6500:
+            break
+
+    body_text = re.sub(r"\s+", " ", " ".join(pieces)).strip()[:6500]
+    body_words = len(strip_raw_metadata(body_text).split())
+
+    # Flag paywall or login gate when strong gate phrases appear (or schema paywall + short body)
+    has_paywall_phrase = any(ph in visible_all for ph in PAYWALL_PHRASES)
+    has_login_phrase = any(ph in visible_all for ph in LOGIN_GATE_PHRASES)
+    if schema_paywall or (has_paywall_phrase and body_words < 450) or (_domain_matches(domain, PAYWALL_DOMAINS) and body_words < 400):
+        result["paywalled"] = True
+        result["blockedReason"] = "paywalled"
+    elif has_login_phrase and body_words < 450:
+        result["loginGated"] = True
+        result["blockedReason"] = "login_gated"
+
+    # Extract concise meta description solely as supplementary lead summary when body is valid
+    meta_desc = ""
+    if not result["paywalled"] and not result["loginGated"]:
+        for pat in (
+            r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{30,500})["\']',
+            r'<meta[^>]+content=["\']([^"\']{30,500})["\'][^>]+property=["\']og:description["\']',
+            r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{30,500})["\']',
+        ):
+            mm = re.search(pat, raw_html, re.I)
+            if mm:
+                txt = clean_html(mm.group(1))
+                txt = re.sub(r"\s*Contribute to [^\s]+ development by creating an account on GitHub\.?$", "", txt, flags=re.I).strip()
+                if txt and len(txt) >= 24 and not any(b in txt.lower() for b in bio_noise):
+                    meta_desc = txt
+                    break
+
+    clean_body = strip_raw_metadata(body_text)
+    if not clean_body and meta_desc and not result["paywalled"] and not result["loginGated"]:
+        clean_body = strip_raw_metadata(meta_desc)
+
+    sents = [
+        s.strip(" .;-–|")
+        for s in re.split(r"(?<=[.!?])\s+", clean_body)
+        if len(s.strip()) >= 22
+    ]
+    summary_text = re.sub(r"\s+", " ", " ".join(sents[:8])).strip()[:1600]
+    if not summary_text and meta_desc:
+        summary_text = strip_raw_metadata(meta_desc)[:600]
+
+    result["articleBody"] = clean_body
+    result["summary"] = summary_text
+    result["summarySentences"] = sents[:10]
+    result["wordCount"] = len(clean_body.split()) if clean_body else 0
+    return result
+
+
+def fetch_full_article(url: str) -> dict:
+    """Fetch a web article URL and extract clean full body text + gate flags."""
+    domain = extract_domain(url)
+    if _domain_matches(domain, BLOCKED_SOCIAL_DOMAINS):
+        return {
+            "articleBody": "",
+            "summary": "",
+            "summarySentences": [],
+            "wordCount": 0,
+            "paywalled": False,
+            "loginGated": False,
+            "botBlocked": False,
+            "blockedReason": f"social_or_bare_domain:{domain}",
+        }
     try:
         req = urllib.request.Request(
             url,
@@ -278,86 +503,103 @@ def safe_fetch_article_snippet(url: str) -> str:
                 "Accept": "text/html,application/xhtml+xml",
             },
         )
-        with urllib.request.urlopen(req, timeout=7) as resp:
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
             ctype = (resp.headers.get("Content-Type") or "").lower()
-            if "html" not in ctype:
-                return ""
-            raw = resp.read(450_000).decode("utf-8", errors="ignore")
+            if "html" not in ctype and "text" not in ctype:
+                return {
+                    "articleBody": "",
+                    "summary": "",
+                    "summarySentences": [],
+                    "wordCount": 0,
+                    "paywalled": False,
+                    "loginGated": False,
+                    "botBlocked": False,
+                    "blockedReason": f"non_html:{ctype[:40]}",
+                }
+            raw = resp.read(750_000).decode("utf-8", errors="ignore")
+    except Exception as exc:
+        return {
+            "articleBody": "",
+            "summary": "",
+            "summarySentences": [],
+            "wordCount": 0,
+            "paywalled": False,
+            "loginGated": False,
+            "botBlocked": False,
+            "blockedReason": f"fetch_error:{type(exc).__name__}",
+        }
+    return extract_article_body(raw, url=url)
+
+
+def fetch_hn_top_comments(hn_id: str, max_comments: int = 3) -> list:
+    """Fetch top 2-3 substantive Hacker News comments via the public Firebase API."""
+    clean_id = re.sub(r"\D+", "", str(hn_id or ""))
+    if not clean_id:
+        return []
+    try:
+        item_url = f"https://hacker-news.firebaseio.com/v0/item/{clean_id}.json"
+        req = urllib.request.Request(item_url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            story_item = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
     except Exception:
-        return ""
+        return []
 
-    low = raw.lower()
-    if any(
-        m in low
-        for m in (
-            "cf-browser-verification",
-            "<title>just a moment",
-            "verify you are human",
-            "attention required! | cloudflare",
-        )
-    ):
-        return ""
-
-    # If GitHub repo page, prioritize markdown-body README content cleanly
-    search_html = raw
-    is_github_repo = "github.com/" in url.lower()
-    if is_github_repo and 'class="markdown-body' in raw:
-        mb = re.search(r'<article[^>]*class=["\'][^"\']*markdown-body[^"\']*["\'][^>]*>(.*?)</article>', raw, re.I | re.S)
-        if mb:
-            search_html = mb.group(1)
-
-    pieces = []
-    bio_noise = (
-        "cookie", "sign up", "subscribe", "all rights reserved", "javascript",
-        "privacy policy", "technologist", "proactivist", "philanthropist",
-        "follow me on", "bluesky", "mastodon", "rss feed", "email me",
-        "written by", "newsletter", "copyright ©", "terms of service",
-        "image credits", "topics", "most popular", "commenting",
-        "creating an account on github", "skip to content",
-    )
-    for pat in (
-        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']{30,500})["\']',
-        r'<meta[^>]+content=["\']([^"\']{30,500})["\'][^>]+property=["\']og:description["\']',
-        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{30,500})["\']',
-    ):
-        m = re.search(pat, raw, re.I)
-        if m:
-            txt = clean_html(m.group(1))
-            txt = re.sub(r"\s*Contribute to [^\s]+ development by creating an account on GitHub\.?$", "", txt, flags=re.I).strip()
-            if txt and len(txt) >= 24 and not any(b in txt.lower() for b in bio_noise):
-                pieces.append(txt)
-                break
-
-    seen_prefixes = {re.sub(r"[^a-z0-9]", "", x.lower())[:45] for x in pieces}
-    for m in re.finditer(r"<p[^>]*>(.*?)</p>", search_html, re.I | re.S):
-        p = clean_html(m.group(1))
-        # Strip inline author + publish timestamp prefix (e.g. "Title Author Name 8:41 AM PST · Dec 22, 2026 ...")
-        p = re.sub(
-            r"^.*?\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*[A-Z]{2,4}\s*[·•\-]\s*[A-Za-z]+\s+\d{1,2},\s*\d{4}\s*",
-            "",
-            p,
-            flags=re.I,
-        ).strip()
-        if len(p) < 42 or len(p) > 480:
+    kids = (story_item.get("kids") or [])[:10] if isinstance(story_item, dict) else []
+    comments = []
+    for kid in kids:
+        try:
+            kurl = f"https://hacker-news.firebaseio.com/v0/item/{kid}.json"
+            kreq = urllib.request.Request(kurl, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+            with urllib.request.urlopen(kreq, timeout=5) as kresp:
+                cobj = json.loads(kresp.read().decode("utf-8", errors="ignore") or "{}")
+        except Exception:
             continue
-        pl = p.lower()
-        if any(b in pl for b in bio_noise):
+        if not isinstance(cobj, dict) or cobj.get("deleted") or cobj.get("dead"):
             continue
-        # Skip raw CLI command lines / install snippets
-        if any(cmd in pl for cmd in ("curl -", "export path=", "npm install", "pip install", "cargo add", "git clone ")):
+        if cobj.get("type") != "comment":
             continue
-        # Skip tagline-style bio fragments containing "&" and no verb-like punctuation
-        if " & " in p and len(p.split()) <= 6:
+        txt = strip_raw_metadata(clean_html(str(cobj.get("text") or "")))
+        if len(txt.split()) < 18:
             continue
-        key = re.sub(r"[^a-z0-9]", "", pl)[:45]
-        if key in seen_prefixes:
-            continue
-        seen_prefixes.add(key)
-        pieces.append(p)
-        if len(" ".join(pieces)) >= 1100 or len(pieces) >= 6:
+        comments.append(txt[:420])
+        if len(comments) >= max_comments:
             break
+    return comments
 
-    return re.sub(r"\s+", " ", " ".join(pieces)).strip()[:1200]
+
+def evaluate_story_context_gate(story: dict, min_words: int = MIN_ARTICLE_WORDS) -> tuple:
+    """Pre-flight context gate rejecting hollow, short (<min_words), paywalled, login-gated, or bare-social stories."""
+    s = story or {}
+    url = str(s.get("url") or "")
+    domain = extract_domain(url) if url else str(s.get("sourceDomain") or "")
+    if _domain_matches(domain, BLOCKED_SOCIAL_DOMAINS):
+        return False, f"social_or_bare_domain:{domain}"
+    if s.get("paywalled"):
+        return False, "paywalled"
+    if s.get("loginGated"):
+        return False, "login_gated"
+    if s.get("botBlocked"):
+        return False, "bot_blocked"
+
+    headline = strip_raw_metadata(str(s.get("title") or s.get("headline") or ""))
+    body = strip_raw_metadata(str(s.get("articleBody") or s.get("summary") or ""))
+    word_count = len(body.split()) if body else 0
+    if word_count < int(min_words):
+        return False, f"body_too_short:{word_count}<{int(min_words)}"
+
+    hl_words = {w for w in re.findall(r"[a-z0-9]{3,}", headline.lower()) if w not in TITLE_STOPWORDS}
+    body_words = {w for w in re.findall(r"[a-z0-9]{3,}", body.lower()) if w not in TITLE_STOPWORDS}
+    novel_words = body_words - hl_words
+    if len(novel_words) < 12:
+        return False, f"hollow_low_novel_words:{len(novel_words)}"
+    if headline and difflib.SequenceMatcher(None, headline.lower(), body.lower()[:len(headline) + 80]).ratio() >= 0.78:
+        return False, "hollow_mirrors_headline"
+    return True, "ok"
+
+
+def safe_fetch_article_snippet(url: str) -> str:
+    """Backwards-compatible helper returning extracted article body text."""
+    return fetch_full_article(url).get("articleBody", "")
 
 
 def format_compact(n: int) -> str:
@@ -792,21 +1034,18 @@ def build_metrics_and_comparison(lead):
 
 def build_captions(lead, comparison, sig):
     short_title = short_headline(lead["title"], max_words=6)
+    clean_sum = strip_raw_metadata(lead.get("summary") or lead.get("articleBody") or lead["title"])
     summary_words = [
-        w for w in (lead["summary"] or lead["title"]).split() if not w.startswith("http")
+        w for w in clean_sum.split() if not w.startswith("http")
     ]
     mid_phrase = " ".join(summary_words[:6]).rstrip(".,;:") if summary_words else short_title
 
     beat2_text = (
         f"It shifts access to {comparison['rightValue']}"
         if sig["is_free"] or lead["stars"] > 0
-        else (
-            f"{lead['points']} points and {lead['comments']} comments"
-            if lead["points"] > 0
-            else mid_phrase
-        )
+        else mid_phrase
     )
-    beat3_text = f"Trending on {lead['sourceName']} now"
+    beat3_text = f"Reported by {lead['sourceName']} today"
     beat4_text = "How it works in 4 steps"
     beat5_text = "Follow for daily AI breakdowns"
 
@@ -815,12 +1054,12 @@ def build_captions(lead, comparison, sig):
         (5.0, 8.8, beat3_text),
         (9.5, 13.6, beat2_text),
         (14.3, 18.6, beat4_text),
-        (19.3, 23.0, f"Source: {lead['sourceDomain']}"),
+        (19.3, 23.0, f"Covered by {lead['sourceName']}"),
         (23.5, 25.7, beat5_text),
     ]
     captions = []
     for start, end, text in raw_beats:
-        cleaned = " ".join(text.split()[:7]).strip()
+        cleaned = " ".join(strip_raw_metadata(text).split()[:7]).strip()
         captions.append(
             {
                 "start": start,
@@ -922,31 +1161,80 @@ def pick_diverse_related(ranked_stories, lead_source: str, count: int = 2):
     return chosen
 
 
-def build_payload(ranked_stories):
-    lead = ranked_stories[0]
-    if "github.com/" in lead["url"].lower():
-        lead["stars"] = fetch_github_stars(lead["url"])
+def select_story_with_context_gate(ranked_stories, min_words: int = MIN_ARTICLE_WORDS):
+    """Walk ranked candidates, extract full article body (+ HN comments), and return the first passing candidate."""
+    rejected = []
+    for raw_cand in ranked_stories:
+        cand = dict(raw_cand)
+        url = str(cand.get("url") or "")
+        domain = extract_domain(url) if url else str(cand.get("sourceDomain") or "")
+        if _domain_matches(domain, BLOCKED_SOCIAL_DOMAINS):
+            reason = f"social_or_bare_domain:{domain}"
+            rejected.append({"title": cand.get("title", ""), "url": url, "reason": reason})
+            print(f"[ContextGate] REJECTED '{cand.get('title', '')}' ({reason}) — trying next candidate.")
+            continue
 
-    if (
-        not lead.get("summary")
-        or lead["summary"].startswith("Trending on Hacker News with")
-        or len(lead.get("summarySentences") or []) < 3
-        or len(lead.get("summary", "")) < 220
-    ):
-        enriched = safe_fetch_article_snippet(lead["url"])
-        if enriched and len(enriched) > len(lead.get("summary") or ""):
-            lead["summary"] = enriched
-            lead["summarySentences"] = [
+        fetched = fetch_full_article(url)
+        rss_body = strip_raw_metadata(str(cand.get("articleBody") or cand.get("summary") or ""))
+        fetched_body = strip_raw_metadata(str(fetched.get("articleBody") or ""))
+
+        cand["paywalled"] = bool(fetched.get("paywalled"))
+        cand["loginGated"] = bool(fetched.get("loginGated"))
+        cand["botBlocked"] = bool(fetched.get("botBlocked"))
+
+        if not cand["paywalled"] and not cand["loginGated"] and not cand["botBlocked"]:
+            if len(fetched_body.split()) >= len(rss_body.split()) and fetched_body:
+                best_body = fetched_body
+                cand["contextSource"] = "full_article_html"
+            else:
+                best_body = rss_body
+                cand["contextSource"] = "rss_full_text"
+            cand["articleBody"] = best_body
+            cand["articleWordCount"] = len(best_body.split()) if best_body else 0
+            sents = [
                 s.strip(" .;-–|")
-                for s in re.split(r"(?<=[.!?])\s+", enriched)
-                if len(s.strip()) >= 18
-            ][:6]
+                for s in re.split(r"(?<=[.!?])\s+", best_body)
+                if len(s.strip()) >= 22
+            ]
+            cand["summarySentences"] = sents[:10]
+            cand["summary"] = " ".join(sents[:8])[:1600] if sents else best_body[:1600]
             extra_nums = re.findall(
                 r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
-                f"{lead['title']} {enriched}",
+                f"{cand.get('title', '')} {best_body}",
                 re.I,
             )
-            lead["numbers"] = list(dict.fromkeys(n.strip() for n in extra_nums))[:8]
+            cand["numbers"] = list(dict.fromkeys(n.strip() for n in extra_nums))[:8]
+        else:
+            cand["articleBody"] = ""
+            cand["articleWordCount"] = 0
+
+        passed, reason = evaluate_story_context_gate(cand, min_words=min_words)
+        if not passed:
+            rejected.append({"title": cand.get("title", ""), "url": url, "reason": reason})
+            print(f"[ContextGate] REJECTED '{cand.get('title', '')}' ({reason}) — trying next candidate.")
+            continue
+
+        top_comments = fetch_hn_top_comments(cand.get("hnId", ""), max_comments=3) if cand.get("hnId") else []
+        cand["topComments"] = top_comments
+        cand["commentsText"] = " | ".join(top_comments)
+        cand["contextGatePassed"] = True
+        print(
+            f"[ContextGate] ACCEPTED '{cand.get('title', '')}' "
+            f"(words={cand.get('articleWordCount', 0)}, hn_comments={len(top_comments)}, rejected_before={len(rejected)})"
+        )
+        return cand, rejected
+
+    summary_reasons = "; ".join(f"{r['title'][:40]}={r['reason']}" for r in rejected[:6])
+    raise RuntimeError(
+        f"All {len(ranked_stories)} candidate stories failed pre-flight context gate "
+        f"(min_words={min_words}): {summary_reasons}"
+    )
+
+
+def build_payload(ranked_stories, min_words: int = MIN_ARTICLE_WORDS):
+    lead, rejected = select_story_with_context_gate(ranked_stories, min_words=min_words)
+    if "github.com/" in lead["url"].lower():
+        lead["stars"] = fetch_github_stars(lead["url"])
 
     metrics, comparison, sig = build_metrics_and_comparison(lead)
     steps = split_summary_steps(lead["summary"], lead["title"])
@@ -958,8 +1246,9 @@ def build_payload(ranked_stories):
         lead["sourceName"].upper(),
     ]
 
+    remaining = [s for s in ranked_stories if normalize_story_url(s.get("url", "")) != normalize_story_url(lead.get("url", ""))]
     related = []
-    for s in pick_diverse_related(ranked_stories, lead["sourceName"], count=2):
+    for s in pick_diverse_related([lead] + remaining, lead["sourceName"], count=2):
         metric_lbl = (
             f"{s['points']} PTS"
             if s["points"] > 0
@@ -992,11 +1281,18 @@ def build_payload(ranked_stories):
 
     return {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "contextRejectedCandidates": rejected,
         "lead": {
             "id": lead.get("id", ""),
             "hnId": lead.get("hnId", ""),
             "headline": lead["title"],
             "summary": lead["summary"] or lead["title"],
+            "articleBody": lead.get("articleBody", ""),
+            "articleWordCount": int(lead.get("articleWordCount") or 0),
+            "contextSource": lead.get("contextSource", ""),
+            "contextGatePassed": bool(lead.get("contextGatePassed", True)),
+            "topComments": lead.get("topComments", []),
+            "commentsText": lead.get("commentsText", ""),
             "summarySentences": lead.get("summarySentences", []),
             "numbers": lead.get("numbers", []),
             "sourceName": lead["sourceName"],
@@ -1048,6 +1344,12 @@ def main():
         help="Path to persistent posted stories history JSON",
     )
     parser.add_argument(
+        "--min-article-words",
+        type=int,
+        default=MIN_ARTICLE_WORDS,
+        help="Minimum extracted article body word count required by the pre-flight context gate",
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="Exit non-zero if all RSS feeds fail instead of using fallback data",
@@ -1085,7 +1387,7 @@ def main():
                 "aborting render to prevent duplicate upload."
             )
         ranked = sorted(fresh, key=score_story, reverse=True)
-        payload = build_payload(ranked)
+        payload = build_payload(ranked, min_words=args.min_article_words)
         print(f"Selected lead story: {payload['lead']['headline']} ({payload['lead']['sourceName']})")
 
     write_json(args.output, payload)
