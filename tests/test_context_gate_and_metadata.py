@@ -280,5 +280,212 @@ class TestMetadataStrippingAndCleanStoryboard(unittest.TestCase):
         self.assertEqual(align["duplicatedCards"], [], align)
 
 
+class TestRepliesSanitizerAndCardDedup(unittest.TestCase):
+    def test_replies_and_engagement_counts_stripped_and_flagged(self) -> None:
+        samples = [
+            "OpenAI sparked 187 replies after releasing new developer controls on twitter.com.",
+            "Thread drew 1 reply and 1,234 comments (Replies: 187, Likes: 3.2K, 45 retweets, 88 reposts, 12 shares).",
+            "187 replies on this post and 250+ comments plus 497 pts.",
+        ]
+        for raw in samples:
+            self.assertTrue(editor_chief.RAW_COUNT_RE.search(raw) or editor_chief.RAW_COUNT_LABEL_RE.search(raw), raw)
+            for fn in (fetch_news.strip_raw_metadata, generate_scene_plan.strip_raw_metadata):
+                cleaned = fn(raw)
+                self.assertIsNone(editor_chief.RAW_COUNT_RE.search(cleaned), cleaned)
+                self.assertIsNone(editor_chief.RAW_COUNT_LABEL_RE.search(cleaned), cleaned)
+                self.assertIsNone(editor_chief.BARE_DOMAIN_RE.search(cleaned), cleaned)
+                self.assertNotIn("187", cleaned, cleaned)
+                self.assertNotIn("repl", cleaned.lower(), cleaned)
+
+    def test_deduplicates_comp_terminal_and_metric_key_point_against_pillars_and_cleans_replies(self) -> None:
+        rich_body = fetch_news.extract_article_body(
+            f"<html><body><article>{_make_rich_article_paragraphs(320)}</article></body></html>",
+            url="https://techcrunch.com/2026/12/28/openai-startup-lessons/",
+        )
+        sb = {
+            "theme": "dev_tools",
+            "themeLabel": "DEV TOOLS",
+            "fullScript": (
+                "OpenAI added new workspace controls for developers today. "
+                "Founders building small apps face tighter competition from big labs. "
+                "Teams focus on niche workflows and fast customer support to stand out. "
+                "Developers want clearer API pricing before committing big budgets. "
+                "Would you double down on a niche workflow, or pivot your product today?"
+            ),
+            "lead": {
+                "headline": "OpenAI adds workspace controls for startup builders",
+                "summary": rich_body["summary"] + " The post drew 187 replies on twitter.com.",
+                "summarySentences": rich_body["summarySentences"],
+                "commentsText": "Founders debated pricing stability across 187 replies.",
+                "sourceName": "TechCrunch AI",
+                "sourceDomain": "techcrunch.com",
+            },
+            "beats": [
+                {
+                    "id": "beat_1",
+                    "module": "kinetic_headline",
+                    "narration": "OpenAI added new workspace controls for developers today.",
+                    "data": {"headline": "OpenAI workspace controls", "subline": "Workspace controls launch for builders"},
+                },
+                {
+                    "id": "beat_2",
+                    "module": "pillar_chart",
+                    "narration": "Founders building small apps face tighter competition from big labs.",
+                    "data": {
+                        "title": "OPENAI AT A GLANCE",
+                        "steps": [
+                            {"num": 1, "label": "SCOPE", "desc": "Workspace controls launch for builders", "heightPct": 42},
+                            {"num": 2, "label": "IMPACT", "desc": "Smaller apps face lab overlap", "heightPct": 66},
+                            {"num": 3, "label": "RESPONSE", "desc": "Teams double down on niche workflows", "heightPct": 84},
+                            {"num": 4, "label": "OUTLOOK", "desc": "Support quality drives retention", "heightPct": 100},
+                        ],
+                    },
+                },
+                {
+                    "id": "beat_3",
+                    "module": "comparison_cards",
+                    "narration": "Teams focus on niche workflows and fast customer support to stand out.",
+                    "data": {
+                        "comparison": {
+                            "title": "OPENAI SNAPSHOT",
+                            "leftLabel": "SCOPE",
+                            "leftValue": "Workspace controls launch for builders",
+                            "rightLabel": "STATUS",
+                            "rightValue": "Smaller apps face lab overlap (187 replies)",
+                        },
+                        "metrics": [
+                            {"label": "KEY POINT", "value": "Teams double down on niche workflows", "tone": "cyan"},
+                            {"label": "SOURCE", "value": "TechCrunch AI", "tone": "yellow"},
+                        ],
+                    },
+                },
+                {
+                    "id": "beat_4",
+                    "module": "terminal_diff",
+                    "narration": "Developers want clearer API pricing before committing big budgets with 187 replies.",
+                    "data": {
+                        "windowTitle": "openai.txt — TechCrunch AI",
+                        "lines": [
+                            {"kind": "cmd", "text": "$ inspect techcrunch.com --topic openai"},
+                            {"kind": "del", "text": "- 187 replies"},
+                            {"kind": "add", "text": "+ response: Teams double down on niche workflows"},
+                            {"kind": "info", "text": "# scope: Workspace controls launch for builders"},
+                        ],
+                    },
+                },
+                {
+                    "id": "beat_5",
+                    "module": "closing_split",
+                    "narration": "Would you double down on a niche workflow, or pivot your product today?",
+                    "data": {
+                        "question": "Niche workflow or pivot?",
+                        "sideALabel": "NICHE FOCUS",
+                        "sideASub": "Keep deep users",
+                        "sideBLabel": "PIVOT",
+                        "sideBSub": "Build new layer",
+                    },
+                },
+            ],
+        }
+
+        generate_scene_plan.sanitize_storyboard_metadata(sb)
+        generate_scene_plan.deduplicate_storyboard_cards(sb)
+
+        self.assertTrue(sb.get("cardDedupRewrites"), "Expected colliding cards to be rewritten")
+        rewritten_tags = {r["card"] for r in sb["cardDedupRewrites"]}
+        self.assertIn("comp_left", rewritten_tags)
+        self.assertIn("comp_right", rewritten_tags)
+        self.assertIn("metric_KEY POINT", rewritten_tags)
+        self.assertIn("terminal", rewritten_tags)
+        self.assertIn("beat1.subline", rewritten_tags)
+
+        # Ensure rewritten card values stay short and punchy (<= 6 words)
+        comp = sb["beats"][2]["data"]["comparison"]
+        self.assertLessEqual(len(comp["leftValue"].split()), 6)
+        self.assertLessEqual(len(comp["rightValue"].split()), 6)
+        metric0 = sb["beats"][2]["data"]["metrics"][0]
+        self.assertLessEqual(len(metric0["value"].split()), 6)
+        term_lines = [ln["text"] for ln in sb["beats"][3]["data"]["lines"] if not ln["text"].startswith("$ inspect ")]
+        self.assertEqual(len(term_lines), 3)
+        for tl in term_lines:
+            self.assertNotIn("187 replies", tl.lower())
+            self.assertIsNone(editor_chief.RAW_COUNT_RE.search(tl), tl)
+
+        # Editor-in-Chief must report zero no_repetition and zero clean_metadata hard fails
+        det = editor_chief.deterministic_grade(sb, {"lead": sb["lead"]}, editor_chief.DEFAULT_PLAYBOOK)
+        self.assertFalse(any("no_repetition" in hf for hf in det["hardFails"]), det["hardFails"])
+        self.assertFalse(any("clean_metadata" in hf for hf in det["hardFails"]), det["hardFails"])
+        self.assertGreaterEqual(det["scores"]["noRepetition"], 9.2, det)
+        self.assertGreaterEqual(det["scores"]["cleanMetadata"], 9.2, det)
+        align = editor_chief.check_audio_script_alignment(sb)
+        self.assertEqual(align["duplicatedCards"], [], align)
+
+    def test_build_storyboard_with_all_card_modules_and_replies_has_zero_rep_or_metadata_fails(self) -> None:
+        raw_html = (
+            "<html><body><article>"
+            "<p>OpenAI published new enterprise workspace guides today for small startup teams building production assistants. "
+            "Engineers described how clear approval gates prevent accidental credential leaks across shared workspaces.</p>"
+            "<p>Founders noted that niche vertical integrations remain harder for big labs to copy than basic chat wrappers. "
+            "Teams investing in domain evaluations and direct customer migrations reported stronger renewal rates across accounts.</p>"
+            "<p>Independent developers asked for predictable billing caps before moving core pipelines onto hosted agent endpoints. "
+            "Smaller rivals responded by bundling local fallback models alongside faster deployment templates for lean engineering crews.</p>"
+            "<p>This announcement drew 187 replies and 338 comments on twitter.com while builders compared trade-offs carefully.</p>"
+            "<p>Meanwhile operations teams documented rollback checklists, audit logs, monitoring alerts, and staged canary rollouts "
+            "so updates never interrupt active customer workflows during peak business hours or weekend support rotations. "
+            "Additional interviews covered procurement reviews, security questionnaires, vendor lock-in concerns, data residency rules, "
+            "and practical onboarding timelines required by mid-sized healthcare, finance, logistics, and manufacturing organizations "
+            "testing automated software assistants across internal support desks and daily developer documentation systems. "
+            "Executives stressed that measurable time savings, transparent failure handling, and reliable human escalation paths "
+            "matter far more than flashy demo clips when deciding whether to keep paying for new automation software over the next year.</p>"
+            "</article></body></html>"
+        )
+        extracted = fetch_news.extract_article_body(raw_html, url="https://techcrunch.com/2026/12/28/workspace-controls/")
+        news = {
+            "generatedAt": "2026-12-28T22:00:00Z",
+            "lead": {
+                "headline": "OpenAI adds workspace controls (187 replies)",
+                "summary": extracted["summary"],
+                "articleBody": extracted["articleBody"],
+                "articleWordCount": extracted["wordCount"],
+                "summarySentences": extracted["summarySentences"],
+                "commentsText": "Founders highlighted predictable billing caps across 187 replies on twitter.com.",
+                "sourceName": "TechCrunch AI",
+                "sourceDomain": "techcrunch.com",
+                "url": "https://techcrunch.com/2026/12/28/workspace-controls/",
+                "points": 310,
+                "comments": 187,
+                "stars": 0,
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            sb = generate_scene_plan.build_storyboard(news, state_path=str(Path(td) / "last.json"), persist_state=False)
+
+        self.assertIn("cardDedupRule", sb)
+        self.assertIn("187 replies", sb["cardDedupRule"])
+        self.assertIsNone(editor_chief.RAW_COUNT_RE.search(sb["fullScript"]), sb["fullScript"])
+        self.assertNotIn("187 replies", json.dumps(sb["beats"]).lower())
+
+        # Force-inject all 5 visual card modules together and re-run post-processor
+        facts = generate_scene_plan.extract_facts(news["lead"])
+        story = generate_scene_plan.build_eli10_story(facts, sb["theme"], sb["hookStyle"])
+        used = set()
+        sb["beats"] = [
+            sb["beats"][0],
+            {"module": "pillar_chart", "narration": story["b2"], "data": generate_scene_plan.build_module_payload("pillar_chart", story, facts, sb["theme"], story["b2"], "comment_bait_split", used)},
+            {"module": "workflow_diagram", "narration": story["b3"], "data": generate_scene_plan.build_module_payload("workflow_diagram", story, facts, sb["theme"], story["b3"], "comment_bait_split", used)},
+            {"module": "timeline_scrubber", "narration": story["b4"], "data": generate_scene_plan.build_module_payload("timeline_scrubber", story, facts, sb["theme"], story["b4"], "comment_bait_split", used)},
+            {"module": "comparison_cards", "narration": "Founders weigh pricing stability against speed.", "data": generate_scene_plan.build_module_payload("comparison_cards", story, facts, sb["theme"], story["b4"], "comment_bait_split", used)},
+            {"module": "terminal_diff", "narration": "Teams test local fallback templates now.", "data": generate_scene_plan.build_module_payload("terminal_diff", story, facts, sb["theme"], story["b4"], "comment_bait_split", used)},
+            sb["beats"][-1],
+        ]
+        generate_scene_plan.sanitize_storyboard_metadata(sb)
+        generate_scene_plan.deduplicate_storyboard_cards(sb, facts)
+        det = editor_chief.deterministic_grade(sb, news, editor_chief.DEFAULT_PLAYBOOK)
+        self.assertFalse(any("no_repetition" in hf for hf in det["hardFails"]), det["hardFails"])
+        self.assertFalse(any("clean_metadata" in hf for hf in det["hardFails"]), det["hardFails"])
+        self.assertFalse(any("context_depth" in hf for hf in det["hardFails"]), det["hardFails"])
+        self.assertEqual(editor_chief.check_audio_script_alignment(sb)["duplicatedCards"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

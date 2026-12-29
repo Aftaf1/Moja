@@ -81,7 +81,16 @@ PAYWALL_DOMAINS = {
     "theinformation.com", "economist.com", "barrons.com", "washingtonpost.com",
 }
 RAW_COUNT_RE = re.compile(
-    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    r"\b\d[\d,.]*[kKmM]?\+?\s*[-–]?\s*"
+    r"(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?|hn\s+points?|hn\s+upvotes?|hn\s+comments?|hn\s+replies)\b",
+    re.IGNORECASE,
+)
+RAW_COUNT_LABEL_RE = re.compile(
+    r"(?:#\s*)?(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?)\s*:\s*\d[\d,.]*[kKmM]?\+?",
     re.IGNORECASE,
 )
 BARE_DOMAIN_RE = re.compile(
@@ -319,22 +328,29 @@ def _domain_matches(domain: str, domain_set: set) -> bool:
 
 
 def strip_raw_metadata(text: str) -> str:
-    """Strip URLs, HN RSS boilerplate, raw comment/point counts, and bare domains from prose/card copy."""
+    """Strip URLs, HN RSS boilerplate, raw comment/reply/point counts, and bare domains from prose/card copy."""
     if not text:
         return ""
     s = html.unescape(text)
     s = re.sub(r"https?://\S+", " ", s)
     s = re.sub(
-        r"(?:Article URL:|Comments URL:|Points:\s*\d+|#\s*Comments:\s*\d+|^(?:tell|ask|show|launch)\s+hn\s*:\s*)",
+        r"(?:Article URL:|Comments URL:|^(?:tell|ask|show|launch)\s+hn\s*:\s*)",
         " ",
         s,
         flags=re.I,
     )
+    s = RAW_COUNT_LABEL_RE.sub(" ", s)
     s = re.sub(r"\bTrending on Hacker News with \d+ points[^.!?]*[.!?]?", " ", s, flags=re.I)
-    s = re.sub(r"\b(?:over|with|has|got|reached)\s+" + RAW_COUNT_RE.pattern, " ", s, flags=re.I)
+    s = re.sub(
+        r"\b(?:over|with|has|got|reached|drew|sparked|garnered|received)\s+" + RAW_COUNT_RE.pattern,
+        " ",
+        s,
+        flags=re.I,
+    )
     s = RAW_COUNT_RE.sub(" ", s)
     s = re.sub(r"\b(?:on|at|via|from|source:)\s+" + BARE_DOMAIN_RE.pattern, " ", s, flags=re.I)
     s = BARE_DOMAIN_RE.sub(" ", s)
+    s = re.sub(r"\(\s*[,.;:–-]*\s*\)", " ", s)
     s = re.sub(r"\s+([,.;:!?])", r"\1", s)
     s = re.sub(r"\b(?:on|at|via|from|with|and|or)\s*([,.;:!?]|$)", r"\1", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip(" .;-–|:,")

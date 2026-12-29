@@ -40,7 +40,16 @@ STRONGEST_GEMINI_MODELS = (
 )
 
 RAW_COUNT_RE = re.compile(
-    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    r"\b\d[\d,.]*[kKmM]?\+?\s*[-–]?\s*"
+    r"(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?|hn\s+points?|hn\s+upvotes?|hn\s+comments?|hn\s+replies)\b",
+    re.IGNORECASE,
+)
+RAW_COUNT_LABEL_RE = re.compile(
+    r"(?:#\s*)?(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?)\s*:\s*\d[\d,.]*[kKmM]?\+?",
     re.IGNORECASE,
 )
 BARE_DOMAIN_RE = re.compile(
@@ -310,6 +319,7 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
     ctx_blob = " ".join([raw_summary, comments_text] + sents)
     # Strip raw comment counts & URLs/domains before measuring real context depth
     ctx_clean = re.sub(r"https?://\S+", " ", ctx_blob)
+    ctx_clean = RAW_COUNT_LABEL_RE.sub(" ", ctx_clean)
     ctx_clean = RAW_COUNT_RE.sub(" ", ctx_clean)
     ctx_clean = BARE_DOMAIN_RE.sub(" ", ctx_clean)
     ctx_tokens = _content_tokens(ctx_clean)
@@ -385,7 +395,7 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
     # 4. CLEAN METADATA (0-10)
     meta_violations = []
     for tag, txt in card_texts:
-        m_cnt = RAW_COUNT_RE.search(txt)
+        m_cnt = RAW_COUNT_RE.search(txt) or RAW_COUNT_LABEL_RE.search(txt)
         m_dom = BARE_DOMAIN_RE.search(txt)
         if m_cnt:
             meta_violations.append(f"{tag} contains raw count '{m_cnt.group(0)}'")
@@ -393,7 +403,7 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
             meta_violations.append(f"{tag} contains bare domain '{m_dom.group(0)}'")
     # Also flag bare domain / comment-count filler inside voiceover beats (beats 1-4)
     for idx, bn in enumerate(beat_narrations):
-        m_cnt = RAW_COUNT_RE.search(bn)
+        m_cnt = RAW_COUNT_RE.search(bn) or RAW_COUNT_LABEL_RE.search(bn)
         m_dom = BARE_DOMAIN_RE.search(bn)
         if m_cnt:
             meta_violations.append(f"beat{idx+1} voiceover cites raw count '{m_cnt.group(0)}'")
@@ -403,7 +413,7 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
     if meta_violations:
         clean_score = max(1.0, round(4.0 - 1.0 * len(meta_violations), 1))
         hard_fails.append(f"clean_metadata: {'; '.join(meta_violations[:4])}")
-        issues.append("Strip raw counts ('267 comments') and bare domains ('twitter.com') from cards and narration.")
+        issues.append("Strip raw counts ('267 comments', '187 replies') and bare domains ('twitter.com') from cards and narration.")
     else:
         clean_score = 9.6
 

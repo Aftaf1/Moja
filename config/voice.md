@@ -38,8 +38,14 @@
 - Plain-English simplification may only simplify phrasing of words that actually exist in the article — it must **never** change the subject, product category, price meaning (e.g. a `$99` phone price is a *listed price*, not a *company value*), or reported claims.
 - Every stat card label/value, terminal snippet line, and A/B debate side must map directly to facts or terms in the headline/summary (or verified source domain / HN metrics when present). If the article does not give a second stat or quote, reuse an exact grounded detail from the headline/summary rather than inventing filler.
 
+## Distinct On-Screen Cards (Zero Pillar Echo)
+- On-screen cards (`comp_left`, `comp_right`, `terminal`, `metric_*` including `metric_KEY POINT`, `workflow#*`, `timeline#*`) MUST use **short, distinct, punchy 3–6 word stats, labels, or takeaways** that *complement* the voiceover pillars instead of copying `pillar#1` / `pillar#3` text or mirroring another card.
+- Never repeat the same phrase across two visual cards or between a pillar step and a comparison/terminal/metric overlay.
+
 ## Banned Phrases & Anti-Patterns
 - "Hey guys", "Welcome back", "Today in AI news", "In this video we're going to"
 - "Revolutionary", "game-changer", "mind-blowing", "insane" without a real number
 - "Breakthrough or pure hype?", "Smart move or too early?", "Drop a like and subscribe!" (keep CTAs specific to the topic)
+- Raw engagement counts (`"187 replies"`, `"267 comments"`, `"1.2K likes"`, `"497 pts"`, `"Replies: 187"`) or bare domains (`"twitter.com"`, `"x.com"`) in voiceover, cards, timelines, or terminal lines
 - "unveiled a newer AI brain", "handles tough problems step by step", or any claim/entity/number absent from the article headline and summary
+

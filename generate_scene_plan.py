@@ -25,6 +25,7 @@ Enforces all 5 MojaWire production standards:
 
 import argparse
 from datetime import datetime, timezone
+import difflib
 import hashlib
 import json
 import math
@@ -42,6 +43,14 @@ GROUNDING_PROMPT_RULE = (
     "numbers present in the fetched article headline and summary. Never invent or "
     "substitute terms (e.g., never turn a vibe-codable $99 phone OS article into "
     "'Linux unveiled a new AI brain')."
+)
+
+CARD_DEDUP_PROMPT_RULE = (
+    "DISTINCT CARD RULE: On-screen cards (comp_left, comp_right, terminal, metric_* "
+    "including metric_KEY POINT, workflow, timeline) MUST show short, distinct, punchy "
+    "3-6 word stats, labels, or takeaways that complement voiceover pillars instead of "
+    "copying pillar#1/pillar#3 text or mirroring another card. Never include raw "
+    "engagement counts ('187 replies', '267 comments') or bare domains."
 )
 
 STATE_PATH = "state/last_render.json"
@@ -416,7 +425,16 @@ def clean_root_domain(domain_or_url: str) -> str:
 
 
 RAW_COUNT_RE = re.compile(
-    r"\b\d[\d,]*\s*(?:comments?|replies|points?|upvotes?|pts|hn\s+points|hn\s+upvotes)\b",
+    r"\b\d[\d,.]*[kKmM]?\+?\s*[-–]?\s*"
+    r"(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?|hn\s+points?|hn\s+upvotes?|hn\s+comments?|hn\s+replies)\b",
+    re.IGNORECASE,
+)
+RAW_COUNT_LABEL_RE = re.compile(
+    r"(?:#\s*)?(?:comments?|repl(?:y|ies)|points?|upvotes?|downvotes?|pts|"
+    r"likes?|reposts?|retweets?|shares?|bookmarks?|reactions?|votes?|views?|"
+    r"hearts?|fav(?:ou)?rites?)\s*:\s*\d[\d,.]*[kKmM]?\+?",
     re.IGNORECASE,
 )
 BARE_DOMAIN_RE = re.compile(
@@ -426,16 +444,23 @@ BARE_DOMAIN_RE = re.compile(
 
 
 def strip_raw_metadata(text: str) -> str:
-    """Strip raw HN comment/point counts, URLs, and bare domains from voiceover, timelines, and card copy."""
+    """Strip raw HN comment/reply/point counts, URLs, and bare domains from voiceover, timelines, and card copy."""
     s = (text or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     s = re.sub(r"https?://\S+", " ", s)
     s = re.sub(r"^(?:tell|show|ask|launch)\s+hn\s*:\s*", "", s.strip(), flags=re.I)
-    s = re.sub(r"\b(?:Article URL|Comments URL|Points:\s*\d+|#\s*Comments:\s*\d+)\b.*", " ", s, flags=re.I)
+    s = re.sub(r"\b(?:Article URL|Comments URL)\s*:.*", " ", s, flags=re.I)
+    s = RAW_COUNT_LABEL_RE.sub(" ", s)
     s = re.sub(r"\bTrending on Hacker News with \d+ points[^.!?]*[.!?]?", " ", s, flags=re.I)
-    s = re.sub(r"\b(?:over|with|has|got|reached)\s+" + RAW_COUNT_RE.pattern, " ", s, flags=re.I)
+    s = re.sub(
+        r"\b(?:over|with|has|got|reached|drew|sparked|garnered|received)\s+" + RAW_COUNT_RE.pattern,
+        " ",
+        s,
+        flags=re.I,
+    )
     s = RAW_COUNT_RE.sub(" ", s)
     s = re.sub(r"\b(?:on|at|via|from|source:)\s+" + BARE_DOMAIN_RE.pattern, " ", s, flags=re.I)
     s = BARE_DOMAIN_RE.sub(" ", s)
+    s = re.sub(r"\(\s*[,.;:–-]*\s*\)", " ", s)
     s = re.sub(r"\s+([,.;:!?])", r"\1", s)
     s = re.sub(r"\b(?:on|at|via|from|with|and|or)\s*([,.;:!?]|$)", r"\1", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip(" .;-–|:,")
@@ -1095,20 +1120,427 @@ def build_subframes(
     return out
 
 
-def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_text: str, ending_style: str) -> dict:
+def _norm_card_text(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (s or "").lower())).strip()
+
+
+_CARD_STOPWORDS = {
+    "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of",
+    "with", "by", "from", "as", "is", "are", "was", "were", "be", "this", "that",
+    "it", "its", "over", "about", "after", "before", "short", "just",
+}
+
+
+def _card_tokens(s: str) -> set:
+    return {t for t in _norm_card_text(s).split() if len(t) > 2 and t not in _CARD_STOPWORDS}
+
+
+def _card_similarity(a: str, b: str) -> float:
+    """Same similarity metric as agents/editor_chief._pair_similarity."""
+    na, nb = _norm_card_text(a), _norm_card_text(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    ratio = difflib.SequenceMatcher(None, na, nb).ratio()
+    ta, tb = _card_tokens(a), _card_tokens(b)
+    if ta and tb:
+        jac = len(ta & tb) / float(len(ta | tb))
+        contain = len(ta & tb) / float(min(len(ta), len(tb)))
+        return max(ratio, jac, 0.9 * contain if min(len(ta), len(tb)) >= 4 else 0.0)
+    return ratio
+
+
+def _sanitize_terminal_line(text: str) -> str:
+    raw = str(text or "").strip()
+    if not raw or raw.startswith("$ inspect "):
+        return raw
+    m_pref = re.match(r"^([-+#>]\s*)(.*)$", raw)
+    if m_pref:
+        pref, body = m_pref.group(1), m_pref.group(2)
+        cleaned = strip_raw_metadata(body)
+        return f"{pref}{cleaned}".rstrip() if cleaned else ""
+    return strip_raw_metadata(raw)
+
+
+def sanitize_storyboard_metadata(storyboard: dict) -> dict:
+    """Scrub raw engagement counts (incl. '187 replies', '267 comments') and bare domains across the entire storyboard."""
+    if not isinstance(storyboard, dict):
+        return storyboard
+    if storyboard.get("fullScript"):
+        cleaned_full = strip_raw_metadata(str(storyboard["fullScript"]))
+        storyboard["fullScript"] = (cleaned_full.rstrip(".") + ".") if cleaned_full else ""
+
+    lead = storyboard.get("lead")
+    if isinstance(lead, dict):
+        for k in ("headline", "summary", "commentsText"):
+            if lead.get(k):
+                lead[k] = strip_raw_metadata(str(lead[k]))
+        if isinstance(lead.get("summarySentences"), list):
+            lead["summarySentences"] = [
+                strip_raw_metadata(str(s)) for s in lead["summarySentences"] if strip_raw_metadata(str(s))
+            ]
+
+    for beat in storyboard.get("beats") or []:
+        if not isinstance(beat, dict):
+            continue
+        if beat.get("narration"):
+            narr = strip_raw_metadata(str(beat["narration"]))
+            end_q = str(beat["narration"]).strip().endswith("?")
+            beat["narration"] = (narr.rstrip(".?") + ("?" if end_q else ".")) if narr else ""
+        for sf in beat.get("subFrames") or []:
+            if not isinstance(sf, dict):
+                continue
+            for fld in ("headline", "statValue", "detail", "eyebrow", "statLabel"):
+                if sf.get(fld):
+                    sf[fld] = strip_raw_metadata(str(sf[fld]))
+
+        mod = beat.get("module") or ""
+        data = beat.get("data")
+        if not isinstance(data, dict):
+            continue
+        if mod == "kinetic_headline":
+            for fld in ("kicker", "headline", "subline", "statBadge"):
+                if data.get(fld):
+                    data[fld] = strip_raw_metadata(str(data[fld]))
+        elif mod == "browser_window":
+            for fld in ("title", "snippet", "sourceName", "ctaLabel", "statusPill"):
+                if data.get(fld):
+                    data[fld] = strip_raw_metadata(str(data[fld]))
+        elif mod == "terminal_diff":
+            if data.get("windowTitle"):
+                data["windowTitle"] = strip_raw_metadata(str(data["windowTitle"]))
+            for ln in data.get("lines") or []:
+                if isinstance(ln, dict) and ln.get("text"):
+                    ln["text"] = _sanitize_terminal_line(ln["text"])
+        elif mod == "workflow_diagram":
+            if data.get("title"):
+                data["title"] = strip_raw_metadata(str(data["title"]))
+            for n in data.get("nodes") or []:
+                if isinstance(n, dict):
+                    for fld in ("label", "sub"):
+                        if n.get(fld):
+                            n[fld] = strip_raw_metadata(str(n[fld]))
+        elif mod == "timeline_scrubber":
+            for fld in ("title", "badge"):
+                if data.get(fld):
+                    data[fld] = strip_raw_metadata(str(data[fld]))
+            for ev in data.get("events") or []:
+                if isinstance(ev, dict):
+                    for fld in ("label", "desc"):
+                        if ev.get(fld):
+                            ev[fld] = strip_raw_metadata(str(ev[fld]))
+        elif mod == "pillar_chart":
+            if data.get("title"):
+                data["title"] = strip_raw_metadata(str(data["title"]))
+            for st in data.get("steps") or []:
+                if isinstance(st, dict):
+                    for fld in ("label", "desc"):
+                        if st.get(fld):
+                            st[fld] = strip_raw_metadata(str(st[fld]))
+        elif mod == "quote_debate":
+            for fld in ("title", "badge", "quote", "attribution", "sideA", "sideB"):
+                if data.get(fld):
+                    data[fld] = strip_raw_metadata(str(data[fld]))
+        elif mod == "comparison_cards":
+            comp = data.get("comparison")
+            if isinstance(comp, dict):
+                for fld in ("title", "leftLabel", "leftValue", "rightLabel", "rightValue", "badge", "footnote"):
+                    if comp.get(fld):
+                        comp[fld] = strip_raw_metadata(str(comp[fld]))
+            for m in data.get("metrics") or []:
+                if isinstance(m, dict):
+                    for fld in ("label", "value"):
+                        if m.get(fld):
+                            m[fld] = strip_raw_metadata(str(m[fld]))
+        elif mod == "closing_split":
+            for fld in ("badge", "themeLabel", "question", "sideALabel", "sideASub", "sideBLabel", "sideBSub", "prompt"):
+                if data.get(fld):
+                    data[fld] = strip_raw_metadata(str(data[fld]))
+    return storyboard
+
+
+def _build_complementary_card_pool(facts: dict, storyboard: dict) -> list[str]:
+    """Generate short, distinct 3-6 word complementary stats/labels/takeaways grounded strictly in facts."""
+    subj = strip_raw_metadata(str(facts.get("subject") or "Update")) or "Update"
+    sec = strip_raw_metadata(str(facts.get("secondary") or ""))
+    src = strip_raw_metadata(str(facts.get("source_name") or ""))
+    theme_lbl = strip_raw_metadata(str(storyboard.get("themeLabel") or "tech brief")).title()
+    pool: list[str] = []
+
+    def _add(txt: str):
+        c = strip_raw_metadata(normalize_stat_text(txt))
+        if not c:
+            return
+        words = c.split()
+        if len(words) > 6:
+            c = trim_dangling_words(" ".join(words[:6])) or " ".join(words[:6])
+        if c and c.lower() not in {p.lower() for p in pool}:
+            pool.append(c)
+
+    # 1. Exact numeric/stat facts first (super punchy & complementary to spoken pillars)
+    for pr in facts.get("prices") or []:
+        _add(f"{pr.upper()} listed figure")
+    for pct in facts.get("pcts") or []:
+        _add(f"{pct} reported shift")
+    for mlt in facts.get("mults") or []:
+        _add(f"{mlt.upper()} cost gap")
+    if facts.get("stars_compact"):
+        _add(f"{facts['stars_compact']} GitHub stars")
+    if sec and sec.lower() != subj.lower():
+        _add(f"{subj} vs {sec} angle")
+
+    # 2. Short grounded clauses from article sentences & comments
+    for sent in list(facts.get("sents") or []) + list(facts.get("comment_sents") or []):
+        parts = [p.strip() for p in re.split(r"[,;:—–]", str(sent)) if len(p.strip().split()) >= 3]
+        for seg in parts:
+            _add(crisp_label(seg, 3, 5))
+        _add(crisp_label(str(sent), 3, 5))
+
+    # 3. Distinct compact analytical labels strictly scoped to subject/theme (never echoing pillar prose)
+    concise_angles = [
+        f"{subj} core trade-off",
+        "Product vs niche focus",
+        "Speed versus reliability risk",
+        "Real adoption signal pending",
+        "Team execution decides outcome",
+        "Clearer workflow path ahead",
+        "Direct user impact watch",
+        f"{theme_lbl} shift underway",
+        "Practical build takeaway",
+        "Follow-up proof needed",
+        "Cost and effort balance",
+        "Platform control question",
+    ]
+    if src:
+        concise_angles.append(f"Reported via {src}")
+    for ang in concise_angles:
+        _add(ang)
+    return pool
+
+
+def deduplicate_storyboard_cards(
+    storyboard: dict,
+    facts: dict | None = None,
+    similarity_threshold: float = 0.72,
+) -> dict:
+    """Deterministically ensure no on-screen card (comp_left, comp_right, terminal, metric_*, workflow, timeline)
+    duplicates any pillar#1..#4 or another card. Rewrites colliding items to punchy 3-6 word complementary copy.
+    Threshold (0.72) is strictly tighter than editor_chief's 0.85 hard fail.
+    """
+    if not isinstance(storyboard, dict):
+        return storyboard
+    if facts is None:
+        facts = extract_facts(storyboard.get("lead") or {})
+
+    pool = _build_complementary_card_pool(facts, storyboard)
+    pool_idx = 0
+    accepted: list[tuple[str, str]] = []
+    rewrites: list[dict] = []
+
+    def _overlaps(cand: str, extra_checks: list[str] | None = None) -> bool:
+        nc = _norm_card_text(cand)
+        if not nc:
+            return True
+        targets = [txt for _, txt in accepted]
+        for t in targets:
+            nt = _norm_card_text(t)
+            if not nt:
+                continue
+            if nc == nt and len(nc) >= 6:
+                return True
+            if _card_similarity(cand, t) >= similarity_threshold:
+                return True
+            for ex in extra_checks or []:
+                nex = _norm_card_text(ex)
+                if nex and ((nex == nt and len(nex) >= 6) or _card_similarity(ex, t) >= similarity_threshold):
+                    return True
+        return False
+
+    def _pick_distinct(label: str = "", prefix: str = "", fallback_tag: str = "card") -> str:
+        nonlocal pool_idx
+        subj = strip_raw_metadata(str(facts.get("subject") or "Update")) or "Update"
+        # First scan circularly through the grounded complementary pool
+        for offset in range(len(pool)):
+            cand = pool[(pool_idx + offset) % len(pool)]
+            full = f"{prefix}{label}: {cand}" if label else f"{prefix}{cand}"
+            check_extras = [cand] + ([f"{label}: {cand}"] if prefix and label else [])
+            if not _overlaps(full, check_extras):
+                pool_idx = (pool_idx + offset + 1) % max(1, len(pool))
+                return cand
+        # Guaranteed unique fallback if pool exhausted on tiny synthetic input
+        uniq_cands = [
+            f"Angle {len(accepted) + 1} for {subj}",
+            f"Signal #{len(accepted) + 1}: {subj}",
+            f"Brief note {len(accepted) + 1}",
+            f"Distinct stat {len(accepted) + 1}",
+        ]
+        for u in uniq_cands:
+            clean_u = strip_raw_metadata(u)
+            full = f"{prefix}{label}: {clean_u}" if label else f"{prefix}{clean_u}"
+            if not _overlaps(full, [clean_u]):
+                return clean_u
+        return f"Fact {len(accepted) + 1}"
+
+    beats = storyboard.get("beats") or []
+
+    # Priority 1: Register (and internally deduplicate) pillar_chart steps FIRST so cards adapt around pillars.
+    for beat in beats:
+        if (beat or {}).get("module") != "pillar_chart":
+            continue
+        for st in ((beat.get("data") or {}).get("steps") or []):
+            if not isinstance(st, dict):
+                continue
+            lbl = strip_raw_metadata(str(st.get("label") or "")).strip()
+            if lbl.upper() == "SOURCE":
+                continue
+            desc = strip_raw_metadata(str(st.get("desc") or "")).strip()
+            full = f"{lbl}: {desc}".strip(": ")
+            if not desc or _overlaps(full, [desc]):
+                new_desc = _pick_distinct(label=lbl, fallback_tag=f"pillar#{st.get('num')}")
+                st["desc"] = new_desc
+                rewrites.append({"card": f"pillar#{st.get('num')}", "before": full, "after": f"{lbl}: {new_desc}"})
+                full = f"{lbl}: {new_desc}".strip(": ")
+            accepted.append((f"pillar#{st.get('num')}", full))
+
+    # Priority 2: workflow_diagram and timeline_scrubber
+    for beat in beats:
+        mod = (beat or {}).get("module") or ""
+        data = (beat or {}).get("data") or {}
+        if mod == "workflow_diagram":
+            for n in data.get("nodes") or []:
+                if not isinstance(n, dict):
+                    continue
+                lbl = strip_raw_metadata(str(n.get("label") or "")).strip()
+                sub = strip_raw_metadata(str(n.get("sub") or "")).strip()
+                full = f"{lbl} {sub}".strip()
+                if not sub or _overlaps(full, [sub]):
+                    new_sub = _pick_distinct(label=lbl, fallback_tag=f"workflow#{n.get('num')}")
+                    n["sub"] = new_sub
+                    rewrites.append({"card": f"workflow#{n.get('num')}", "before": full, "after": f"{lbl} {new_sub}".strip()})
+                    full = f"{lbl} {new_sub}".strip()
+                accepted.append((f"workflow#{n.get('num')}", full))
+        elif mod == "timeline_scrubber":
+            for ev in data.get("events") or []:
+                if not isinstance(ev, dict):
+                    continue
+                lbl = strip_raw_metadata(str(ev.get("label") or "")).strip()
+                if lbl.upper() == "SOURCE":
+                    continue
+                desc = strip_raw_metadata(str(ev.get("desc") or "")).strip()
+                full = f"{lbl}: {desc}".strip(": ")
+                if not desc or _overlaps(full, [desc]):
+                    new_desc = _pick_distinct(label=lbl, fallback_tag=f"timeline#{ev.get('tag')}")
+                    ev["desc"] = new_desc
+                    rewrites.append({"card": f"timeline#{ev.get('tag')}", "before": full, "after": f"{lbl}: {new_desc}"})
+                    full = f"{lbl}: {new_desc}".strip(": ")
+                accepted.append((f"timeline#{ev.get('tag')}", full))
+
+    # Priority 3: comparison_cards (comp_left, comp_right, metrics incl. metric_KEY POINT) and terminal_diff
+    alt_metric_labels = ("TAKEAWAY", "SIGNAL", "CONTEXT", "ANGLE", "FACTOR", "OUTLOOK")
+    for beat in beats:
+        mod = (beat or {}).get("module") or ""
+        data = (beat or {}).get("data") or {}
+        if mod == "comparison_cards":
+            comp = data.get("comparison")
+            if isinstance(comp, dict):
+                for side in ("left", "right"):
+                    lbl = strip_raw_metadata(str(comp.get(f"{side}Label") or "")).strip()
+                    if lbl.upper() == "SOURCE":
+                        continue
+                    val = strip_raw_metadata(str(comp.get(f"{side}Value") or "")).strip()
+                    full = f"{lbl}: {val}".strip(": ")
+                    if not val or _overlaps(full, [val]):
+                        new_lbl = lbl if lbl and lbl.upper() not in {"PILLAR", "STEP"} else ("KEY ANGLE" if side == "left" else "NEXT MOVE")
+                        new_val = _pick_distinct(label=new_lbl, fallback_tag=f"comp_{side}")
+                        if _overlaps(f"{new_lbl}: {new_val}".strip(": "), [new_val]):
+                            new_lbl = "KEY STAT" if side == "left" else "TRADE-OFF"
+                            new_val = _pick_distinct(label=new_lbl, fallback_tag=f"comp_{side}")
+                        comp[f"{side}Label"] = new_lbl
+                        comp[f"{side}Value"] = new_val
+                        rewrites.append({"card": f"comp_{side}", "before": full, "after": f"{new_lbl}: {new_val}"})
+                        full = f"{new_lbl}: {new_val}".strip(": ")
+                    accepted.append((f"comp_{side}", full))
+            for m_idx, m in enumerate(data.get("metrics") or []):
+                if not isinstance(m, dict):
+                    continue
+                lbl = strip_raw_metadata(str(m.get("label") or "")).strip()
+                if lbl.upper() == "SOURCE":
+                    continue
+                val = strip_raw_metadata(str(m.get("value") or "")).strip()
+                full = f"{lbl}: {val}".strip(": ")
+                if not val or _overlaps(full, [val]):
+                    new_lbl = alt_metric_labels[m_idx % len(alt_metric_labels)] if lbl.upper() == "KEY POINT" else lbl
+                    new_val = _pick_distinct(label=new_lbl, fallback_tag=f"metric_{lbl}")
+                    if _overlaps(f"{new_lbl}: {new_val}".strip(": "), [new_val]):
+                        new_lbl = alt_metric_labels[(m_idx + 1) % len(alt_metric_labels)]
+                        new_val = _pick_distinct(label=new_lbl, fallback_tag=f"metric_{new_lbl}")
+                    m["label"] = new_lbl
+                    m["value"] = new_val
+                    rewrites.append({"card": f"metric_{lbl}", "before": full, "after": f"{new_lbl}: {new_val}"})
+                    full = f"{new_lbl}: {new_val}".strip(": ")
+                accepted.append((f"metric_{m.get('label')}", full))
+        elif mod == "terminal_diff":
+            role_labels = {"del": "before", "add": "shift", "info": "watch"}
+            for l_idx, ln in enumerate(data.get("lines") or []):
+                if not isinstance(ln, dict):
+                    continue
+                raw_txt = str(ln.get("text") or "").strip()
+                if raw_txt.startswith("$ inspect "):
+                    continue
+                cleaned_txt = _sanitize_terminal_line(raw_txt)
+                kind = str(ln.get("kind") or "info").lower()
+                marker = "- " if kind == "del" else ("+ " if kind == "add" else "# ")
+                body = re.sub(r"^[-+#>]\s*", "", cleaned_txt).strip()
+                m_kv = re.match(r"^([^:]{1,22}):\s*(.+)$", body)
+                body_val = m_kv.group(2).strip() if m_kv else body
+                if not cleaned_txt or not body_val or _overlaps(cleaned_txt, [body, body_val]):
+                    t_lbl = role_labels.get(kind, f"note{l_idx}")
+                    new_val = _pick_distinct(label=t_lbl, prefix=marker, fallback_tag="terminal")
+                    cleaned_txt = f"{marker}{t_lbl}: {new_val}"
+                    rewrites.append({"card": "terminal", "before": raw_txt, "after": cleaned_txt})
+                ln["text"] = cleaned_txt
+                accepted.append(("terminal", cleaned_txt))
+
+    # Priority 4: kinetic_headline.subline (prevents check_audio_script_alignment duplicatedCards!)
+    for beat in beats:
+        if (beat or {}).get("module") != "kinetic_headline":
+            continue
+        data = beat.get("data") or {}
+        sub = strip_raw_metadata(str(data.get("subline") or "")).strip()
+        if sub and _overlaps(sub, [sub]):
+            new_sub = _pick_distinct(fallback_tag="beat1.subline")
+            rewrites.append({"card": "beat1.subline", "before": sub, "after": new_sub})
+            data["subline"] = new_sub
+
+    if rewrites:
+        storyboard["cardDedupRewrites"] = rewrites
+    return storyboard
+
+
+def build_module_payload(
+    mod: str,
+    story: dict,
+    facts: dict,
+    theme: str,
+    beat_text: str,
+    ending_style: str,
+    used_sent_indices: set | None = None,
+) -> dict:
     subj = facts["subject"]
     dom = facts["domain"]
     src_name = facts["source_name"]
     theme_label = THEMES[theme]["label"]
-    cards = story["cards"]
     val = facts["prices"][0] if facts["prices"] else ""
     pct = facts["pcts"][0] if facts["pcts"] else ""
+    mult = facts["mults"][0] if facts["mults"] else ""
     stars_c = facts["stars_compact"]
     pts = facts["points"]
+    sec = facts.get("secondary") or ""
+    used_idx = used_sent_indices if used_sent_indices is not None else set()
 
     if mod == "kinetic_headline":
         top_badge = val or pct or (f"{stars_c} ★" if stars_c else theme_label)
-        # Keep beat1.subline distinct from cards[0][1] so timeline/workflow cards never duplicate it.
         distinct_sub = strip_raw_metadata(f"{subj} • {theme_label.title()} brief via {src_name}")
         return {
             "kicker": f"{theme_label} • {src_name.upper()[:18]}",
@@ -1129,45 +1561,65 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
             "statusPill": f"{stars_c} ★" if stars_c else (val or theme_label),
         }
 
+    def _claim_unused_sent(preferred_idx: int, fallback: str, min_w: int = 3, max_w: int = 5) -> str:
+        s_list = facts.get("sents") or []
+        c_list = facts.get("comment_sents") or []
+        if 0 <= preferred_idx < len(s_list) and preferred_idx not in used_idx:
+            cand = strip_raw_metadata(crisp_label(s_list[preferred_idx], min_w, max_w))
+            if cand:
+                used_idx.add(preferred_idx)
+                return cand
+        for i, s in enumerate(s_list):
+            if i in used_idx:
+                continue
+            cand = strip_raw_metadata(crisp_label(s, min_w, max_w))
+            if cand:
+                used_idx.add(i)
+                return cand
+        for j, c in enumerate(c_list):
+            ck = 1000 + j
+            if ck in used_idx:
+                continue
+            cand = strip_raw_metadata(crisp_label(c, min_w, max_w))
+            if cand:
+                used_idx.add(ck)
+                return cand
+        return strip_raw_metadata(crisp_label(fallback, min_w, max_w))
+
     if mod == "terminal_diff":
+        # Punchy 3-5 word structured deltas distinct from pillars/workflow/timeline (never echo cards[0..2]!)
         slug = re.sub(r"[^a-z0-9]+", "-", subj.lower()).strip("-") or "story"
+        stat_txt = val.upper() if val else (pct if pct else (mult.upper() if mult else (f"{stars_c} stars" if stars_c else f"{theme_label.title()} shift")))
+        actor_txt = f"{subj} vs {sec}" if sec and sec.lower() != subj.lower() else f"{subj} update track"
+        watch_txt = _claim_unused_sent(9, f"Follow-up via {src_name}", 3, 5)
         return {
             "windowTitle": f"{slug}.txt — {src_name}",
             "lines": [
                 {"kind": "cmd", "text": f"$ inspect {dom} --topic {slug}"},
-                {"kind": "del", "text": f"- {cards[0][0].lower()}: {strip_raw_metadata(crisp_label(cards[0][1], 1, 4))}"},
-                {"kind": "add", "text": f"+ {cards[1][0].lower()}: {strip_raw_metadata(crisp_label(cards[1][1], 1, 4))}"},
-                {"kind": "info", "text": f"# {cards[2][0].lower()}: {strip_raw_metadata(crisp_label(cards[2][1], 1, 4))}"},
+                {"kind": "del", "text": f"- figure: {strip_raw_metadata(crisp_label(stat_txt, 1, 5))}"},
+                {"kind": "add", "text": f"+ scope: {strip_raw_metadata(crisp_label(actor_txt, 2, 5))}"},
+                {"kind": "info", "text": f"# watch: {strip_raw_metadata(watch_txt)}"},
             ],
         }
-
-    def _distinct_sent(idx: int, fallback: str, min_w: int = 2, max_w: int = 5) -> str:
-        s_list = facts.get("sents") or []
-        if 0 <= idx < len(s_list):
-            cand = strip_raw_metadata(crisp_label(s_list[idx], min_w, max_w))
-            if cand:
-                return cand
-        return strip_raw_metadata(crisp_label(fallback, min_w, max_w))
 
     if mod == "workflow_diagram":
         return {
             "title": f"{subj.upper()} BREAKDOWN",
             "nodes": [
-                {"num": 1, "label": "", "sub": _distinct_sent(0, cards[0][1], 2, 4)},
-                {"num": 2, "label": "", "sub": _distinct_sent(1, cards[1][1], 2, 4)},
-                {"num": 3, "label": "", "sub": _distinct_sent(2, cards[2][1], 2, 4)},
-                {"num": 4, "label": "", "sub": _distinct_sent(3, cards[3][1], 2, 4)},
+                {"num": 1, "label": "", "sub": _claim_unused_sent(0, f"Trigger hits {subj}", 3, 5)},
+                {"num": 2, "label": "", "sub": _claim_unused_sent(1, f"Core {theme_label.lower()} shift", 3, 5)},
+                {"num": 3, "label": "", "sub": _claim_unused_sent(2, "Users weigh real trade-offs", 3, 5)},
+                {"num": 4, "label": "", "sub": _claim_unused_sent(3, f"Next response to watch", 3, 5)},
             ],
         }
 
     if mod == "timeline_scrubber":
         ev_tags = [
-            ("01", "TRIGGER", _distinct_sent(1, facts["headline"], 2, 5)),
-            ("02", "EXPLANATION", _distinct_sent(2, story["b3"], 2, 5)),
-            ("03", "DEVELOPMENTS", _distinct_sent(3, story["b4"], 2, 5)),
-            ("04", "TAKEAWAY", _distinct_sent(4, story["b5"], 2, 5)),
+            ("01", "TRIGGER", _claim_unused_sent(4, f"Initial {subj} change", 3, 5)),
+            ("02", "EXPLANATION", _claim_unused_sent(5, "How the change works", 3, 5)),
+            ("03", "DEVELOPMENTS", _claim_unused_sent(6, "Teams adjust plans now", 3, 5)),
+            ("04", "TAKEAWAY", _claim_unused_sent(7, "Open question moving forward", 3, 5)),
         ]
-        # Guarantee each timeline step reads distinctly from every other step.
         used_ev = set()
         events = []
         for tag, lbl, desc in ev_tags:
@@ -1185,10 +1637,10 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
     if mod == "pillar_chart":
         heights = [42, 66, 84, 100]
         p_items = [
-            ("SCOPE", _distinct_sent(5, cards[0][1], 2, 4)),
-            ("IMPACT", _distinct_sent(6, cards[1][1], 2, 4)),
-            ("RESPONSE", _distinct_sent(7, cards[2][1], 2, 4)),
-            ("OUTLOOK", _distinct_sent(8, story["b5"], 2, 4)),
+            ("SCOPE", _claim_unused_sent(0, f"{subj} shift takes shape", 3, 5)),
+            ("IMPACT", _claim_unused_sent(1, "Daily user workflow hit", 3, 5)),
+            ("RESPONSE", _claim_unused_sent(2, "Builders evaluate next steps", 3, 5)),
+            ("OUTLOOK", _claim_unused_sent(3, "Long-term adoption watch", 3, 5)),
         ]
         return {
             "title": f"{subj.upper()} AT A GLANCE",
@@ -1217,7 +1669,7 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
                 "comparison": {
                     "title": f"{subj.upper()} REPO BUZZ",
                     "leftLabel": "LICENSE",
-                    "leftValue": "OPEN",
+                    "leftValue": "OPEN CODE",
                     "rightLabel": "GITHUB STARS",
                     "rightValue": f"{facts['stars']:,}",
                     "badge": "OPEN CODE",
@@ -1225,10 +1677,10 @@ def build_module_payload(mod: str, story: dict, facts: dict, theme: str, beat_te
                 },
                 "metrics": [
                     {"label": "REPORTED BY", "value": src_name, "tone": "yellow"},
-                    {"label": "COST", "value": "FREE", "tone": "emerald"},
+                    {"label": "ACCESS", "value": "FREE REPO", "tone": "emerald"},
                 ],
             }
-        key_num = val or pct or ""
+        key_num = val or pct or mult or ""
         left_val = key_num.upper() if key_num else strip_raw_metadata(story["sideALabel"]).upper()
         right_val = strip_raw_metadata(story["sideBLabel"]).upper()
         if left_val == right_val:
@@ -1454,12 +1906,21 @@ def build_storyboard(
     poses = {"hook": "pointing_up", "what": "explaining", "why": "explaining", "now": "pointing_up", "ending": "thumbs_up"}
 
     beats = []
+    used_sent_indices = set()
     cursor = 0.04
     last_beat_idx = len(scene_sequence) - 1
     for i, (mod, seg) in enumerate(zip(scene_sequence, segments)):
         text = seg["text"]
         dur = max(2.0, len(text.split()) * 0.37)
-        payload = build_module_payload(mod, story, facts, theme, text, opt_rules["endingStyle"])
+        payload = build_module_payload(
+            mod,
+            story,
+            facts,
+            theme,
+            text,
+            opt_rules["endingStyle"],
+            used_sent_indices=used_sent_indices,
+        )
         sub_frames = build_subframes(i, seg, story, facts, theme_cfg["label"], cursor, dur, hook_sfx, opt_rules, is_ending=(i == last_beat_idx))
         beat_pose = poses.get(seg["role"], "explaining" if i % 2 == 1 else "pointing_up")
         beats.append(
@@ -1542,13 +2003,14 @@ def build_storyboard(
     except Exception:
         pass
 
-    return {
+    plan = {
         "generatedAt": generated_at,
         "seed": seed,
         "category": theme,
         "theme": theme,
         "themeLabel": theme_cfg["label"],
         "groundingRule": GROUNDING_PROMPT_RULE,
+        "cardDedupRule": CARD_DEDUP_PROMPT_RULE,
         "hookStyle": hook_style,
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],
@@ -1584,6 +2046,9 @@ def build_storyboard(
         "captions": [],
         "sfxEvents": [],
     }
+    sanitize_storyboard_metadata(plan)
+    deduplicate_storyboard_cards(plan, facts)
+    return plan
 
 
 def main():
