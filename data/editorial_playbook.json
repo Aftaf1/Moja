@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Avoid trailing off sentences mid-clause (e.g., 'built.' and 'and more.') which break audio clarity on first listen.",
-    "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats.",
-    "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact.",
     "Never repeat the exact same headline or title phrasing across consecutive visual cards or audio beats.",
     "Ensure source badges and metadata cards highlight meaningful tech metrics rather than placeholder repo counts alone.",
     "Always translate corporate PR speak ('Team or Enterprise accounts') into plain terms ('big company accounts') for general audiences.",
@@ -121,7 +118,10 @@
     "Ensure script lines form complete sentences before rendering (fix truncated phrasing like 'Free, Pro.').",
     "Never read company press releases in the first person ('We'); journalists must report on companies in the third person ('Anthropic', 'They').",
     "Always include the concrete details that make a story real \u2014 specify the exact telemetry collected (serial numbers, PC specs, antivirus status) rather than vague PR disclaimers.",
-    "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames."
+    "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames.",
+    "Never speak in the first person ('We updated') when reporting on a third-party company's press release.",
+    "Explain the actual substance of the controversy (e.g., scraping hardware serial numbers and encryption status) rather than just repeating corporate defensive lines.",
+    "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof')."
   ],
-  "updatedAt": "2026-12-29T13:38:19Z"
+  "updatedAt": "2026-12-29T14:48:18Z"
 }

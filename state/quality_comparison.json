@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-29T13:36:19Z",
+  "generatedAt": "2026-12-29T14:46:51Z",
   "mode": "bootcamp",
-  "cacheStatus": "CACHE HIT (age=10.1h < 24.0h, 0 search.list calls)",
-  "searchListCallsSavedTotal": 48,
+  "cacheStatus": "CACHE HIT (age=11.3h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 50,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-29T13:32:39Z",
+      "checkedAt": "2026-12-29T14:42:13Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -54,7 +54,7 @@
   },
   "driveBlueprint": {
     "schema_version": 2,
-    "generated_at": "2026-12-29T13:35:50Z",
+    "generated_at": "2026-12-29T14:46:16Z",
     "role": "drive",
     "source_path": "ref_drive_slice.mp4",
     "available": true,
@@ -367,13 +367,13 @@
       "motion_energy_ratio": 0.362,
       "edge_density_rendered": 0.066,
       "edge_density_ref": 0.1131,
-      "parallax_rendered": 44.9,
+      "parallax_rendered": 44.8,
       "parallax_ref": 62.0,
       "text_zone_ratio_rendered": 0.1592,
       "text_zone_ratio_ref": 0.2336,
       "contrast_std_rendered": 46.71,
       "contrast_std_ref": 52.75,
-      "sfx_peaks_per_min_rendered": 84.7,
+      "sfx_peaks_per_min_rendered": 87.19,
       "sfx_peaks_per_min_ref": 53.07,
       "transition_types_rendered": {
         "hard_cut": 6,
@@ -406,13 +406,13 @@
       "motion_energy_ratio": null,
       "edge_density_rendered": 0.066,
       "edge_density_ref": 0.0,
-      "parallax_rendered": 44.9,
+      "parallax_rendered": 44.8,
       "parallax_ref": 0.0,
       "text_zone_ratio_rendered": 0.1592,
       "text_zone_ratio_ref": 0.0,
       "contrast_std_rendered": 46.71,
       "contrast_std_ref": 0.0,
-      "sfx_peaks_per_min_rendered": 84.7,
+      "sfx_peaks_per_min_rendered": 87.19,
       "sfx_peaks_per_min_ref": 0.0,
       "transition_types_rendered": {
         "hard_cut": 6,
@@ -431,32 +431,19 @@
   },
   "dualBenchmarks": {
     "driveReference": {
-      "status": "scored",
-      "mode": "gemini_full_video_side_by_side",
+      "status": "fallback_only",
+      "mode": "deterministic_frame_diff_fallback",
       "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
       "videoUploaded": true,
       "keyframesCount": 10,
-      "fallbackReason": "",
-      "score": 88.8,
-      "rubric": {
-        "visualStyle": 85.0,
-        "framing": 90.0,
-        "depth3D": 88.0,
-        "captionHierarchy": 92.0,
-        "polish": 90.0
-      },
-      "flags": {
-        "flatStaticCardDetected": false,
-        "duplicateLayoutDetected": false,
-        "genericStockBgDetected": false
-      },
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": null,
+      "rubric": {},
+      "flags": {},
       "penalties": [],
-      "concreteFixes": [
-        "Maintain consistent character anchor proportions across cuts to prevent minor vertical jitter.",
-        "Refine glow highlights on the 3D rotating atom asset to increase edge contrast against dark backgrounds."
-      ],
-      "critiqueSummary": "The rendered Short exhibits exceptional alignment with the curated drive reference, maintaining high visual variety, strong 3D depth cues via parallax and layered scene elements, and flawless beat-to-cut synchronization. Caption hierarchy is pristine with clear focal highlights on active words. No flat cards or stock templates were detected, resulting in a highly polished, professional execution."
+      "concreteFixes": [],
+      "critiqueSummary": ""
     },
     "liveViralCompetitor": {
       "status": "scored",
@@ -475,23 +462,25 @@
       "videoUploaded": false,
       "keyframesCount": 2,
       "fallbackReason": "",
-      "score": 86.8,
+      "score": 87.3,
       "rubric": {
         "hookClarity2s": 85.0,
         "pacingCutRhythm": 90.0,
         "audioEnergy": 88.0,
-        "retentionFeel": 85.0
+        "retentionFeel": 87.0
       },
       "flags": {
         "flatStaticCardDetected": false,
         "audioDesyncDetected": false
       },
-      "penalties": [],
-      "concreteFixes": [
-        "Introduce a more jarring sound effect on the opening hook word 'Wait' to maximize scroll-stop power.",
-        "Increase contrast on secondary UI cards for better legibility on mobile viewports."
+      "penalties": [
+        "Hook text framing could have a stronger visual punch within the first 1.5 seconds to maximize scroll-stop power."
       ],
-      "critiqueSummary": "The Short exhibits excellent kinetic momentum with strong cut rhythms (27.4 cuts/min) and perfect beat sync. The 2s hook clearly states the core topic, and word-level kinetic text tracking is accurate. Audio energy is robust with consistent SFX hits supporting topic shifts."
+      "concreteFixes": [
+        "Increase initial zoom/scale velocity on the first hook card to instantly capture attention.",
+        "Add a high-impact transitional SFX right at the 00:01 mark to enhance audio energy."
+      ],
+      "critiqueSummary": "The Short demonstrates strong kinetic pacing, excellent text timing aligned closely with speech, and varied visual modularity. Audio-to-cut synchronization is tight, though initial hook visual urgency can be amplified further to match top-tier viral benchmarks."
     }
   },
   "ourDetails": {
@@ -536,22 +525,22 @@
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_full_video_side_by_side",
+    "sideBySideMode": "gemini_full_video_vs_ref_keyframes",
     "ourVideoUploaded": true,
     "refVideoUploaded": true,
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "",
+    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
     "overallVideoMetrics": {
       "audioMixVision": 88.0,
-      "motionAndTransitions": 87.5,
+      "motionAndTransitions": 86.0,
       "kineticTextTiming": 92.0,
-      "overallVibe": 87.5
+      "overallVibe": 89.0
     },
     "driveBlueprint": {
       "schema_version": 2,
-      "generated_at": "2026-12-29T13:35:50Z",
+      "generated_at": "2026-12-29T14:46:16Z",
       "role": "drive",
       "source_path": "ref_drive_slice.mp4",
       "available": true,
@@ -848,7 +837,7 @@
     "viralBlueprint": {},
     "renderedBlueprint": {
       "schema_version": 2,
-      "generated_at": "2026-12-29T13:35:54Z",
+      "generated_at": "2026-12-29T14:46:21Z",
       "role": "rendered",
       "source_path": "bootcamp_render.mp4",
       "available": true,
@@ -873,8 +862,8 @@
       "avg_shot_duration_sec": 2.007,
       "visual_density": {
         "avg_edge_density": 0.066,
-        "avg_frame_coverage_ratio": 0.6534,
-        "avg_subject_clusters": 5.12,
+        "avg_frame_coverage_ratio": 0.6535,
+        "avg_subject_clusters": 5.16,
         "density_curve": [
           {
             "sec": 0,
@@ -926,7 +915,7 @@
           },
           {
             "sec": 8,
-            "edge_density": 0.047,
+            "edge_density": 0.0469,
             "coverage_ratio": 0.3443,
             "clusters": 4.0
           },
@@ -944,7 +933,7 @@
           },
           {
             "sec": 11,
-            "edge_density": 0.0712,
+            "edge_density": 0.0713,
             "coverage_ratio": 0.6616,
             "clusters": 5.0
           },
@@ -956,20 +945,20 @@
           },
           {
             "sec": 13,
-            "edge_density": 0.0662,
+            "edge_density": 0.0661,
             "coverage_ratio": 1.0,
-            "clusters": 2.0
+            "clusters": 3.0
           },
           {
             "sec": 14,
-            "edge_density": 0.087,
+            "edge_density": 0.0869,
             "coverage_ratio": 0.8914,
             "clusters": 3.0
           },
           {
             "sec": 15,
-            "edge_density": 0.0581,
-            "coverage_ratio": 0.3194,
+            "edge_density": 0.0579,
+            "coverage_ratio": 0.3212,
             "clusters": 5.0
           },
           {
@@ -1029,8 +1018,8 @@
         ]
       },
       "depth_motion_profile": {
-        "parallax_score": 44.9,
-        "layer_separation_ratio": 1.649,
+        "parallax_score": 44.8,
+        "layer_separation_ratio": 1.648,
         "avg_flow_magnitude": 0.424,
         "dominant_camera_mode": "parallax",
         "per_sec": [
@@ -1078,15 +1067,15 @@
           },
           {
             "sec": 7,
-            "center_flow": 0.323,
+            "center_flow": 0.32,
             "edge_flow": 0.187,
-            "parallax_ratio": 1.902
+            "parallax_ratio": 1.882
           },
           {
             "sec": 8,
-            "center_flow": 0.804,
+            "center_flow": 0.805,
             "edge_flow": 0.495,
-            "parallax_ratio": 1.698
+            "parallax_ratio": 1.705
           },
           {
             "sec": 9,
@@ -1096,39 +1085,39 @@
           },
           {
             "sec": 10,
-            "center_flow": 0.908,
-            "edge_flow": 0.429,
-            "parallax_ratio": 2.212
+            "center_flow": 0.899,
+            "edge_flow": 0.426,
+            "parallax_ratio": 2.191
           },
           {
             "sec": 11,
-            "center_flow": 0.316,
-            "edge_flow": 0.12,
-            "parallax_ratio": 2.11
+            "center_flow": 0.315,
+            "edge_flow": 0.121,
+            "parallax_ratio": 2.1
           },
           {
             "sec": 12,
-            "center_flow": 1.312,
-            "edge_flow": 0.61,
-            "parallax_ratio": 2.265
+            "center_flow": 1.301,
+            "edge_flow": 0.596,
+            "parallax_ratio": 2.307
           },
           {
             "sec": 13,
-            "center_flow": 0.124,
-            "edge_flow": 0.53,
-            "parallax_ratio": 0.516
+            "center_flow": 0.123,
+            "edge_flow": 0.536,
+            "parallax_ratio": 0.515
           },
           {
             "sec": 14,
-            "center_flow": 0.575,
-            "edge_flow": 0.754,
-            "parallax_ratio": 1.409
+            "center_flow": 0.574,
+            "edge_flow": 0.759,
+            "parallax_ratio": 1.404
           },
           {
             "sec": 15,
-            "center_flow": 0.447,
-            "edge_flow": 0.134,
-            "parallax_ratio": 2.727
+            "center_flow": 0.445,
+            "edge_flow": 0.135,
+            "parallax_ratio": 2.716
           },
           {
             "sec": 16,
@@ -1215,14 +1204,14 @@
           {
             "sec": 10.067,
             "type": "scale_punch",
-            "diff_score": 27.93,
+            "diff_score": 27.94,
             "luma_delta": -3.78
           },
           {
             "sec": 12.6,
             "type": "flash",
-            "diff_score": 52.9,
-            "luma_delta": 42.45
+            "diff_score": 52.89,
+            "luma_delta": 42.44
           },
           {
             "sec": 14.533,
@@ -1265,7 +1254,7 @@
       },
       "typography_zones": {
         "text_zone_ratio": 0.1592,
-        "top_band_ratio": 0.2066,
+        "top_band_ratio": 0.2065,
         "mid_band_ratio": 0.0935,
         "bottom_band_ratio": 0.1781,
         "primary_text_zone": "top",
@@ -1360,19 +1349,19 @@
             "sec": 10,
             "mean_luma": 35.59,
             "contrast_std": 49.09,
-            "dynamic_range": 149.67
+            "dynamic_range": 149.6
           },
           {
             "sec": 11,
             "mean_luma": 33.53,
             "contrast_std": 50.89,
-            "dynamic_range": 157.13
+            "dynamic_range": 157.07
           },
           {
             "sec": 12,
             "mean_luma": 43.0,
             "contrast_std": 47.64,
-            "dynamic_range": 145.0
+            "dynamic_range": 145.13
           },
           {
             "sec": 13,
@@ -1384,13 +1373,13 @@
             "sec": 14,
             "mean_luma": 43.9,
             "contrast_std": 44.62,
-            "dynamic_range": 136.73
+            "dynamic_range": 136.67
           },
           {
             "sec": 15,
             "mean_luma": 33.49,
             "contrast_std": 47.97,
-            "dynamic_range": 145.07
+            "dynamic_range": 145.0
           },
           {
             "sec": 16,
@@ -1513,17 +1502,17 @@
         {
           "sec": 11,
           "motion_energy": 5.26,
-          "peak_delta": 19.07
+          "peak_delta": 19.06
         },
         {
           "sec": 12,
           "motion_energy": 13.1,
-          "peak_delta": 82.52
+          "peak_delta": 82.51
         },
         {
           "sec": 13,
-          "motion_energy": 3.36,
-          "peak_delta": 21.59
+          "motion_energy": 3.37,
+          "peak_delta": 21.61
         },
         {
           "sec": 14,
@@ -1590,9 +1579,10 @@
       "sfx_timestamps": [
         0.512,
         1.387,
+        1.85,
         3.513,
         4.412,
-        4.912,
+        4.9,
         5.487,
         6.15,
         6.625,
@@ -1625,12 +1615,12 @@
       ],
       "audio_transients": {
         "has_audio": true,
-        "peak_count": 34,
-        "peaks_per_min": 84.7,
+        "peak_count": 35,
+        "peaks_per_min": 87.19,
         "peaks": [
           {
             "sec": 0.512,
-            "strength": 0.756,
+            "strength": 0.753,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -1641,44 +1631,50 @@
             "suggested_sfx": "whoosh"
           },
           {
+            "sec": 1.85,
+            "strength": 0.242,
+            "band": "low",
+            "suggested_sfx": "impact_hit"
+          },
+          {
             "sec": 3.513,
-            "strength": 0.704,
+            "strength": 0.703,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 4.412,
-            "strength": 0.589,
+            "strength": 0.578,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
-            "sec": 4.912,
-            "strength": 0.403,
+            "sec": 4.9,
+            "strength": 0.405,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 5.487,
-            "strength": 0.634,
+            "strength": 0.63,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 6.15,
-            "strength": 0.301,
+            "strength": 0.302,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 6.625,
-            "strength": 0.589,
+            "strength": 0.59,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 7.075,
-            "strength": 0.685,
+            "strength": 0.688,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -1690,31 +1686,31 @@
           },
           {
             "sec": 8.0,
-            "strength": 0.603,
+            "strength": 0.609,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 8.387,
-            "strength": 0.541,
+            "strength": 0.543,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 8.8,
-            "strength": 0.312,
+            "strength": 0.314,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 9.488,
-            "strength": 0.945,
+            "strength": 0.946,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 9.875,
-            "strength": 0.285,
+            "strength": 0.286,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -1732,13 +1728,13 @@
           },
           {
             "sec": 12.787,
-            "strength": 0.847,
+            "strength": 0.828,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 13.525,
-            "strength": 0.753,
+            "strength": 0.756,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -1750,55 +1746,55 @@
           },
           {
             "sec": 14.438,
-            "strength": 0.689,
+            "strength": 0.691,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 14.95,
-            "strength": 0.557,
+            "strength": 0.558,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 15.787,
-            "strength": 0.76,
+            "strength": 0.757,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 16.75,
-            "strength": 0.956,
+            "strength": 0.957,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 17.1,
-            "strength": 0.321,
+            "strength": 0.323,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 17.938,
-            "strength": 0.357,
+            "strength": 0.354,
             "band": "high",
             "suggested_sfx": "ui_pop"
           },
           {
             "sec": 18.538,
-            "strength": 0.657,
+            "strength": 0.658,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 19.788,
-            "strength": 0.885,
+            "strength": 0.887,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 20.7,
-            "strength": 0.91,
+            "strength": 0.911,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -1810,30 +1806,30 @@
           },
           {
             "sec": 21.512,
-            "strength": 0.531,
+            "strength": 0.533,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 21.9,
-            "strength": 0.542,
+            "strength": 0.545,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 22.5,
-            "strength": 0.504,
+            "strength": 0.509,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 22.938,
-            "strength": 0.474,
+            "strength": 0.475,
             "band": "low",
             "suggested_sfx": "impact_hit"
           }
         ],
-        "rms_mean_db": -18.92,
+        "rms_mean_db": -18.94,
         "sample_rate": 16000
       },
       "recommended_pacing": {
@@ -1862,13 +1858,13 @@
         "motion_energy_ratio": 0.362,
         "edge_density_rendered": 0.066,
         "edge_density_ref": 0.1131,
-        "parallax_rendered": 44.9,
+        "parallax_rendered": 44.8,
         "parallax_ref": 62.0,
         "text_zone_ratio_rendered": 0.1592,
         "text_zone_ratio_ref": 0.2336,
         "contrast_std_rendered": 46.71,
         "contrast_std_ref": 52.75,
-        "sfx_peaks_per_min_rendered": 84.7,
+        "sfx_peaks_per_min_rendered": 87.19,
         "sfx_peaks_per_min_ref": 53.07,
         "transition_types_rendered": {
           "hard_cut": 6,
@@ -1901,13 +1897,13 @@
         "motion_energy_ratio": null,
         "edge_density_rendered": 0.066,
         "edge_density_ref": 0.0,
-        "parallax_rendered": 44.9,
+        "parallax_rendered": 44.8,
         "parallax_ref": 0.0,
         "text_zone_ratio_rendered": 0.1592,
         "text_zone_ratio_ref": 0.0,
         "contrast_std_rendered": 46.71,
         "contrast_std_ref": 0.0,
-        "sfx_peaks_per_min_rendered": 84.7,
+        "sfx_peaks_per_min_rendered": 87.19,
         "sfx_peaks_per_min_ref": 0.0,
         "transition_types_rendered": {
           "hard_cut": 6,
@@ -1926,32 +1922,19 @@
     },
     "dualBenchmarks": {
       "driveReference": {
-        "status": "scored",
-        "mode": "gemini_full_video_side_by_side",
+        "status": "fallback_only",
+        "mode": "deterministic_frame_diff_fallback",
         "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
         "videoUploaded": true,
         "keyframesCount": 10,
-        "fallbackReason": "",
-        "score": 88.8,
-        "rubric": {
-          "visualStyle": 85.0,
-          "framing": 90.0,
-          "depth3D": 88.0,
-          "captionHierarchy": 92.0,
-          "polish": 90.0
-        },
-        "flags": {
-          "flatStaticCardDetected": false,
-          "duplicateLayoutDetected": false,
-          "genericStockBgDetected": false
-        },
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": null,
+        "rubric": {},
+        "flags": {},
         "penalties": [],
-        "concreteFixes": [
-          "Maintain consistent character anchor proportions across cuts to prevent minor vertical jitter.",
-          "Refine glow highlights on the 3D rotating atom asset to increase edge contrast against dark backgrounds."
-        ],
-        "critiqueSummary": "The rendered Short exhibits exceptional alignment with the curated drive reference, maintaining high visual variety, strong 3D depth cues via parallax and layered scene elements, and flawless beat-to-cut synchronization. Caption hierarchy is pristine with clear focal highlights on active words. No flat cards or stock templates were detected, resulting in a highly polished, professional execution."
+        "concreteFixes": [],
+        "critiqueSummary": ""
       },
       "liveViralCompetitor": {
         "status": "scored",
@@ -1970,23 +1953,25 @@
         "videoUploaded": false,
         "keyframesCount": 2,
         "fallbackReason": "",
-        "score": 86.8,
+        "score": 87.3,
         "rubric": {
           "hookClarity2s": 85.0,
           "pacingCutRhythm": 90.0,
           "audioEnergy": 88.0,
-          "retentionFeel": 85.0
+          "retentionFeel": 87.0
         },
         "flags": {
           "flatStaticCardDetected": false,
           "audioDesyncDetected": false
         },
-        "penalties": [],
-        "concreteFixes": [
-          "Introduce a more jarring sound effect on the opening hook word 'Wait' to maximize scroll-stop power.",
-          "Increase contrast on secondary UI cards for better legibility on mobile viewports."
+        "penalties": [
+          "Hook text framing could have a stronger visual punch within the first 1.5 seconds to maximize scroll-stop power."
         ],
-        "critiqueSummary": "The Short exhibits excellent kinetic momentum with strong cut rhythms (27.4 cuts/min) and perfect beat sync. The 2s hook clearly states the core topic, and word-level kinetic text tracking is accurate. Audio energy is robust with consistent SFX hits supporting topic shifts."
+        "concreteFixes": [
+          "Increase initial zoom/scale velocity on the first hook card to instantly capture attention.",
+          "Add a high-impact transitional SFX right at the 00:01 mark to enhance audio energy."
+        ],
+        "critiqueSummary": "The Short demonstrates strong kinetic pacing, excellent text timing aligned closely with speech, and varied visual modularity. Audio-to-cut synchronization is tight, though initial hook visual urgency can be amplified further to match top-tier viral benchmarks."
       }
     },
     "ourKeyframesCount": 10,
@@ -2007,48 +1992,48 @@
     "genericStockBgDetected": false,
     "audioDesyncDetected": false,
     "blueprintParityFailed": false,
-    "visionPenalties": [],
-    "concreteFixes": [
-      "[drive] Maintain consistent character anchor proportions across cuts to prevent minor vertical jitter.",
-      "[drive] Refine glow highlights on the 3D rotating atom asset to increase edge contrast against dark backgrounds.",
-      "[viral] Introduce a more jarring sound effect on the opening hook word 'Wait' to maximize scroll-stop power.",
-      "[viral] Increase contrast on secondary UI cards for better legibility on mobile viewports."
+    "visionPenalties": [
+      "Hook text framing could have a stronger visual punch within the first 1.5 seconds to maximize scroll-stop power."
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): The rendered Short exhibits exceptional alignment with the curated drive reference, maintaining high visual variety, strong 3D depth cues via parallax and layered scene elements, and flawless beat-to-cut synchronization. Caption hierarchy is pristine with clear focal highlights on active words. No flat cards or stock templates were detected, resulting in a highly polished, professional execution. | Viral (gemini_full_video_vs_ref_keyframes): The Short exhibits excellent kinetic momentum with strong cut rhythms (27.4 cuts/min) and perfect beat sync. The 2s hook clearly states the core topic, and word-level kinetic text tracking is accurate. Audio energy is robust with consistent SFX hits supporting topic shifts."
+    "concreteFixes": [
+      "Increase initial zoom/scale velocity on the first hook card to instantly capture attention.",
+      "Add a high-impact transitional SFX right at the 00:01 mark to enhance audio energy."
+    ],
+    "critiqueSummary": "The Short demonstrates strong kinetic pacing, excellent text timing aligned closely with speech, and varied visual modularity. Audio-to-cut synchronization is tight, though initial hook visual urgency can be amplified further to match top-tier viral benchmarks."
   },
   "comparison": {
     "ourQuality": {
       "hookClarity": 86.6,
       "visualPacing": 91.2,
-      "captionReadability": 92.8,
+      "captionReadability": 94.0,
       "audioMix": 93.4,
       "scriptTightness": 94.0,
-      "overallScore": 91.2
+      "overallScore": 91.4
     },
     "competitorQuality": {
-      "hookClarity": 84.4,
-      "visualPacing": 81.6,
-      "captionReadability": 86.4,
-      "audioMix": 87.2,
-      "scriptTightness": 85.8,
-      "overallScore": 84.8
+      "hookClarity": 87.2,
+      "visualPacing": 83.6,
+      "captionReadability": 87.6,
+      "audioMix": 88.0,
+      "scriptTightness": 87.0,
+      "overallScore": 86.6
     },
     "deltas": {
-      "hookClarity": 2.2,
-      "visualPacing": 9.6,
+      "hookClarity": -0.6,
+      "visualPacing": 7.6,
       "captionReadability": 6.4,
-      "audioMix": 6.2,
-      "scriptTightness": 8.2,
-      "overallScore": 6.4
+      "audioMix": 5.4,
+      "scriptTightness": 7.0,
+      "overallScore": 4.8
     },
     "weakDimensions": [],
     "targetScore": 90.0,
     "minDimensionScore": 82.0,
     "minDriveScore": 88.0,
     "minViralScore": 88.0,
-    "driveBenchmarkScore": 88.8,
-    "viralBenchmarkScore": 86.8,
-    "driveBenchmarkPassed": true,
+    "driveBenchmarkScore": null,
+    "viralBenchmarkScore": 87.3,
+    "driveBenchmarkPassed": false,
     "viralBenchmarkPassed": false,
     "dualBenchmarksPassed": false,
     "passedTarget": false,

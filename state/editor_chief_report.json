@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-29T13:38:19Z",
+  "generatedAt": "2026-12-29T14:48:18Z",
   "agent": "editor_chief",
   "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "positive_launch",
   "minJournalismScore": 9.2,
-  "overallScore": 6.64,
+  "overallScore": 7.04,
   "rubricScores": {
-    "contextDepth": 6.2,
-    "clarityForNonExperts": 6.8,
-    "noRepetition": 6.5,
-    "cleanMetadata": 7.1,
-    "toneMatchedCta": 6.8
+    "contextDepth": 6.5,
+    "clarityForNonExperts": 7.6,
+    "noRepetition": 7.0,
+    "cleanMetadata": 7.3,
+    "toneMatchedCta": 7.0
   },
   "hardFails": [],
   "issues": [
-    "Never read company press releases in the first person ('We'); journalists must report on companies in the third person ('Anthropic', 'They').",
-    "Always include the concrete details that make a story real \u2014 specify the exact telemetry collected (serial numbers, PC specs, antivirus status) rather than vague PR disclaimers.",
-    "Ensure card metadata displays concise, distinct datapoints instead of repeating corporate headlines across multiple visual frames."
+    "Never speak in the first person ('We updated') when reporting on a third-party company's press release.",
+    "Explain the actual substance of the controversy (e.g., scraping hardware serial numbers and encryption status) rather than just repeating corporate defensive lines.",
+    "Ensure closing poll choices match the actual debate ('Crossed a line' vs 'Standard anti-fraud' rather than nonsensical options like 'Wait for proof')."
   ],
   "diagnostics": {
-    "novelContextWords": 144,
+    "novelContextWords": 130,
     "summaryMirrorsHeadline": false,
     "unexplainedJargon": [],
     "avgSentenceWords": 12.7,
@@ -39,8 +39,8 @@
     "hardFails": [],
     "issues": []
   },
-  "verdictNote": "The script fails fundamentally as journalism by reading Anthropic's PR statement verbatim in the first person ('We've updated...', 'We did not run...'), making it sound like an Anthropic corporate announcement rather than news reporting. Furthermore, it completely omits the core substance of the story: Anthropic secretly embedded broad hardware telemetry code (scraping serial numbers, antivirus status, and PC specs) to fight account reselling, triggering massive user backlash.",
-  "suggestedRewrite": "Anthropic just got caught bundling unexpected tracking code into the Claude desktop app \u2014 and now they're scrambling to delete it. The AI company ran a secret fraud check on roughly 10% of personal accounts to stop people from reselling banned profiles. But the code went way too far, scanning hardware serial numbers, antivirus status, and system specs. Anthropic insists it never read your private chats and is now purging the collected data and patching the app. Did Anthropic cross the line here?",
+  "verdictNote": "The script fundamentally fails human news reporting standards by copy-pasting Anthropic's corporate PR statement verbatim in the first person ('We've updated', 'We did not run'). It completely omits the actual story context: what Anthropic actually collected (TPM security keys, serial numbers, hardware specs, antivirus status) and why users were furious about silent telemetry scraping.",
+  "suggestedRewrite": "Anthropic just caught heat for quietly adding device-tracking code to the Claude Desktop app. The tool was scraping system specs, serial numbers, and security keys from personal accounts to fight fake bot accounts. After intense user backlash, Anthropic rolled back the update, deleted the collected data, and promised your chat logs were never touched. Did Anthropic cross a line, or was this standard anti-fraud defense?",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "failed",

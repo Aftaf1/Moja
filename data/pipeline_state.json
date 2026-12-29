@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 24,
+  "iteration": 25,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,10 +57,10 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 91.2,
-  "lastCompetitorScore": 84.8,
-  "lastQualityGap": 6.4,
-  "lastRunAt": "2026-12-29T13:38:19Z",
+  "lastOverallScore": 91.4,
+  "lastCompetitorScore": 86.6,
+  "lastQualityGap": 4.8,
+  "lastRunAt": "2026-12-29T14:48:19Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [],
   "history": [
@@ -533,11 +533,29 @@
       "finalized": false,
       "editCount": 0,
       "weakDimensions": []
+    },
+    {
+      "iteration": 25,
+      "timestamp": "2026-12-29T14:48:19Z",
+      "runType": "local_bootcamp",
+      "ourScore": 91.4,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "driveBenchmarkScore": null,
+      "viralBenchmarkScore": 87.3,
+      "visualPassed": false,
+      "journalismScore": 7.04,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": []
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 6.64,
+  "lastJournalismScore": 7.04,
   "lastJournalismPassed": false,
-  "lastDriveBenchmarkScore": 88.8,
-  "lastViralBenchmarkScore": 86.8
+  "lastDriveBenchmarkScore": null,
+  "lastViralBenchmarkScore": 87.3
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 2,
+  "consecutive_bottleneck_count": 3,
   "decisions": [
     {
       "id": "sup-20261228T140043Z-1",
@@ -759,6 +759,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.64/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261229T144821Z-25",
+      "timestamp": "2026-12-29T14:48:21Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 3,
+      "runsSinceLastEdit": 21,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter generated a script using first-person corporate PR phrasing ('We updated') straight from Anthropic's release rather than objective third-person news reporting, failing editorial context and journalism standards.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never speak in the first person ('We updated') when reporting on a third-party company's press release."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "noop_already_set",
+      "scoreBefore": 79.9,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=7.04/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -777,5 +804,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T13:38:21Z"
+  "updatedAt": "2026-12-29T14:48:21Z"
 }
