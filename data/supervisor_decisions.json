@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "fetcher:none",
+  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -545,6 +545,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.27/10 (hardFails=2)"
+    },
+    {
+      "id": "sup-20261229T071248Z-17",
+      "timestamp": "2026-12-29T07:12:48Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "fetcher",
+      "bottleneckKey": "fetcher:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 13,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (5.75/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.71); Headline echoed verbatim across 2 beats",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 65.0,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.75/10 (hardFails=2)"
     }
   ],
   "safetyGuards": {
@@ -563,5 +590,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T06:55:06Z"
+  "updatedAt": "2026-12-29T07:12:48Z"
 }

@@ -102,7 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Never let a hollow headline-only item (e.g. 'Anthropic engineer confirms putting a trojan in Claude Desktop' with '267 comments' and 'twitter.com') pass to render or upload.",
     "Always explain security/coding jargon like 'trojan', 'backdoor', or 'API' in plain everyday English on first mention.",
     "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits.",
     "Eliminate repeated headlines across beats and breakdown cards.",
@@ -121,7 +120,8 @@
     "Unexplained technical jargon for non-coders: trojan.",
     "Never tease specific advice or lessons in the hook without actually delivering them in the script body.",
     "Avoid trailing off sentences mid-clause (e.g., 'built.' and 'and more.') which break audio clarity on first listen.",
-    "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats."
+    "Never repeat the exact headline or primary question verbatim across multiple visual cards or beats.",
+    "Never blindly echo the source headline across multiple consecutive cards; vary the narrative arc from hook to context to impact."
   ],
-  "updatedAt": "2026-12-29T06:55:02Z"
+  "updatedAt": "2026-12-29T07:12:48Z"
 }
