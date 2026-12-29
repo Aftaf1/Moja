@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Always translate enterprise-speak ('Team or Enterprise accounts') into human terms ('big company accounts') for general audiences.",
-    "Ensure security-related stories explicitly clarify what data was NOT collected early in the narrative to prevent viewer anxiety.",
-    "Always translate technical terms like 'Enterprise' or 'machine identifiers' into everyday equivalents like 'big company accounts' for absolute beginners.",
     "Keep headlines unique across sequential beats to ensure visual variety and dynamic pacing.",
     "Pair closing engagement prompts directly to the core ethical or practical tension of the story.",
     "Never narrate press releases in the first person ('We did not run...')\u2014always frame stories from an independent journalist's perspective.",
@@ -121,7 +118,10 @@
     "Ensure UI card text matches narrative flow to avoid abrupt sentence cuts.",
     "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
     "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
-    "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'."
+    "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'.",
+    "Translate legal/corporate boilerplate ('personal information') into concrete everyday examples ('voice and text messages') to instantly resonate with non-technical viewers.",
+    "Keep headlines concise and focused on the consumer impact rather than bureaucratic document mergers.",
+    "Align the closing interactive poll directly with the main controversy of the story to drive meaningful comments."
   ],
-  "updatedAt": "2026-12-29T16:48:09Z"
+  "updatedAt": "2026-12-29T17:44:55Z"
 }

@@ -1,49 +1,49 @@
 {
-  "generatedAt": "2026-12-29T16:48:09Z",
+  "generatedAt": "2026-12-29T17:44:55Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash",
+  "modelUsed": "gemini-3.5-flash-lite",
   "geminiError": "",
   "tone": "security_negative",
   "minJournalismScore": 9.2,
-  "overallScore": 6.9,
+  "overallScore": 9.54,
   "rubricScores": {
-    "contextDepth": 6.5,
-    "clarityForNonExperts": 6.0,
-    "noRepetition": 7.6,
-    "cleanMetadata": 6.5,
-    "toneMatchedCta": 7.9
+    "contextDepth": 9.5,
+    "clarityForNonExperts": 9.6,
+    "noRepetition": 9.5,
+    "cleanMetadata": 9.6,
+    "toneMatchedCta": 9.5
   },
   "hardFails": [],
   "issues": [
-    "Never truncate script lines mid-sentence; every spoken line must end on a complete, grammatically sound thought.",
-    "Focus on consumer impact over corporate bureaucracy: state clearly what data is taken (voice chats, gameplay) and the missing opt-out switch instead of listing web page version numbers in Kazakhstan.",
-    "Clean up visual metadata cards so stat values don't display truncated raw text fragments like 'UNTIL NOW NONE'."
+    "Translate legal/corporate boilerplate ('personal information') into concrete everyday examples ('voice and text messages') to instantly resonate with non-technical viewers.",
+    "Keep headlines concise and focused on the consumer impact rather than bureaucratic document mergers.",
+    "Align the closing interactive poll directly with the main controversy of the story to drive meaningful comments."
   ],
   "diagnostics": {
     "novelContextWords": 209,
     "summaryMirrorsHeadline": false,
     "unexplainedJargon": [],
-    "avgSentenceWords": 15.0,
+    "avgSentenceWords": 17.5,
     "cardStepsChecked": 9
   },
   "audioScriptAlignment": {
     "passed": true,
-    "expectedWords": 95,
+    "expectedWords": 107,
     "wordTimingsCoverage": 1.0,
     "wordTimingsTailOk": true,
     "captionsCoverage": 1.0,
     "captionsTailOk": true,
-    "audioDurationSec": 35.58,
-    "lastWordEndSec": 35.05,
+    "audioDurationSec": 35.37,
+    "lastWordEndSec": 34.78,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
   },
-  "verdictNote": "Failed on sentence completion and basic context. The script cuts off multiple sentences mid-thought ('under a separate.', 'covered developing and optimizing.') and misses the core consumer story completely: Sony is reserving the right to train AI on your voice chats and gameplay recordings with zero opt-out switch.",
-  "suggestedRewrite": "Wait \u2014 PlayStation just updated its global privacy policy, and it includes new AI training rules you can't opt out of. Sony expanded its terms to cover machine learning, giving them access to personal data like your voice messages, gameplay clips, and error screenshots. Previously, policies only mentioned game optimization, but now, if you keep using your PS5, you automatically accept the new AI terms. Is it fair for consoles to auto-opt players into AI training, or should opting out be mandatory?",
-  "journalismPassed": false,
+  "verdictNote": "The script does an exceptional job breaking down a dense privacy policy update into clear, conversational, non-technical language. It immediately grounds the listener in why the story matters (forced AI training with no opt-out) and translates corporate legal jargon (like 'personal information' and data categories) into plain English without losing accuracy. The pacing is snappy, the narrative flow is logical, and the closing CTA naturally invites viewer engagement based on the core debate.",
+  "suggestedRewrite": "",
+  "journalismPassed": true,
   "requireVisualCritic": true,
-  "visualCriticStatus": "passed",
-  "visualCriticPassed": true,
+  "visualCriticStatus": "failed",
+  "visualCriticPassed": false,
   "publishApproved": false
 }

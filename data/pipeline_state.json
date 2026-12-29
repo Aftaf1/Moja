@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 27,
+  "iteration": 28,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,29 +57,13 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 93.4,
-  "lastCompetitorScore": 84.8,
-  "lastQualityGap": 8.6,
-  "lastRunAt": "2026-12-29T16:48:09Z",
+  "lastOverallScore": 89.7,
+  "lastCompetitorScore": 86.4,
+  "lastQualityGap": 3.3,
+  "lastRunAt": "2026-12-29T17:44:55Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [],
   "history": [
-    {
-      "iteration": 3,
-      "timestamp": "2026-12-28T14:54:15Z",
-      "runType": "local_bootcamp",
-      "ourScore": 94.6,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 92.2,
-      "visualPassed": true,
-      "journalismScore": 5.57,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 0,
-      "weakDimensions": []
-    },
     {
       "iteration": 4,
       "timestamp": "2026-12-28T15:48:04Z",
@@ -563,11 +547,32 @@
       "finalized": false,
       "editCount": 0,
       "weakDimensions": []
+    },
+    {
+      "iteration": 28,
+      "timestamp": "2026-12-29T17:44:55Z",
+      "runType": "local_bootcamp",
+      "ourScore": 89.7,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.4,
+      "driveBenchmarkScore": 55.0,
+      "viralBenchmarkScore": 86.8,
+      "visualPassed": false,
+      "journalismScore": 9.54,
+      "journalismPassed": true,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 6.9,
-  "lastJournalismPassed": false,
-  "lastDriveBenchmarkScore": 88.8,
-  "lastViralBenchmarkScore": 93.0
+  "lastJournalismScore": 9.54,
+  "lastJournalismPassed": true,
+  "lastDriveBenchmarkScore": 55.0,
+  "lastViralBenchmarkScore": 86.8
 }
