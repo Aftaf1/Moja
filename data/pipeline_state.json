@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 16,
+  "iteration": 17,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,71 +57,46 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 73.2,
+  "lastOverallScore": 74.2,
   "lastCompetitorScore": 86.6,
-  "lastQualityGap": -13.4,
-  "lastRunAt": "2026-12-29T05:31:58Z",
+  "lastQualityGap": -12.4,
+  "lastRunAt": "2026-12-29T06:55:02Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
       "key": "introHookSec",
-      "before": 2.2,
-      "after": 1.85
+      "before": 1.85,
+      "after": 1.7
     },
     {
-      "key": "hookIntensity",
-      "before": "high",
-      "after": "ultra"
+      "key": "maxMicroFrameHoldSec",
+      "before": 1.9,
+      "after": 1.7
     },
     {
-      "key": "zoomIntensity",
+      "key": "fontStyle",
+      "before": "space_grotesk",
+      "after": "inter_bold"
+    },
+    {
+      "key": "bgmVolumeDb",
+      "before": -22.5,
+      "after": -23.0
+    },
+    {
+      "key": "duckingDepthDb",
+      "before": -12.0,
+      "after": -13.5
+    },
+    {
+      "key": "sfxDensity",
       "before": "medium",
       "after": "high"
     },
     {
-      "key": "cameraShakeOnImpact",
-      "before": false,
-      "after": true
-    },
-    {
-      "key": "maxMicroFrameHoldSec",
-      "before": 2.1,
-      "after": 1.9
-    },
-    {
-      "key": "cutRhythm",
-      "before": "punchy",
-      "after": "rapid"
-    },
-    {
-      "key": "chapterBeatSec",
-      "before": 4.5,
-      "after": 3.8
-    },
-    {
-      "key": "textWordCountMax",
-      "before": 4,
-      "after": 3
-    },
-    {
-      "key": "fontStyle",
-      "before": "inter_bold",
-      "after": "space_grotesk"
-    },
-    {
-      "key": "captionAnimation",
-      "before": "selection_snap",
-      "after": "pop_bounce"
-    },
-    {
-      "key": "keywordPopScale",
-      "before": 1.08,
-      "after": 1.14
-    },
-    {
-      "key": "highlightColor",
-      "before": "#314845",
-      "after": "#facc15"
+      "key": "sfxPack",
+      "before": "crisp_minimal",
+      "after": "cinematic_impact"
     }
   ],
   "history": [
@@ -418,9 +393,34 @@
         "visualPacing",
         "captionReadability"
       ]
+    },
+    {
+      "iteration": 17,
+      "timestamp": "2026-12-29T06:55:02Z",
+      "runType": "local_bootcamp",
+      "ourScore": 74.2,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "driveBenchmarkScore": 78.0,
+      "viralBenchmarkScore": 57.2,
+      "visualPassed": false,
+      "journalismScore": 6.27,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 7,
+      "weakDimensions": [
+        "hookClarity",
+        "visualPacing",
+        "captionReadability",
+        "audioMix"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 5.96,
-  "lastJournalismPassed": false
+  "lastJournalismScore": 6.27,
+  "lastJournalismPassed": false,
+  "lastDriveBenchmarkScore": 78.0,
+  "lastViralBenchmarkScore": 57.2
 }

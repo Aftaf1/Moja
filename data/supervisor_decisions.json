@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:none",
+  "last_bottleneck_key": "fetcher:none",
   "consecutive_bottleneck_count": 1,
   "decisions": [
     {
@@ -520,6 +520,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=5.96/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261229T065506Z-16",
+      "timestamp": "2026-12-29T06:55:06Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "fetcher",
+      "bottleneckKey": "fetcher:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 12,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (6.27/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.71); Headline echoed verbatim across 2 beats",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 67.9,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.27/10 (hardFails=2)"
     }
   ],
   "safetyGuards": {
@@ -538,5 +563,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T05:32:05Z"
+  "updatedAt": "2026-12-29T06:55:06Z"
 }

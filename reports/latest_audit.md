@@ -1,4 +1,4 @@
-# MojaWire Daily Optimization Audit — 2026-12-29 05:31 UTC
+# MojaWire Daily Optimization Audit — 2026-12-29 06:54 UTC
 
 **Hard-Locked:** `Presenter2D` (2D MojaWire host), `OriginalTTSVoice` (`en-US-AndrewMultilingualNeural`). Everything else is fully agent-controlled daily.
 
@@ -11,10 +11,10 @@
 - Discovery: `cache_hit_no_search_list` | query: `claude explained #shorts` | `8` candidates ranked | viewFloor: `0+` | anchor: `apple`
 - Winner: **[Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ)** — Tech Satire (`36s`)
 - Stats: `1,417,711` views | `46,818` likes | `285` comments | engagement score `1,853,209.1`
-- Download: `False` (fallback reason: `ERROR: [youtube] iLNpO6kNVRQ: Failed to extract any player response; please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U`)
+- Download: `False` (fallback reason: `ERROR: [youtube] iLNpO6kNVRQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-d`)
 - Cuts: `26.0` cuts/min (`avgShotLengthSec=2.1s`, method=`fallback`)
 - Gemini `gemini-3.5-flash-lite`: used=`True` (mode=`thumbnail_plus_metadata_fallback`)
-- Craft Notes: `{"visualMetaphors": "Floating AI app logos (ChatGPT, Claude, Gemini, Grok, Meta AI) lined up at the top while presenter holds phone showing assistant interface, contrasted with expressive comedic reactions.", "diagramChoreography": "App logos pulse in sequence from left to right as the presenter compares their speed and intelligence, ending on a high-energy showdown grid.", "cutMotionRhythm": "punchy", "typographyAndColors": "inter_bold", "hookStyle": "Hey Muttal! Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok \ud83d\udd25 Best AI Assistant?", "transitionStyleNote": "Fast whip-pan cuts paired with crisp glitch sfx matching the satirical tone of the tech review.", "keyTakeaway": "Comparing major AI assistants (ChatGPT, Claude, Gemini, Grok) against Siri to determine the ultimate daily-use winner through humorous real-world tests."}`
+- Craft Notes: `{"visualMetaphors": "Floating AI app logos (ChatGPT, Claude, Gemini, Grok, Meta) orbiting over a frustrated presenter holding a smartphone showing an error state.", "diagramChoreography": "Icon float sequence from top down straight into phone UI display comparison loop.", "cutMotionRhythm": "punchy", "typographyAndColors": "space_grotesk", "hookStyle": "Hey Muttal\ud83d\ude21 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok\ud83d\udd25 Best AI Assistant?", "transitionStyleNote": "Whip slide cuts matching comedic timing drops with angry emojis.", "keyTakeaway": "Siri lags behind major standalone LLMs; direct app alternatives like ChatGPT, Claude, and Gemini offer superior capability for daily queries."}`
 - Full Editing Spec pushed to `config/optimization_rules.json`:
 ```json
 {
@@ -22,10 +22,10 @@
   "splitRatio": 0.55,
   "hostPosition": "center_bottom",
   "backgroundPreset": "ambient_glow_mesh",
-  "dominantBg": "#0a0a0f",
-  "accentPrimary": "#00f0ff",
-  "accentSecondary": "#ff007f",
-  "glowIntensity": 0.9,
+  "dominantBg": "#121824",
+  "accentPrimary": "#00ff66",
+  "accentSecondary": "#ff3b30",
+  "glowIntensity": 1.2,
   "vignetteOpacity": 0.5,
   "maxMicroFrameHoldSec": 2.1,
   "visualChangeSec": 2.1,
@@ -37,13 +37,13 @@
   "transitionStyle": "whip_slide",
   "svgStrokeDraw": true,
   "particleBurstOnTransition": true,
-  "fontStyle": "inter_bold",
+  "fontStyle": "space_grotesk",
   "captionAnimation": "pop_bounce",
-  "highlightColor": "#ffcc00",
+  "highlightColor": "#ff3b30",
   "badgeStyle": "pill",
   "textWordCountMax": 3,
   "keywordPopScale": 1.15,
-  "bgmMood": "cyber_drive",
+  "bgmMood": "urgent_news",
   "bgmVolumeDb": -20.0,
   "sfxDensity": "high",
   "sfxPack": "cyber_glitch",
@@ -72,22 +72,22 @@
 - Discovery Attempts & Rejection Reasons:
 
 ## Quality Comparison (Style, Framing, Captions & Pacing — No Length/Views)
-- Mode: `bootcamp` | Quota: `CACHE HIT (age=2.0h < 24.0h, 0 search.list calls)`
-- Overall Video Critic: `gemini_dense_keyframes_fallback` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
+- Mode: `bootcamp` | Quota: `CACHE HIT (age=3.4h < 24.0h, 0 search.list calls)`
+- Overall Video Critic: `gemini_full_video_vs_ref_keyframes` (our_mp4=`True`, drive_mp4=`True`, viral_mp4=`False`, our_kfs=`10`, ref_kfs=`10`, source=`drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames`) | fallback=`drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '`
 
 ### Dual Benchmark Scores (Clearly Separated)
 | Benchmark | Source / Topic | Mode | Score | Sub-Scores | Fallback |
 |---|---|---|---:|---|---|
-| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_dense_keyframes_fallback` | **50.5/100** | style `55` | framing `60` | 3D depth `40` | captions `50` | polish `45` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
-| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_dense_keyframes_fallback` | **52.5/100** | 2s hook `65` | pacing `40` | audio energy `n/a` | retention `50` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
+| **1. Drive Reference** (<=20s) | `drive_refs(Screenrecording_20261221_163019.mp4)` | `gemini_dense_keyframes_fallback` | **78.0/100** | style `85` | framing `82` | 3D depth `78` | captions `85` | polish `84` | `gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '` |
+| **2. Live Viral / Competitor** (<=20s) | [Hey Muttal😡 Apple Siri makku? Gemini vs ChatGPT vs Claude vs Grok🔥 Best AI Assistant?](https://www.youtube.com/watch?v=iLNpO6kNVRQ) (`claude explained #shorts`) | `gemini_full_video_vs_ref_keyframes` | **57.2/100** | 2s hook `65` | pacing `40` | audio energy `70` | retention `55` | `none` |
 
 ### Combined Quality Matrix
-- Target: overall `>= 85.0` / min dim `>= 75.0` | Passed: `False`
+- Target: overall `>= 90.0` / min dim `>= 82.0` / drive `>= 88.0` (`False`) / viral `>= 88.0` (`False`) | Passed: `False`
 | Dimension | MojaWire | Competitor Ref | Delta |
 |---|---:|---:|---:|
-| `hookClarity` | 72.6 | 87.2 | -14.6 |
-| `visualPacing` | 45.0 | 83.6 | -38.6 |
+| `hookClarity` | 74.6 | 87.2 | -12.6 |
+| `visualPacing` | 57.5 | 83.6 | -26.1 |
 | `captionReadability` | 65.0 | 87.6 | -22.6 |
-| `audioMix` | 98.0 | 88.0 | +10.0 |
+| `audioMix` | 82.6 | 88.0 | -5.4 |
 | `scriptTightness` | 94.0 | 87.4 | +6.6 |
-| `overallScore` | 73.2 | 86.6 | -13.4 |
+| `overallScore` | 74.2 | 86.6 | -12.4 |
