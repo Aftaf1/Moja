@@ -10,7 +10,7 @@
   "accentSecondary": "#ff006e",
   "glowIntensity": 1.2,
   "vignetteOpacity": 0.5,
-  "maxMicroFrameHoldSec": 2.1,
+  "maxMicroFrameHoldSec": 1.9,
   "cutRhythm": "rapid",
   "zoomIntensity": "medium",
   "panDirection": "alternating",
@@ -23,7 +23,7 @@
   "captionAnimation": "pop_bounce",
   "highlightColor": "#ff0055",
   "badgeStyle": "pill",
-  "textWordCountMax": 4,
+  "textWordCountMax": 3,
   "keywordPopScale": 1.15,
   "bgmMood": "urgent_news",
   "bgmVolumeDb": -20.0,
@@ -32,8 +32,8 @@
   "duckingDepthDb": -12.0,
   "hookIntensity": "ultra",
   "introHookSec": 2.5,
-  "chapterBeatSec": 4.5,
-  "endingStyle": "comment_bait_split",
+  "chapterBeatSec": 3.8,
+  "endingStyle": "hybrid_loop_split",
   "durationPolicy": {
     "mode": "dynamic_per_story",
     "typicalRangeSec": [
@@ -228,6 +228,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-30T02:49:16Z",
+  "updatedAt": "2026-12-30T04:19:33Z",
   "visualChangeSec": 2.1
 }

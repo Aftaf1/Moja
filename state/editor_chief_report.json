@@ -1,24 +1,21 @@
 {
-  "generatedAt": "2026-12-30T02:34:47Z",
+  "generatedAt": "2026-12-30T04:19:32Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash-lite",
-  "geminiError": "",
+  "modelUsed": "deterministic_rubric",
+  "geminiError": "gemini-3.5-flash-lite:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
   "tone": "security_negative",
   "minJournalismScore": 9.2,
-  "overallScore": 6.31,
+  "overallScore": 9.02,
   "rubricScores": {
-    "contextDepth": 6.5,
-    "clarityForNonExperts": 4.8,
-    "noRepetition": 7.0,
-    "cleanMetadata": 5.4,
-    "toneMatchedCta": 7.6
+    "contextDepth": 9.5,
+    "clarityForNonExperts": 7.0,
+    "noRepetition": 9.5,
+    "cleanMetadata": 9.6,
+    "toneMatchedCta": 9.5
   },
   "hardFails": [],
   "issues": [
-    "Unexplained technical jargon for non-coders: vulnerability.",
-    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
-    "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies.",
-    "Ensure the core headline and narrative focus on the actual subject of the story\u2014in this case, an ultra-efficient open-source AI model, not GitHub repository boilerplate."
+    "Unexplained technical jargon for non-coders: vulnerability."
   ],
   "diagnostics": {
     "novelContextWords": 206,
@@ -36,8 +33,8 @@
     "wordTimingsTailOk": true,
     "captionsCoverage": 1.0,
     "captionsTailOk": true,
-    "audioDurationSec": 44.91,
-    "lastWordEndSec": 44.27,
+    "audioDurationSec": 44.88,
+    "lastWordEndSec": 44.26,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
@@ -82,8 +79,8 @@
       "maxMicroFrameHoldSec"
     ]
   },
-  "verdictNote": "This script suffers from severe structural and contextual hallucinations. Instead of explaining what the open-source AI model 'Marlin-4B' actually is (a tiny 2.6GB model that beats much larger competitors by optimizing memory), the script reads raw text snippets from GitHub markdown files like 'CONTRIBUTING.md' and 'SECURITY.md'. This makes zero sense to a non-coder and fails basic journalism standards. Furthermore, it treats file paths and raw repository instructions as script narration.",
-  "suggestedRewrite": "Wait\u2014a tiny new AI model just dropped that punches way above its weight class. It's called Marlin-4B. Coming in at just 2.6 gigabytes, this compact open-source model actually beats much larger AI models like Mistral and Gemma on math and coding tests, while running over twice as fast. For everyday builders, this means you can run powerful, smart AI locally on your own device without needing a massive data center. Would you run smaller local AI models for the speed boost, or stick with big cloud giants?",
+  "verdictNote": "Blocked: script fails Journalism Rubric.",
+  "suggestedRewrite": "",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "failed",

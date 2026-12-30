@@ -102,7 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Ensure UI metadata and burned-in visual captions dynamically reflect spoken narration rather than static stock phrases or duplicate labels across subframes.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Never stitch raw verbatim quotes out of order; summarize the narrative arc clearly for a casual listener.",
     "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls).",
@@ -121,7 +120,8 @@
     "Never hallucinate the core topic (e.g., claiming a model release is about 'Mistral user changes').",
     "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script.",
     "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
-    "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies."
+    "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies.",
+    "Always define or replace technical jargon such as 'vulnerability' with plain terms for non-expert audiences."
   ],
-  "updatedAt": "2026-12-30T02:34:47Z"
+  "updatedAt": "2026-12-30T04:19:39Z"
 }

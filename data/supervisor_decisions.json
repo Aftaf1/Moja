@@ -1,35 +1,8 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 1,
+  "consecutive_bottleneck_count": 2,
   "decisions": [
-    {
-      "id": "sup-20261228T184555Z-7",
-      "timestamp": "2026-12-28T18:45:55Z",
-      "modelUsed": "gemini-3.5-flash",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "fetcher",
-      "bottleneckKey": "fetcher:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 3,
-      "runsSinceLastEdit": 3,
-      "cooldownActive": false,
-      "diagnosis": "editor_chief blocked script (3.83/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.83); Beat 1 repeats Beat 3 (sim=0.82); Beat 2 repeats Beat 3 (sim=1.00)",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "noop_already_set",
-      "scoreBefore": 56.2,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=3.83/10 (hardFails=4)"
-    },
     {
       "id": "sup-20261228T194737Z-8",
       "timestamp": "2026-12-28T19:47:37Z",
@@ -935,6 +908,161 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.31/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261230T041937Z-31",
+      "timestamp": "2026-12-30T04:19:37Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 2,
+      "runsSinceLastEdit": 5,
+      "cooldownActive": false,
+      "diagnosis": "Script failed journalism rubric due to unexplained technical jargon ('vulnerability') resulting in an overall score of 9.02, below the 9.2 threshold.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Always define or replace technical jargon such as 'vulnerability' with plain terms for non-expert audiences."
+      },
+      "appliedPatch": {
+        "appendLesson": "Always define or replace technical jargon such as 'vulnerability' with plain terms for non-expert audiences."
+      },
+      "backupBefore": {
+        "version": 1,
+        "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts). Every line must make complete sense on first listen to someone with zero coding background.",
+        "minJournalismScore": 9.2,
+        "requireVisualCriticPass": true,
+        "rubricWeights": {
+          "contextDepth": 0.25,
+          "clarityForNonExperts": 0.2,
+          "noRepetition": 0.2,
+          "cleanMetadata": 0.15,
+          "toneMatchedCta": 0.2
+        },
+        "storytellingArc": [
+          "Hook (<=10 words): concrete fact or stake from the article, zero hype intros",
+          "Cause: who did what and why it triggered this news (from article body/comments)",
+          "Effect: explain every technical term in everyday plain English",
+          "Impact: what normal users or builders should know, watch, or do",
+          "Tone-matched CTA: match question to security/negative vs launch vs funding vs debate"
+        ],
+        "plainEnglishGlossary": {
+          "trojan": "hidden harmful software disguised as a normal app",
+          "malware": "harmful software meant to break in or steal data",
+          "backdoor": "secret hidden entry that skips normal security checks",
+          "zero-day": "brand-new security flaw with no fix ready yet",
+          "exploit": "trick that takes advantage of a software flaw",
+          "vulnerability": "weak spot in software that attackers can abuse",
+          "rate limit": "cap that blocks you after too many requests",
+          "open-weight": "free to download and run yourself",
+          "inference": "running the AI to get an answer",
+          "api": "connection that lets one app talk to another",
+          "sdk": "ready-made toolkit for building apps",
+          "cli": "text-command tool instead of buttons",
+          "llm": "large AI text model",
+          "latency": "wait time before an app responds",
+          "benchmark": "standardized speed or accuracy test",
+          "hallucination": "AI making up a wrong answer confidently",
+          "daemon": "helper program running quietly in the background",
+          "oauth": "sign-in permission system between apps",
+          "phishing": "fake message trying to trick you into sharing passwords"
+        },
+        "toneCtaRules": {
+          "security_negative": {
+            "triggers": [
+              "trojan",
+              "malware",
+              "hack",
+              "hacked",
+              "breach",
+              "exploit",
+              "backdoor",
+              "vulnerability",
+              "zero-day",
+              "phishing",
+              "scam",
+              "outage",
+              "crashed",
+              "went down",
+              "offline",
+              "locked out",
+              "banned",
+              "suspended",
+              "lawsuit",
+              "sued",
+              "leak",
+              "leaked",
+              "security flaw"
+            ],
+            "forbiddenCtaPhrases": [
+              "try it",
+              "try now",
+              "buy it",
+              "buy at",
+              "would you try",
+              "get ahead early",
+              "download now",
+              "check it out",
+              "worth buying"
+            ],
+            "preferredPattern": "Would you keep using {subject} after this, or switch away? (STAY vs SWITCH / KEEP vs UNINSTALL)"
+          },
+          "funding_business": {
+            "preferredPattern": "Does {subject} justify the valuation, or is it overpriced? (WORTH IT vs TOO HIGH)"
+          },
+          "positive_launch": {
+            "preferredPattern": "Would you adopt {subject} now, or wait for real-world tests? (TRY NOW vs WAIT)"
+          },
+          "debate_policy": {
+            "preferredPattern": "Should rules tighten around {subject}, or stay open? (TIGHTEN vs STAY OPEN)"
+          }
+        },
+        "bannedCardSubstrings": [
+          "comments",
+          "replies",
+          "upvotes",
+          "points",
+          "pts",
+          "in short,",
+          "reported by",
+          "twitter.com",
+          "x.com",
+          "news.ycombinator.com",
+          "reddit.com"
+        ],
+        "learnedLessons": [
+          "Ensure UI metadata and burned-in visual captions dynamically reflect spoken narration rather than static stock phrases or duplicate labels across subframes.",
+          "Fetch full article text or substantive HN comment excerpts before scripting.",
+          "Never stitch raw verbatim quotes out of order; summarize the narrative arc clearly for a casual listener.",
+          "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls).",
+          "Tell stories in chronological order: introduce the subject and action before delivering the punchline or account ban.",
+          "Do not mix distinct narrative threads (e.g., the blog author's background vs. the startup case study) without clear transitions.",
+          "Ensure visual card metadata reflects beat-specific facts rather than repeating generic placeholders across multiple cards.",
+          "Unexplained technical jargon for non-coders: vulnerability.",
+          "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments like 'CONTRIBUTING.md' or 'eval_results/'.",
+          "Translate raw benchmark names like 'HumanEval' and 'GSM8K' into conversational concepts like 'coding tests' and 'math problem solving'.",
+          "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts.",
+          "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) aloud in a tech explainer script.",
+          "Translate raw technical specs (like model weights and parameter counts) into everyday impacts that non-coders can easily understand.",
+          "Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding.",
+          "Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
+          "Align the hook and call-to-action (CTA) with the core theme of the story (startup defensibility) rather than a fake financial poll.",
+          "Never hallucinate the core topic (e.g., claiming a model release is about 'Mistral user changes').",
+          "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script.",
+          "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
+          "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies."
+        ],
+        "updatedAt": "2026-12-30T04:19:32Z"
+      },
+      "rejectedReasons": [],
+      "validation": "py_compile + unittest passed",
+      "status": "applied",
+      "scoreBefore": 76.6,
+      "scoreAfter": null,
+      "evaluated": false,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=9.02/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -953,5 +1081,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-30T02:34:51Z"
+  "updatedAt": "2026-12-30T04:19:37Z"
 }
