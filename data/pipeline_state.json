@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 34,
+  "iteration": 35,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -60,31 +60,16 @@
   "lastOverallScore": 60.0,
   "lastCompetitorScore": 86.6,
   "lastQualityGap": -26.6,
-  "lastRunAt": "2026-12-30T00:47:07Z",
+  "lastRunAt": "2026-12-30T01:45:19Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
-  "lastEdits": [],
-  "history": [
+  "lastEdits": [
     {
-      "iteration": 10,
-      "timestamp": "2026-12-28T20:36:18Z",
-      "runType": "local_bootcamp",
-      "ourScore": 73.7,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 86.5,
-      "visualPassed": false,
-      "journalismScore": 3.89,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 7,
-      "weakDimensions": [
-        "hookClarity",
-        "visualPacing",
-        "captionReadability",
-        "audioMix"
-      ]
-    },
+      "key": "endingStyle",
+      "before": "hybrid_loop_split",
+      "after": "comment_bait_split"
+    }
+  ],
+  "history": [
     {
       "iteration": 11,
       "timestamp": "2026-12-28T21:40:24Z",
@@ -583,11 +568,32 @@
       "weakDimensions": [
         "visualPacing"
       ]
+    },
+    {
+      "iteration": 35,
+      "timestamp": "2026-12-30T01:45:19Z",
+      "runType": "local_bootcamp",
+      "ourScore": 60.0,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "driveBenchmarkScore": 60.0,
+      "viralBenchmarkScore": 90.2,
+      "visualPassed": false,
+      "journalismScore": 5.32,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 1,
+      "weakDimensions": [
+        "visualPacing",
+        "scriptTightness"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 6.0,
+  "lastJournalismScore": 5.32,
   "lastJournalismPassed": false,
   "lastDriveBenchmarkScore": 60.0,
-  "lastViralBenchmarkScore": 93.0
+  "lastViralBenchmarkScore": 90.2
 }

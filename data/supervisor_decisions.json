@@ -1,35 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
+  "last_bottleneck_key": "scriptwriter:none",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T174430Z-5",
-      "timestamp": "2026-12-28T17:44:30Z",
-      "modelUsed": "gemini-3.5-flash",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "fetcher",
-      "bottleneckKey": "fetcher:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": 1,
-      "cooldownActive": true,
-      "diagnosis": "editor_chief blocked script (4.67/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.83); Beat 1 repeats Beat 3 (sim=0.82); Beat 2 repeats Beat 3 (sim=1.00)",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "observe_only",
-      "scoreBefore": 67.9,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=4.67/10 (hardFails=3)"
-    },
     {
       "id": "sup-20261228T182500Z-6",
       "timestamp": "2026-12-28T18:25:00Z",
@@ -937,6 +910,31 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.0/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261230T014521Z-31",
+      "timestamp": "2026-12-30T01:45:21Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:none",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 3,
+      "cooldownActive": false,
+      "diagnosis": "The scriptwriter agent hallucinated the core topic by claiming a model release was about 'Mistral user changes', failed to ground the hook properly, and included raw documentation filenames (CONTRIBUTING.md) which led to a catastrophic overall score of 5.32 and complete rejection by the editor_chief.",
+      "targetFile": "",
+      "proposedPatch": {},
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "observe_only",
+      "scoreBefore": 56.3,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.32/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -955,5 +953,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-30T00:47:10Z"
+  "updatedAt": "2026-12-30T01:45:21Z"
 }
