@@ -1,43 +1,40 @@
 {
-  "generatedAt": "2026-12-29T23:53:23Z",
+  "generatedAt": "2026-12-30T00:47:06Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash-lite",
+  "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
-  "tone": "security_negative",
+  "tone": "funding_business",
   "minJournalismScore": 9.2,
-  "overallScore": 6.95,
+  "overallScore": 6.0,
   "rubricScores": {
-    "contextDepth": 7.0,
-    "clarityForNonExperts": 5.1,
-    "noRepetition": 8.4,
+    "contextDepth": 5.4,
+    "clarityForNonExperts": 6.0,
+    "noRepetition": 7.0,
     "cleanMetadata": 6.5,
-    "toneMatchedCta": 7.6
+    "toneMatchedCta": 5.4
   },
   "hardFails": [],
   "issues": [
-    "Unexplained technical jargon for non-coders: vulnerability.",
-    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) aloud in a tech explainer script.",
-    "Translate raw technical specs (like model weights and parameter counts) into everyday impacts that non-coders can easily understand.",
-    "Ensure the script tells a cohesive story about the real-world breakthrough rather than listing off GitHub documentation lines."
+    "Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding.",
+    "Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
+    "Align the hook and call-to-action (CTA) with the core theme of the story (startup defensibility) rather than a fake financial poll."
   ],
   "diagnostics": {
-    "novelContextWords": 206,
+    "novelContextWords": 145,
     "summaryMirrorsHeadline": false,
-    "unexplainedJargon": [
-      "vulnerability"
-    ],
-    "avgSentenceWords": 11.7,
-    "cardStepsChecked": 14
+    "unexplainedJargon": [],
+    "avgSentenceWords": 15.3,
+    "cardStepsChecked": 9
   },
   "audioScriptAlignment": {
     "passed": true,
-    "expectedWords": 96,
+    "expectedWords": 93,
     "wordTimingsCoverage": 1.0,
     "wordTimingsTailOk": true,
     "captionsCoverage": 1.0,
     "captionsTailOk": true,
-    "audioDurationSec": 44.88,
-    "lastWordEndSec": 44.26,
+    "audioDurationSec": 35.44,
+    "lastWordEndSec": 34.88,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
@@ -82,8 +79,8 @@
       "maxMicroFrameHoldSec"
     ]
   },
-  "verdictNote": "This script suffers from severe context-scraping artifacts. Instead of explaining what the Marlin-4B AI model actually is (a compact, ultra-fast language model beating larger rivals), it reads raw developer documentation lines like 'See CONTRIBUTING.md for code updates guidelines' and fragments of prompt instructions. This is completely incoherent for a non-coding general audience.",
-  "suggestedRewrite": "Wait\u2014a tiny new AI model called Marlin-4B just dropped, and it's punching way above its weight. Weighing in at just 2.6 gigabytes, this compact model manages to beat massive AI systems like Mistral 24B and Gemma on standardized math and coding tests. Even wilder, it runs at over 100 words per second on everyday hardware. For builders, this means running top-tier local AI without needing a massive server. Would you test a lightweight AI for speed, or stick to the heavy hitters? Let us know below.",
+  "verdictNote": "Major journalistic failure: The script completely misinterprets the source article. It hallucinates that 'OpenAI hit $20B in funding news' by misattributing a quote about ElevenLabs' $20B valuation. Furthermore, names like 'Tong' and 'Tricot' are dropped with zero context, and the final CTA asks about OpenAI's valuation instead of addressing the actual story topic: how AI startups can survive when big tech labs clone their features.",
+  "suggestedRewrite": "What happens when OpenAI builds the exact feature your startup was working on? At TechCrunch Disrupt, top VCs and founders laid out how small AI companies can actually win against giants like OpenAI and Anthropic. The secret isn't staying out of their way\u2014it's focusing on deep industry workflows and data privacy that massive labs ignore. While big labs build general tools for everyone, startups win by customizing tools for specific industries. Would you trust a specialized AI startup over OpenAI for your business?",
   "journalismPassed": false,
   "requireVisualCritic": true,
   "visualCriticStatus": "failed",

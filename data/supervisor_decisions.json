@@ -1,156 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:none",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T164642Z-4",
-      "timestamp": "2026-12-28T16:46:42Z",
-      "modelUsed": "gemini-3.5-flash-lite",
-      "geminiError": "",
-      "health": "YELLOW",
-      "weakestAgent": "scriptwriter",
-      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 3,
-      "runsSinceLastEdit": null,
-      "cooldownActive": false,
-      "diagnosis": "The scriptwriter treated a personal Hacker News burnout essay titled 'I'm Exhausted' as a product launch update, resulting in severe factual hallucination and card duplication flagged by the editor_chief.",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Distinguish between personal essays/opinion pieces and product launches to prevent hallucinating software features from blog titles."
-      },
-      "appliedPatch": {
-        "appendLesson": "Distinguish between personal essays/opinion pieces and product launches to prevent hallucinating software features from blog titles."
-      },
-      "backupBefore": {
-        "version": 1,
-        "persona": "Senior tech/AI news editor modeled on clear, conversational human explainers (Vox / MKBHD / The Verge Shorts). Every line must make complete sense on first listen to someone with zero coding background.",
-        "minJournalismScore": 9.0,
-        "requireVisualCriticPass": true,
-        "rubricWeights": {
-          "contextDepth": 0.25,
-          "clarityForNonExperts": 0.2,
-          "noRepetition": 0.2,
-          "cleanMetadata": 0.15,
-          "toneMatchedCta": 0.2
-        },
-        "storytellingArc": [
-          "Hook (<=10 words): concrete fact or stake from the article, zero hype intros",
-          "Cause: who did what and why it triggered this news (from article body/comments)",
-          "Effect: explain every technical term in everyday plain English",
-          "Impact: what normal users or builders should know, watch, or do",
-          "Tone-matched CTA: match question to security/negative vs launch vs funding vs debate"
-        ],
-        "plainEnglishGlossary": {
-          "trojan": "hidden harmful software disguised as a normal app",
-          "malware": "harmful software meant to break in or steal data",
-          "backdoor": "secret hidden entry that skips normal security checks",
-          "zero-day": "brand-new security flaw with no fix ready yet",
-          "exploit": "trick that takes advantage of a software flaw",
-          "vulnerability": "weak spot in software that attackers can abuse",
-          "rate limit": "cap that blocks you after too many requests",
-          "open-weight": "free to download and run yourself",
-          "inference": "running the AI to get an answer",
-          "api": "connection that lets one app talk to another",
-          "sdk": "ready-made toolkit for building apps",
-          "cli": "text-command tool instead of buttons",
-          "llm": "large AI text model",
-          "latency": "wait time before an app responds",
-          "benchmark": "standardized speed or accuracy test",
-          "hallucination": "AI making up a wrong answer confidently",
-          "daemon": "helper program running quietly in the background",
-          "oauth": "sign-in permission system between apps",
-          "phishing": "fake message trying to trick you into sharing passwords"
-        },
-        "toneCtaRules": {
-          "security_negative": {
-            "triggers": [
-              "trojan",
-              "malware",
-              "hack",
-              "hacked",
-              "breach",
-              "exploit",
-              "backdoor",
-              "vulnerability",
-              "zero-day",
-              "phishing",
-              "scam",
-              "outage",
-              "crashed",
-              "went down",
-              "offline",
-              "locked out",
-              "banned",
-              "suspended",
-              "lawsuit",
-              "sued",
-              "leak",
-              "leaked",
-              "security flaw"
-            ],
-            "forbiddenCtaPhrases": [
-              "try it",
-              "try now",
-              "buy it",
-              "buy at",
-              "would you try",
-              "get ahead early",
-              "download now",
-              "check it out",
-              "worth buying"
-            ],
-            "preferredPattern": "Would you keep using {subject} after this, or switch away? (STAY vs SWITCH / KEEP vs UNINSTALL)"
-          },
-          "funding_business": {
-            "preferredPattern": "Does {subject} justify the valuation, or is it overpriced? (WORTH IT vs TOO HIGH)"
-          },
-          "positive_launch": {
-            "preferredPattern": "Would you adopt {subject} now, or wait for real-world tests? (TRY NOW vs WAIT)"
-          },
-          "debate_policy": {
-            "preferredPattern": "Should rules tighten around {subject}, or stay open? (TIGHTEN vs STAY OPEN)"
-          }
-        },
-        "bannedCardSubstrings": [
-          "comments",
-          "replies",
-          "upvotes",
-          "points",
-          "pts",
-          "in short,",
-          "reported by",
-          "twitter.com",
-          "x.com",
-          "news.ycombinator.com",
-          "reddit.com"
-        ],
-        "learnedLessons": [
-          "Never let a hollow headline-only item (e.g. 'Anthropic engineer confirms putting a trojan in Claude Desktop' with '267 comments' and 'twitter.com') pass to render or upload.",
-          "Always explain security/coding jargon like 'trojan', 'backdoor', or 'API' in plain everyday English on first mention.",
-          "Match CTA sentiment strictly to the news: never ask 'TRY IT vs WAIT' on security incidents, outages, or lawsuits.",
-          "Eliminate repeated headlines across beats and breakdown cards.",
-          "Never treat a personal philosophical essay or rant as a product launch (\"Would you try Exhausted?\").",
-          "Eliminate raw Hacker News points, comment counts, and domain names from card elements.",
-          "Differentiate personal essays from product launches\u2014never ask viewers if they want to 'try' a blog post title as a software feature.",
-          "Summarize the emotional core and real-world impact of developer burnout instead of reading intro sentences verbatim.",
-          "Never treat essay titles or post headlines as product names in calls-to-action.",
-          "Summarize the core human struggle or conflict rather than reading the introductory sentences verbatim.",
-          "Never treat essay titles or emotional sentiment headlines as product names (e.g. 'I'm Exhausted' is a blog post title about burnout, not a software tool).",
-          "Tailor the Call to Action (CTA) to the emotional weight of the story \u2014 asking viewers if they would 'try' a personal burnout story makes zero sense."
-        ],
-        "updatedAt": "2026-12-28T16:46:39Z"
-      },
-      "rejectedReasons": [],
-      "validation": "py_compile + unittest passed",
-      "status": "reverted_regression",
-      "scoreBefore": 70.6,
-      "scoreAfter": 67.9,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=5.1/10 (hardFails=1)",
-      "revertNote": "Score dropped 70.6 -> 67.9; auto-reverted (py_compile + unittest passed)."
-    },
     {
       "id": "sup-20261228T174430Z-5",
       "timestamp": "2026-12-28T17:44:30Z",
@@ -1058,6 +910,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.95/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261230T004710Z-31",
+      "timestamp": "2026-12-30T00:47:10Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 2,
+      "cooldownActive": true,
+      "diagnosis": "editor_chief blocked script (6.0/10): Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding.; Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 60.0,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.0/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1076,5 +955,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-29T23:53:28Z"
+  "updatedAt": "2026-12-30T00:47:10Z"
 }

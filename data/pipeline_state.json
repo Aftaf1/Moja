@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 33,
+  "iteration": 34,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -60,36 +60,10 @@
   "lastOverallScore": 60.0,
   "lastCompetitorScore": 86.6,
   "lastQualityGap": -26.6,
-  "lastRunAt": "2026-12-29T23:53:24Z",
+  "lastRunAt": "2026-12-30T00:47:07Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
-  "lastEdits": [
-    {
-      "key": "endingStyle",
-      "before": "comment_bait_split",
-      "after": "hybrid_loop_split"
-    }
-  ],
+  "lastEdits": [],
   "history": [
-    {
-      "iteration": 9,
-      "timestamp": "2026-12-28T19:47:29Z",
-      "runType": "local_bootcamp",
-      "ourScore": 74.8,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 84.8,
-      "visualPassed": false,
-      "journalismScore": 3.29,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 3,
-      "weakDimensions": [
-        "hookClarity",
-        "visualPacing",
-        "captionReadability"
-      ]
-    },
     {
       "iteration": 10,
       "timestamp": "2026-12-28T20:36:18Z",
@@ -589,11 +563,31 @@
         "visualPacing",
         "scriptTightness"
       ]
+    },
+    {
+      "iteration": 34,
+      "timestamp": "2026-12-30T00:47:07Z",
+      "runType": "local_bootcamp",
+      "ourScore": 60.0,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "driveBenchmarkScore": 60.0,
+      "viralBenchmarkScore": 93.0,
+      "visualPassed": false,
+      "journalismScore": 6.0,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": [
+        "visualPacing"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 6.95,
+  "lastJournalismScore": 6.0,
   "lastJournalismPassed": false,
   "lastDriveBenchmarkScore": 60.0,
-  "lastViralBenchmarkScore": 90.2
+  "lastViralBenchmarkScore": 93.0
 }
