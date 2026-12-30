@@ -10,7 +10,7 @@
   "accentSecondary": "#ff006e",
   "glowIntensity": 1.2,
   "vignetteOpacity": 0.5,
-  "maxMicroFrameHoldSec": 1.7,
+  "maxMicroFrameHoldSec": 1.5,
   "cutRhythm": "rapid",
   "zoomIntensity": "high",
   "panDirection": "center",
@@ -33,7 +33,7 @@
   "hookIntensity": "ultra",
   "introHookSec": 1.85,
   "chapterBeatSec": 3.8,
-  "endingStyle": "comment_bait_split",
+  "endingStyle": "hybrid_loop_split",
   "durationPolicy": {
     "mode": "dynamic_per_story",
     "typicalRangeSec": [
@@ -228,6 +228,6 @@
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-30T05:23:22Z",
+  "updatedAt": "2026-12-30T06:28:18Z",
   "visualChangeSec": 2.1
 }

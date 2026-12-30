@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 38,
+  "iteration": 39,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -58,64 +58,23 @@
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
   "lastOverallScore": 60.0,
-  "lastCompetitorScore": 83.8,
-  "lastQualityGap": -23.8,
-  "lastRunAt": "2026-12-30T05:23:22Z",
+  "lastCompetitorScore": 87.0,
+  "lastQualityGap": -27.0,
+  "lastRunAt": "2026-12-30T06:28:18Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
   "lastEdits": [
     {
-      "key": "introHookSec",
-      "before": 2.5,
-      "after": 1.85
-    },
-    {
-      "key": "zoomIntensity",
-      "before": "medium",
-      "after": "high"
-    },
-    {
       "key": "maxMicroFrameHoldSec",
-      "before": 1.9,
-      "after": 1.7
+      "before": 1.7,
+      "after": 1.5
     },
     {
       "key": "endingStyle",
-      "before": "hybrid_loop_split",
-      "after": "comment_bait_split"
-    },
-    {
-      "key": "panDirection",
-      "before": "alternating",
-      "after": "center"
-    },
-    {
-      "key": "textWordCountMax",
-      "before": 3,
-      "after": 2
+      "before": "comment_bait_split",
+      "after": "hybrid_loop_split"
     }
   ],
   "history": [
-    {
-      "iteration": 14,
-      "timestamp": "2026-12-29T01:15:01Z",
-      "runType": "local_bootcamp",
-      "ourScore": 76.0,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 86.6,
-      "visualPassed": false,
-      "journalismScore": 2.62,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 2,
-      "weakDimensions": [
-        "hookClarity",
-        "visualPacing",
-        "captionReadability",
-        "audioMix"
-      ]
-    },
     {
       "iteration": 15,
       "timestamp": "2026-12-29T03:29:58Z",
@@ -616,11 +575,32 @@
         "visualPacing",
         "scriptTightness"
       ]
+    },
+    {
+      "iteration": 39,
+      "timestamp": "2026-12-30T06:28:18Z",
+      "runType": "local_bootcamp",
+      "ourScore": 60.0,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 87.0,
+      "driveBenchmarkScore": 60.0,
+      "viralBenchmarkScore": 90.2,
+      "visualPassed": false,
+      "journalismScore": 6.82,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 2,
+      "weakDimensions": [
+        "visualPacing",
+        "scriptTightness"
+      ]
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 5.99,
+  "lastJournalismScore": 6.82,
   "lastJournalismPassed": false,
-  "lastDriveBenchmarkScore": 55.0,
+  "lastDriveBenchmarkScore": 60.0,
   "lastViralBenchmarkScore": 90.2
 }
