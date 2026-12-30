@@ -1,10 +1,10 @@
 {
-  "last_background_id": "crimson_alert",
+  "last_background_id": "amber_hardware",
   "recent_background_ids": [
-    "indigo_nebula",
     "cobalt_cyber",
-    "crimson_alert"
+    "crimson_alert",
+    "amber_hardware"
   ],
-  "last_hook_style": "stake_shock",
+  "last_hook_style": "surprise_twist",
   "last_theme": "ai_research"
 }

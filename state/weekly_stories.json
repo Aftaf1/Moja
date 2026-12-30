@@ -30,5 +30,21 @@
     "points": 956,
     "comments": 267,
     "stars": 0
+  },
+  {
+    "date": "2026-12-30",
+    "headline": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
+    "summary": "See CONTRIBUTING.md for code updates guidelines and SECURITY.md for vulnerability disclosure.",
+    "whyMatters": "Marlin-4B (2.6 GB, trained on Qwen3.5-4B, 256K context).",
+    "consequence": "Marlin-4B-Dory (trained on NVIDIA Dory 2.0-4B, zero external teacher).",
+    "question": "Would you test Mistral for the 2.6x savings, or stay with your current tool?",
+    "theme": "ai_research",
+    "subject": "Mistral",
+    "sourceName": "Hacker News",
+    "sourceDomain": "github.com",
+    "url": "https://github.com/simeronAI/marlin",
+    "points": 497,
+    "comments": 126,
+    "stars": 277
   }
 ]
