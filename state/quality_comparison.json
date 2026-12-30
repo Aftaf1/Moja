@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-30T04:19:30Z",
+  "generatedAt": "2026-12-30T05:22:59Z",
   "mode": "bootcamp",
-  "cacheStatus": "LIVE REFRESH (search.list used; cache updated for 24.0h)",
-  "searchListCallsSavedTotal": 74,
+  "cacheStatus": "CACHE HIT (age=1.1h < 24.0h, 0 search.list calls)",
+  "searchListCallsSavedTotal": 76,
   "driveRefs": {
     "dir": "assets/references",
     "count": 8,
@@ -17,7 +17,7 @@
       "Screenrecording_20261228_151220.mp4"
     ],
     "syncStatus": {
-      "checkedAt": "2026-12-30T04:12:44Z",
+      "checkedAt": "2026-12-30T05:14:49Z",
       "status": "synced",
       "syncedCount": 8,
       "skippedCount": 0,
@@ -54,7 +54,7 @@
   },
   "driveBlueprint": {
     "schema_version": 2,
-    "generated_at": "2026-12-30T04:18:42Z",
+    "generated_at": "2026-12-30T05:22:17Z",
     "role": "drive",
     "source_path": "ref_drive_slice.mp4",
     "available": true,
@@ -425,23 +425,23 @@
       "avg_shot_duration_rendered": 4.08,
       "avg_shot_duration_ref": 4.03,
       "shot_duration_delta_sec": 0.05,
-      "motion_energy_rendered": 4.8,
+      "motion_energy_rendered": 4.75,
       "motion_energy_ref": 20.03,
-      "motion_energy_ratio": 0.24,
-      "edge_density_rendered": 0.06,
+      "motion_energy_ratio": 0.237,
+      "edge_density_rendered": 0.0583,
       "edge_density_ref": 0.1131,
-      "parallax_rendered": 36.5,
+      "parallax_rendered": 35.9,
       "parallax_ref": 62.0,
-      "text_zone_ratio_rendered": 0.1538,
+      "text_zone_ratio_rendered": 0.1509,
       "text_zone_ratio_ref": 0.2336,
-      "contrast_std_rendered": 44.82,
+      "contrast_std_rendered": 44.45,
       "contrast_std_ref": 52.75,
       "sfx_peaks_per_min_rendered": 81.54,
       "sfx_peaks_per_min_ref": 53.07,
       "transition_types_rendered": {
-        "hard_cut": 4,
+        "hard_cut": 5,
         "whip_slide": 0,
-        "scale_punch": 1,
+        "scale_punch": 0,
         "flash": 5
       },
       "transition_types_ref": {
@@ -450,7 +450,7 @@
         "scale_punch": 3,
         "flash": 0
       },
-      "palette_overlap_score": 86.7
+      "palette_overlap_score": 84.7
     },
     "viral": {
       "label": "viral",
@@ -465,23 +465,23 @@
       "avg_shot_duration_rendered": 4.08,
       "avg_shot_duration_ref": 0.0,
       "shot_duration_delta_sec": null,
-      "motion_energy_rendered": 4.8,
+      "motion_energy_rendered": 4.75,
       "motion_energy_ref": 0.0,
       "motion_energy_ratio": null,
-      "edge_density_rendered": 0.06,
+      "edge_density_rendered": 0.0583,
       "edge_density_ref": 0.0,
-      "parallax_rendered": 36.5,
+      "parallax_rendered": 35.9,
       "parallax_ref": 0.0,
-      "text_zone_ratio_rendered": 0.1538,
+      "text_zone_ratio_rendered": 0.1509,
       "text_zone_ratio_ref": 0.0,
-      "contrast_std_rendered": 44.82,
+      "contrast_std_rendered": 44.45,
       "contrast_std_ref": 0.0,
       "sfx_peaks_per_min_rendered": 81.54,
       "sfx_peaks_per_min_ref": 0.0,
       "transition_types_rendered": {
-        "hard_cut": 4,
+        "hard_cut": 5,
         "whip_slide": 0,
-        "scale_punch": 1,
+        "scale_punch": 0,
         "flash": 5
       },
       "transition_types_ref": {},
@@ -498,17 +498,17 @@
   "dualBenchmarks": {
     "driveReference": {
       "status": "scored",
-      "mode": "gemini_full_video_side_by_side",
+      "mode": "gemini_dense_keyframes_fallback",
       "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
       "sliceSecMax": 20,
       "videoUploaded": true,
       "keyframesCount": 10,
-      "fallbackReason": "",
-      "score": 60.0,
+      "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+      "score": 55.0,
       "rubric": {
         "visualStyle": 92.0,
-        "framing": 95.0,
-        "depth3D": 90.0,
+        "framing": 90.0,
+        "depth3D": 88.0,
         "captionHierarchy": 94.0,
         "polish": 91.0
       },
@@ -521,10 +521,10 @@
         "blueprint_parity_fail_cap"
       ],
       "concreteFixes": [
-        "Ensure background depth elements have subtle ambient occlusion to separate 3D blocks more clearly from the dark gradient backdrop.",
-        "Refine caption word-highlight bounding box paddings on faster cuts to prevent text clipping."
+        "Refine the 3D parallax on the procedural city blocks to maintain high visual interest across all cuts.",
+        "Ensure caption highlights match the voiceover cadence tightly to avoid any micro-stutters during rapid transitions."
       ],
-      "critiqueSummary": "Exceptional execution of the AI-news short. The presenter avatar (`Presenter2D`) remains completely locked and pristine while the dynamic 3D stages, kinetic headline typography, and structured breakdown modules elevate production quality well above the reference standard. Audio sync is exceptionally tight, with precise beat transitions and clean ducking."
+      "critiqueSummary": "Exceptional adherence to the curated drive reference. The rendered short maintains a pristine 3D spatial aesthetic with dynamic camera angles, clear typography hierarchy, and a fully intact Presenter2D character anchored cleanly at the bottom without obstruction. Motion pacing is crisp and aligns well with the audio beats."
     },
     "liveViralCompetitor": {
       "status": "scored",
@@ -543,12 +543,12 @@
       "videoUploaded": false,
       "keyframesCount": 2,
       "fallbackReason": "",
-      "score": 92.5,
+      "score": 90.2,
       "rubric": {
-        "hookClarity2s": 95.0,
-        "pacingCutRhythm": 92.0,
-        "audioEnergy": 90.0,
-        "retentionFeel": 92.0
+        "hookClarity2s": 92.0,
+        "pacingCutRhythm": 90.0,
+        "audioEnergy": 88.0,
+        "retentionFeel": 90.0
       },
       "flags": {
         "flatStaticCardDetected": false,
@@ -556,10 +556,10 @@
       },
       "penalties": [],
       "concreteFixes": [
-        "Maintain high beat-sync density for subsequent iterations.",
-        "Ensure background ambient SFX remain subtly ducked under VO peak phrases."
+        "Increase transient punch on SFX hits during module transitions to match competitor kinetic energy",
+        "Add subtle camera zoom-ins on code snippets to further enhance visual engagement"
       ],
-      "critiqueSummary": "Exceptional retention design. The first-2s hook immediately grabs attention with crisp kinetic headline text and strong visual framing. Pacing is dynamic with zero dead holds, perfectly matching the 10.7 cuts/min tempo. Audio mix is clean, beat alignment is rock-solid, and identity anchors remain fully intact without obstruction."
+      "critiqueSummary": "Exceptional short-form execution with a clear 2-second hook, dynamic kinetic typography tightly synced to audio, and full retention of the locked presenter identity. Pacing and cut rhythm maintain steady momentum throughout the 44-second duration."
     }
   },
   "ourDetails": {
@@ -604,22 +604,22 @@
       "method": "scenedetect"
     },
     "sideBySideUsed": true,
-    "sideBySideMode": "gemini_full_video_side_by_side",
+    "sideBySideMode": "gemini_full_video_vs_ref_keyframes",
     "ourVideoUploaded": true,
     "refVideoUploaded": true,
     "driveVideoUploaded": true,
     "viralVideoUploaded": false,
     "refVideoSource": "drive_refs(Screenrecording_20261221_163019.mp4)",
-    "fallbackReason": "",
+    "fallbackReason": "drive:gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
     "overallVideoMetrics": {
-      "audioMixVision": 90.0,
-      "motionAndTransitions": 90.5,
-      "kineticTextTiming": 94.0,
-      "overallVibe": 91.5
+      "audioMixVision": 88.0,
+      "motionAndTransitions": 89.5,
+      "kineticTextTiming": 92.0,
+      "overallVibe": 90.5
     },
     "driveBlueprint": {
       "schema_version": 2,
-      "generated_at": "2026-12-30T04:18:42Z",
+      "generated_at": "2026-12-30T05:22:17Z",
       "role": "drive",
       "source_path": "ref_drive_slice.mp4",
       "available": true,
@@ -977,7 +977,7 @@
     "viralBlueprint": {},
     "renderedBlueprint": {
       "schema_version": 2,
-      "generated_at": "2026-12-30T04:18:48Z",
+      "generated_at": "2026-12-30T05:22:26Z",
       "role": "rendered",
       "source_path": "bootcamp_short.mp4",
       "available": true,
@@ -1004,557 +1004,557 @@
       "cuts_per_min": 13.37,
       "avg_shot_duration_sec": 4.08,
       "visual_density": {
-        "avg_edge_density": 0.06,
-        "avg_frame_coverage_ratio": 0.5196,
-        "avg_subject_clusters": 5.09,
+        "avg_edge_density": 0.0583,
+        "avg_frame_coverage_ratio": 0.5068,
+        "avg_subject_clusters": 5.13,
         "density_curve": [
           {
             "sec": 0,
-            "edge_density": 0.0452,
+            "edge_density": 0.0457,
             "coverage_ratio": 0.2567,
             "clusters": 6.0
           },
           {
             "sec": 1,
-            "edge_density": 0.0542,
-            "coverage_ratio": 0.3631,
+            "edge_density": 0.0517,
+            "coverage_ratio": 0.3446,
             "clusters": 3.0
           },
           {
             "sec": 2,
-            "edge_density": 0.0415,
-            "coverage_ratio": 0.2782,
+            "edge_density": 0.0404,
+            "coverage_ratio": 0.2726,
             "clusters": 4.0
           },
           {
             "sec": 3,
-            "edge_density": 0.0632,
+            "edge_density": 0.0633,
             "coverage_ratio": 0.6609,
             "clusters": 7.0
           },
           {
             "sec": 4,
-            "edge_density": 0.0745,
-            "coverage_ratio": 0.6665,
+            "edge_density": 0.0746,
+            "coverage_ratio": 0.6529,
             "clusters": 9.0
           },
           {
             "sec": 5,
             "edge_density": 0.0703,
-            "coverage_ratio": 0.6893,
+            "coverage_ratio": 0.6782,
             "clusters": 7.0
           },
           {
             "sec": 6,
-            "edge_density": 0.0454,
-            "coverage_ratio": 0.3105,
+            "edge_density": 0.0395,
+            "coverage_ratio": 0.2746,
             "clusters": 3.0
           },
           {
             "sec": 7,
-            "edge_density": 0.0461,
-            "coverage_ratio": 0.304,
-            "clusters": 3.0
+            "edge_density": 0.0385,
+            "coverage_ratio": 0.2358,
+            "clusters": 4.0
           },
           {
             "sec": 8,
-            "edge_density": 0.0521,
-            "coverage_ratio": 0.3246,
+            "edge_density": 0.0443,
+            "coverage_ratio": 0.2903,
             "clusters": 4.0
           },
           {
             "sec": 9,
-            "edge_density": 0.0495,
+            "edge_density": 0.0494,
             "coverage_ratio": 0.4115,
             "clusters": 4.0
           },
           {
             "sec": 10,
-            "edge_density": 0.0524,
-            "coverage_ratio": 0.4009,
+            "edge_density": 0.0521,
+            "coverage_ratio": 0.3898,
             "clusters": 4.0
           },
           {
             "sec": 11,
-            "edge_density": 0.0703,
-            "coverage_ratio": 0.6912,
+            "edge_density": 0.0701,
+            "coverage_ratio": 0.6968,
             "clusters": 3.0
           },
           {
             "sec": 12,
-            "edge_density": 0.0679,
+            "edge_density": 0.0638,
             "coverage_ratio": 0.6464,
             "clusters": 2.0
           },
           {
             "sec": 13,
-            "edge_density": 0.0672,
-            "coverage_ratio": 0.6419,
-            "clusters": 2.0
+            "edge_density": 0.061,
+            "coverage_ratio": 0.4698,
+            "clusters": 3.0
           },
           {
             "sec": 14,
-            "edge_density": 0.0542,
-            "coverage_ratio": 0.3911,
+            "edge_density": 0.0545,
+            "coverage_ratio": 0.3943,
             "clusters": 5.0
           },
           {
             "sec": 15,
-            "edge_density": 0.0467,
-            "coverage_ratio": 0.2946,
+            "edge_density": 0.0457,
+            "coverage_ratio": 0.2958,
             "clusters": 5.0
           },
           {
             "sec": 16,
-            "edge_density": 0.0476,
+            "edge_density": 0.0477,
             "coverage_ratio": 0.2985,
             "clusters": 5.0
           },
           {
             "sec": 17,
-            "edge_density": 0.0158,
-            "coverage_ratio": 0.1377,
+            "edge_density": 0.0153,
+            "coverage_ratio": 0.1159,
             "clusters": 2.0
           },
           {
             "sec": 18,
-            "edge_density": 0.0542,
-            "coverage_ratio": 0.3671,
+            "edge_density": 0.0513,
+            "coverage_ratio": 0.3432,
             "clusters": 5.0
           },
           {
             "sec": 19,
-            "edge_density": 0.0394,
-            "coverage_ratio": 0.2381,
+            "edge_density": 0.0365,
+            "coverage_ratio": 0.2166,
             "clusters": 4.0
           },
           {
             "sec": 20,
-            "edge_density": 0.0471,
-            "coverage_ratio": 0.3055,
+            "edge_density": 0.0446,
+            "coverage_ratio": 0.2774,
             "clusters": 5.0
           },
           {
             "sec": 21,
-            "edge_density": 0.0464,
+            "edge_density": 0.046,
             "coverage_ratio": 0.2876,
             "clusters": 5.0
           },
           {
             "sec": 22,
-            "edge_density": 0.0591,
-            "coverage_ratio": 0.3538,
+            "edge_density": 0.0588,
+            "coverage_ratio": 0.3506,
             "clusters": 6.0
           },
           {
             "sec": 23,
-            "edge_density": 0.0499,
-            "coverage_ratio": 0.3728,
+            "edge_density": 0.0496,
+            "coverage_ratio": 0.3696,
             "clusters": 4.0
           },
           {
             "sec": 24,
-            "edge_density": 0.0506,
+            "edge_density": 0.0504,
             "coverage_ratio": 0.3398,
             "clusters": 5.0
           },
           {
             "sec": 25,
-            "edge_density": 0.048,
+            "edge_density": 0.0481,
             "coverage_ratio": 0.3159,
             "clusters": 4.0
           },
           {
             "sec": 26,
-            "edge_density": 0.0558,
-            "coverage_ratio": 0.4222,
+            "edge_density": 0.055,
+            "coverage_ratio": 0.4179,
             "clusters": 4.0
           },
           {
             "sec": 27,
-            "edge_density": 0.0526,
-            "coverage_ratio": 0.3911,
+            "edge_density": 0.0493,
+            "coverage_ratio": 0.4271,
             "clusters": 4.0
           },
           {
             "sec": 28,
-            "edge_density": 0.0651,
-            "coverage_ratio": 0.6168,
+            "edge_density": 0.063,
+            "coverage_ratio": 0.6071,
             "clusters": 6.0
           },
           {
             "sec": 29,
-            "edge_density": 0.0596,
-            "coverage_ratio": 0.6039,
+            "edge_density": 0.0562,
+            "coverage_ratio": 0.5811,
             "clusters": 7.0
           },
           {
             "sec": 30,
-            "edge_density": 0.0633,
-            "coverage_ratio": 0.6103,
+            "edge_density": 0.0605,
+            "coverage_ratio": 0.602,
             "clusters": 9.0
           },
           {
             "sec": 31,
-            "edge_density": 0.0707,
-            "coverage_ratio": 0.7688,
+            "edge_density": 0.0687,
+            "coverage_ratio": 0.7567,
             "clusters": 6.0
           },
           {
             "sec": 32,
-            "edge_density": 0.075,
+            "edge_density": 0.0746,
             "coverage_ratio": 0.758,
             "clusters": 7.0
           },
           {
             "sec": 33,
-            "edge_density": 0.0754,
-            "coverage_ratio": 0.7897,
+            "edge_density": 0.0751,
+            "coverage_ratio": 0.7895,
             "clusters": 6.0
           },
           {
             "sec": 34,
-            "edge_density": 0.0831,
+            "edge_density": 0.0812,
             "coverage_ratio": 0.8519,
             "clusters": 5.0
           },
           {
             "sec": 35,
-            "edge_density": 0.0851,
-            "coverage_ratio": 0.836,
+            "edge_density": 0.0817,
+            "coverage_ratio": 0.8268,
             "clusters": 5.0
           },
           {
             "sec": 36,
-            "edge_density": 0.0837,
-            "coverage_ratio": 0.85,
+            "edge_density": 0.0817,
+            "coverage_ratio": 0.8374,
             "clusters": 4.0
           },
           {
             "sec": 37,
-            "edge_density": 0.0735,
-            "coverage_ratio": 0.7212,
+            "edge_density": 0.0737,
+            "coverage_ratio": 0.7134,
             "clusters": 9.0
           },
           {
             "sec": 38,
-            "edge_density": 0.0684,
-            "coverage_ratio": 0.6741,
+            "edge_density": 0.0673,
+            "coverage_ratio": 0.6665,
             "clusters": 8.0
           },
           {
             "sec": 39,
-            "edge_density": 0.0659,
-            "coverage_ratio": 0.6669,
+            "edge_density": 0.0651,
+            "coverage_ratio": 0.6591,
             "clusters": 7.0
           },
           {
             "sec": 40,
-            "edge_density": 0.0601,
-            "coverage_ratio": 0.6682,
+            "edge_density": 0.0594,
+            "coverage_ratio": 0.6614,
             "clusters": 7.0
           },
           {
             "sec": 41,
-            "edge_density": 0.078,
-            "coverage_ratio": 0.6883,
+            "edge_density": 0.0748,
+            "coverage_ratio": 0.6609,
             "clusters": 4.0
           },
           {
             "sec": 42,
-            "edge_density": 0.0773,
-            "coverage_ratio": 0.6911,
+            "edge_density": 0.0752,
+            "coverage_ratio": 0.6767,
             "clusters": 5.0
           },
           {
             "sec": 43,
-            "edge_density": 0.0697,
+            "edge_density": 0.0695,
             "coverage_ratio": 0.6956,
             "clusters": 5.0
           },
           {
             "sec": 44,
-            "edge_density": 0.079,
+            "edge_density": 0.0795,
             "coverage_ratio": 0.7309,
             "clusters": 5.0
           }
         ]
       },
       "depth_motion_profile": {
-        "parallax_score": 36.5,
-        "layer_separation_ratio": 1.549,
-        "avg_flow_magnitude": 0.251,
+        "parallax_score": 35.9,
+        "layer_separation_ratio": 1.541,
+        "avg_flow_magnitude": 0.248,
         "dominant_camera_mode": "parallax",
         "per_sec": [
           {
             "sec": 0,
-            "center_flow": 0.249,
-            "edge_flow": 0.211,
-            "parallax_ratio": 0.676
+            "center_flow": 0.296,
+            "edge_flow": 0.176,
+            "parallax_ratio": 0.915
           },
           {
             "sec": 1,
             "center_flow": 0.361,
-            "edge_flow": 0.323,
-            "parallax_ratio": 0.593
+            "edge_flow": 0.321,
+            "parallax_ratio": 0.596
           },
           {
             "sec": 2,
-            "center_flow": 0.677,
-            "edge_flow": 0.466,
-            "parallax_ratio": 0.903
+            "center_flow": 0.638,
+            "edge_flow": 0.462,
+            "parallax_ratio": 0.887
           },
           {
             "sec": 3,
-            "center_flow": 0.639,
-            "edge_flow": 0.287,
-            "parallax_ratio": 2.33
+            "center_flow": 0.637,
+            "edge_flow": 0.274,
+            "parallax_ratio": 2.393
           },
           {
             "sec": 4,
-            "center_flow": 0.54,
-            "edge_flow": 0.188,
-            "parallax_ratio": 2.869
+            "center_flow": 0.537,
+            "edge_flow": 0.191,
+            "parallax_ratio": 2.819
           },
           {
             "sec": 5,
-            "center_flow": 0.744,
-            "edge_flow": 0.652,
-            "parallax_ratio": 1.879
+            "center_flow": 0.752,
+            "edge_flow": 0.643,
+            "parallax_ratio": 1.893
           },
           {
             "sec": 6,
-            "center_flow": 0.228,
-            "edge_flow": 0.051,
-            "parallax_ratio": 1.518
+            "center_flow": 0.081,
+            "edge_flow": 0.05,
+            "parallax_ratio": 0.539
           },
           {
             "sec": 7,
-            "center_flow": 0.161,
-            "edge_flow": 0.105,
-            "parallax_ratio": 0.842
+            "center_flow": 0.152,
+            "edge_flow": 0.104,
+            "parallax_ratio": 0.81
           },
           {
             "sec": 8,
-            "center_flow": 0.41,
-            "edge_flow": 0.294,
-            "parallax_ratio": 1.178
+            "center_flow": 0.383,
+            "edge_flow": 0.296,
+            "parallax_ratio": 1.121
           },
           {
             "sec": 9,
-            "center_flow": 0.056,
+            "center_flow": 0.057,
             "edge_flow": 0.055,
-            "parallax_ratio": 0.376
+            "parallax_ratio": 0.38
           },
           {
             "sec": 10,
-            "center_flow": 0.699,
-            "edge_flow": 0.322,
-            "parallax_ratio": 2.924
+            "center_flow": 0.697,
+            "edge_flow": 0.321,
+            "parallax_ratio": 2.865
           },
           {
             "sec": 11,
-            "center_flow": 0.365,
-            "edge_flow": 0.18,
-            "parallax_ratio": 1.083
+            "center_flow": 0.373,
+            "edge_flow": 0.197,
+            "parallax_ratio": 1.047
           },
           {
             "sec": 12,
-            "center_flow": 0.094,
+            "center_flow": 0.096,
             "edge_flow": 0.271,
-            "parallax_ratio": 0.243
+            "parallax_ratio": 0.246
           },
           {
             "sec": 13,
-            "center_flow": 0.099,
-            "edge_flow": 0.071,
-            "parallax_ratio": 0.662
+            "center_flow": 0.098,
+            "edge_flow": 0.072,
+            "parallax_ratio": 0.653
           },
           {
             "sec": 14,
-            "center_flow": 0.219,
+            "center_flow": 0.22,
             "edge_flow": 0.208,
-            "parallax_ratio": 0.678
+            "parallax_ratio": 0.673
           },
           {
             "sec": 15,
             "center_flow": 0.106,
             "edge_flow": 0.06,
-            "parallax_ratio": 0.71
+            "parallax_ratio": 0.707
           },
           {
             "sec": 16,
-            "center_flow": 0.378,
-            "edge_flow": 0.281,
+            "center_flow": 0.38,
+            "edge_flow": 0.282,
             "parallax_ratio": 0.833
           },
           {
             "sec": 17,
-            "center_flow": 0.255,
-            "edge_flow": 0.222,
-            "parallax_ratio": 0.75
+            "center_flow": 0.258,
+            "edge_flow": 0.18,
+            "parallax_ratio": 0.861
           },
           {
             "sec": 18,
-            "center_flow": 0.042,
+            "center_flow": 0.041,
             "edge_flow": 0.052,
-            "parallax_ratio": 0.276
+            "parallax_ratio": 0.271
           },
           {
             "sec": 19,
-            "center_flow": 0.148,
-            "edge_flow": 0.061,
-            "parallax_ratio": 0.988
+            "center_flow": 0.15,
+            "edge_flow": 0.065,
+            "parallax_ratio": 0.998
           },
           {
             "sec": 20,
-            "center_flow": 0.312,
-            "edge_flow": 0.115,
-            "parallax_ratio": 2.078
+            "center_flow": 0.316,
+            "edge_flow": 0.107,
+            "parallax_ratio": 2.11
           },
           {
             "sec": 21,
-            "center_flow": 0.58,
-            "edge_flow": 0.292,
-            "parallax_ratio": 1.518
+            "center_flow": 0.599,
+            "edge_flow": 0.306,
+            "parallax_ratio": 1.395
           },
           {
             "sec": 22,
-            "center_flow": 0.457,
-            "edge_flow": 0.249,
-            "parallax_ratio": 1.31
+            "center_flow": 0.488,
+            "edge_flow": 0.25,
+            "parallax_ratio": 1.338
           },
           {
             "sec": 23,
             "center_flow": 0.108,
             "edge_flow": 0.063,
-            "parallax_ratio": 0.723
+            "parallax_ratio": 0.718
           },
           {
             "sec": 24,
-            "center_flow": 0.471,
-            "edge_flow": 0.318,
-            "parallax_ratio": 1.048
+            "center_flow": 0.469,
+            "edge_flow": 0.321,
+            "parallax_ratio": 1.037
           },
           {
             "sec": 25,
-            "center_flow": 0.492,
-            "edge_flow": 0.342,
-            "parallax_ratio": 1.255
+            "center_flow": 0.49,
+            "edge_flow": 0.354,
+            "parallax_ratio": 1.115
           },
           {
             "sec": 26,
-            "center_flow": 0.085,
+            "center_flow": 0.083,
             "edge_flow": 0.062,
-            "parallax_ratio": 0.567
+            "parallax_ratio": 0.555
           },
           {
             "sec": 27,
             "center_flow": 0.096,
-            "edge_flow": 0.076,
+            "edge_flow": 0.081,
             "parallax_ratio": 0.624
           },
           {
             "sec": 28,
-            "center_flow": 0.759,
-            "edge_flow": 0.391,
-            "parallax_ratio": 2.949
+            "center_flow": 0.781,
+            "edge_flow": 0.368,
+            "parallax_ratio": 3.29
           },
           {
             "sec": 29,
-            "center_flow": 0.565,
-            "edge_flow": 0.206,
-            "parallax_ratio": 2.683
+            "center_flow": 0.555,
+            "edge_flow": 0.193,
+            "parallax_ratio": 2.851
           },
           {
             "sec": 30,
-            "center_flow": 0.384,
-            "edge_flow": 0.307,
-            "parallax_ratio": 1.826
+            "center_flow": 0.383,
+            "edge_flow": 0.315,
+            "parallax_ratio": 1.764
           },
           {
             "sec": 31,
-            "center_flow": 0.315,
-            "edge_flow": 0.131,
-            "parallax_ratio": 2.1
+            "center_flow": 0.314,
+            "edge_flow": 0.134,
+            "parallax_ratio": 2.09
           },
           {
             "sec": 32,
-            "center_flow": 0.222,
+            "center_flow": 0.223,
             "edge_flow": 0.177,
-            "parallax_ratio": 1.271
+            "parallax_ratio": 1.277
           },
           {
             "sec": 33,
-            "center_flow": 0.45,
-            "edge_flow": 0.315,
-            "parallax_ratio": 1.528
+            "center_flow": 0.453,
+            "edge_flow": 0.312,
+            "parallax_ratio": 1.546
           },
           {
             "sec": 34,
-            "center_flow": 0.329,
-            "edge_flow": 0.128,
-            "parallax_ratio": 2.168
+            "center_flow": 0.325,
+            "edge_flow": 0.132,
+            "parallax_ratio": 2.135
           },
           {
             "sec": 35,
-            "center_flow": 0.404,
-            "edge_flow": 0.149,
-            "parallax_ratio": 2.462
+            "center_flow": 0.398,
+            "edge_flow": 0.151,
+            "parallax_ratio": 2.404
           },
           {
             "sec": 36,
-            "center_flow": 0.553,
-            "edge_flow": 0.308,
-            "parallax_ratio": 2.263
+            "center_flow": 0.554,
+            "edge_flow": 0.31,
+            "parallax_ratio": 2.243
           },
           {
             "sec": 37,
-            "center_flow": 0.518,
-            "edge_flow": 0.207,
-            "parallax_ratio": 2.509
+            "center_flow": 0.52,
+            "edge_flow": 0.209,
+            "parallax_ratio": 2.496
           },
           {
             "sec": 38,
             "center_flow": 0.462,
-            "edge_flow": 0.167,
-            "parallax_ratio": 2.785
+            "edge_flow": 0.168,
+            "parallax_ratio": 2.766
           },
           {
             "sec": 39,
-            "center_flow": 0.566,
-            "edge_flow": 0.163,
-            "parallax_ratio": 3.239
+            "center_flow": 0.568,
+            "edge_flow": 0.161,
+            "parallax_ratio": 3.277
           },
           {
             "sec": 40,
-            "center_flow": 0.598,
-            "edge_flow": 0.282,
-            "parallax_ratio": 2.217
+            "center_flow": 0.574,
+            "edge_flow": 0.266,
+            "parallax_ratio": 2.223
           },
           {
             "sec": 41,
-            "center_flow": 0.411,
-            "edge_flow": 0.209,
-            "parallax_ratio": 1.816
+            "center_flow": 0.347,
+            "edge_flow": 0.173,
+            "parallax_ratio": 2.016
           },
           {
             "sec": 42,
-            "center_flow": 0.226,
-            "edge_flow": 0.191,
-            "parallax_ratio": 1.261
+            "center_flow": 0.228,
+            "edge_flow": 0.174,
+            "parallax_ratio": 1.336
           },
           {
             "sec": 43,
-            "center_flow": 0.315,
-            "edge_flow": 0.131,
-            "parallax_ratio": 2.065
+            "center_flow": 0.312,
+            "edge_flow": 0.125,
+            "parallax_ratio": 2.046
           },
           {
             "sec": 44,
             "center_flow": 0.595,
-            "edge_flow": 0.157,
-            "parallax_ratio": 3.148
+            "edge_flow": 0.156,
+            "parallax_ratio": 3.178
           }
         ]
       },
@@ -1563,77 +1563,77 @@
           {
             "sec": 2.8,
             "type": "hard_cut",
-            "diff_score": 20.74,
-            "luma_delta": 19.85
+            "diff_score": 20.71,
+            "luma_delta": 19.87
           },
           {
             "sec": 5.6,
-            "type": "scale_punch",
-            "diff_score": 18.58,
-            "luma_delta": 5.04
+            "type": "hard_cut",
+            "diff_score": 18.55,
+            "luma_delta": 5.1
           },
           {
             "sec": 7.133,
             "type": "hard_cut",
-            "diff_score": 17.5,
-            "luma_delta": 17.06
+            "diff_score": 17.83,
+            "luma_delta": 17.4
           },
           {
             "sec": 8.4,
             "type": "flash",
-            "diff_score": 61.18,
-            "luma_delta": 60.75
+            "diff_score": 62.65,
+            "luma_delta": 62.23
           },
           {
             "sec": 11.2,
             "type": "hard_cut",
-            "diff_score": 20.4,
-            "luma_delta": 9.64
+            "diff_score": 20.37,
+            "luma_delta": 9.79
           },
           {
             "sec": 14.0,
             "type": "flash",
-            "diff_score": 49.65,
-            "luma_delta": 48.92
+            "diff_score": 49.64,
+            "luma_delta": 48.91
           },
           {
             "sec": 16.8,
             "type": "flash",
-            "diff_score": 69.12,
-            "luma_delta": 68.82
+            "diff_score": 69.13,
+            "luma_delta": 68.83
           },
           {
             "sec": 21.133,
             "type": "hard_cut",
-            "diff_score": 16.3,
-            "luma_delta": 9.87
+            "diff_score": 16.37,
+            "luma_delta": 9.79
           },
           {
             "sec": 22.4,
             "type": "flash",
-            "diff_score": 55.0,
-            "luma_delta": 54.65
+            "diff_score": 55.06,
+            "luma_delta": 54.7
           },
           {
             "sec": 24.467,
             "type": "flash",
-            "diff_score": 65.64,
-            "luma_delta": 65.37
+            "diff_score": 65.65,
+            "luma_delta": 65.38
           }
         ],
         "counts": {
-          "hard_cut": 4,
+          "hard_cut": 5,
           "whip_slide": 0,
-          "scale_punch": 1,
+          "scale_punch": 0,
           "flash": 5
         },
-        "dominant": "flash"
+        "dominant": "hard_cut"
       },
       "typography_zones": {
-        "text_zone_ratio": 0.1538,
-        "top_band_ratio": 0.1907,
-        "mid_band_ratio": 0.1087,
-        "bottom_band_ratio": 0.1623,
+        "text_zone_ratio": 0.1509,
+        "top_band_ratio": 0.1924,
+        "mid_band_ratio": 0.0972,
+        "bottom_band_ratio": 0.1635,
         "primary_text_zone": "top",
         "safe_zones": {
           "top": [
@@ -1654,109 +1654,109 @@
         "hex_codes": [
           "#13141d",
           "#56545b",
-          "#323149",
-          "#4f182c",
-          "#e1e6ee"
+          "#333149",
+          "#e1e6ee",
+          "#686294"
         ],
-        "primary_hex": "#4f182c",
-        "secondary_hex": "#323149",
+        "primary_hex": "#686294",
+        "secondary_hex": "#333149",
         "background_hex": "#13141d",
         "contrast_curve": [
           {
             "sec": 0,
-            "mean_luma": 32.58,
-            "contrast_std": 44.76,
-            "dynamic_range": 143.47
+            "mean_luma": 32.14,
+            "contrast_std": 44.08,
+            "dynamic_range": 141.2
           },
           {
             "sec": 1,
-            "mean_luma": 31.38,
-            "contrast_std": 44.03,
-            "dynamic_range": 138.21
+            "mean_luma": 31.0,
+            "contrast_std": 43.45,
+            "dynamic_range": 136.4
           },
           {
             "sec": 2,
-            "mean_luma": 31.02,
-            "contrast_std": 40.9,
-            "dynamic_range": 115.61
+            "mean_luma": 30.88,
+            "contrast_std": 40.63,
+            "dynamic_range": 113.87
           },
           {
             "sec": 3,
-            "mean_luma": 37.71,
-            "contrast_std": 49.29,
-            "dynamic_range": 157.53
+            "mean_luma": 37.59,
+            "contrast_std": 49.17,
+            "dynamic_range": 157.2
           },
           {
             "sec": 4,
-            "mean_luma": 42.01,
-            "contrast_std": 53.45,
-            "dynamic_range": 159.73
+            "mean_luma": 41.75,
+            "contrast_std": 53.23,
+            "dynamic_range": 158.6
           },
           {
             "sec": 5,
-            "mean_luma": 38.27,
-            "contrast_std": 46.04,
-            "dynamic_range": 135.07
+            "mean_luma": 38.03,
+            "contrast_std": 45.82,
+            "dynamic_range": 133.67
           },
           {
             "sec": 6,
-            "mean_luma": 35.73,
-            "contrast_std": 40.81,
-            "dynamic_range": 121.67
+            "mean_luma": 34.25,
+            "contrast_std": 38.91,
+            "dynamic_range": 106.21
           },
           {
             "sec": 7,
-            "mean_luma": 36.02,
-            "contrast_std": 42.88,
-            "dynamic_range": 126.6
+            "mean_luma": 34.57,
+            "contrast_std": 41.05,
+            "dynamic_range": 115.94
           },
           {
             "sec": 8,
-            "mean_luma": 43.25,
-            "contrast_std": 45.12,
-            "dynamic_range": 146.2
+            "mean_luma": 42.49,
+            "contrast_std": 44.2,
+            "dynamic_range": 145.6
           },
           {
             "sec": 9,
             "mean_luma": 39.25,
             "contrast_std": 45.75,
-            "dynamic_range": 150.93
+            "dynamic_range": 151.0
           },
           {
             "sec": 10,
-            "mean_luma": 34.64,
-            "contrast_std": 50.49,
-            "dynamic_range": 152.87
+            "mean_luma": 34.35,
+            "contrast_std": 50.17,
+            "dynamic_range": 152.8
           },
           {
             "sec": 11,
-            "mean_luma": 38.42,
-            "contrast_std": 45.96,
+            "mean_luma": 38.06,
+            "contrast_std": 45.4,
             "dynamic_range": 153.53
           },
           {
             "sec": 12,
-            "mean_luma": 38.5,
-            "contrast_std": 43.83,
+            "mean_luma": 38.18,
+            "contrast_std": 43.24,
             "dynamic_range": 144.0
           },
           {
             "sec": 13,
-            "mean_luma": 37.85,
-            "contrast_std": 42.75,
+            "mean_luma": 37.75,
+            "contrast_std": 42.58,
             "dynamic_range": 140.8
           },
           {
             "sec": 14,
             "mean_luma": 36.72,
-            "contrast_std": 39.76,
-            "dynamic_range": 116.6
+            "contrast_std": 39.77,
+            "dynamic_range": 116.47
           },
           {
             "sec": 15,
             "mean_luma": 32.3,
             "contrast_std": 40.69,
-            "dynamic_range": 118.01
+            "dynamic_range": 118.0
           },
           {
             "sec": 16,
@@ -1766,240 +1766,240 @@
           },
           {
             "sec": 17,
-            "mean_luma": 39.4,
-            "contrast_std": 41.45,
-            "dynamic_range": 128.87
+            "mean_luma": 38.95,
+            "contrast_std": 40.68,
+            "dynamic_range": 126.27
           },
           {
             "sec": 18,
-            "mean_luma": 38.99,
-            "contrast_std": 40.18,
-            "dynamic_range": 123.14
+            "mean_luma": 38.47,
+            "contrast_std": 39.16,
+            "dynamic_range": 114.27
           },
           {
             "sec": 19,
-            "mean_luma": 35.41,
-            "contrast_std": 41.3,
-            "dynamic_range": 123.87
+            "mean_luma": 34.85,
+            "contrast_std": 40.27,
+            "dynamic_range": 116.53
           },
           {
             "sec": 20,
-            "mean_luma": 29.3,
-            "contrast_std": 44.08,
-            "dynamic_range": 138.8
+            "mean_luma": 29.21,
+            "contrast_std": 43.95,
+            "dynamic_range": 138.07
           },
           {
             "sec": 21,
-            "mean_luma": 32.86,
-            "contrast_std": 41.78,
-            "dynamic_range": 131.07
+            "mean_luma": 32.77,
+            "contrast_std": 41.63,
+            "dynamic_range": 130.07
           },
           {
             "sec": 22,
-            "mean_luma": 38.6,
-            "contrast_std": 42.73,
-            "dynamic_range": 146.2
+            "mean_luma": 38.51,
+            "contrast_std": 42.58,
+            "dynamic_range": 146.07
           },
           {
             "sec": 23,
             "mean_luma": 32.88,
             "contrast_std": 42.82,
-            "dynamic_range": 146.33
+            "dynamic_range": 146.27
           },
           {
             "sec": 24,
             "mean_luma": 40.87,
-            "contrast_std": 42.03,
+            "contrast_std": 42.04,
             "dynamic_range": 147.27
           },
           {
             "sec": 25,
-            "mean_luma": 37.73,
-            "contrast_std": 39.7,
-            "dynamic_range": 121.47
+            "mean_luma": 37.62,
+            "contrast_std": 39.48,
+            "dynamic_range": 120.27
           },
           {
             "sec": 26,
-            "mean_luma": 38.82,
-            "contrast_std": 39.98,
-            "dynamic_range": 116.67
+            "mean_luma": 38.68,
+            "contrast_std": 39.72,
+            "dynamic_range": 115.34
           },
           {
             "sec": 27,
-            "mean_luma": 36.9,
-            "contrast_std": 39.3,
-            "dynamic_range": 116.27
+            "mean_luma": 36.67,
+            "contrast_std": 38.81,
+            "dynamic_range": 111.73
           },
           {
             "sec": 28,
-            "mean_luma": 36.94,
-            "contrast_std": 46.94,
-            "dynamic_range": 153.8
+            "mean_luma": 36.5,
+            "contrast_std": 46.55,
+            "dynamic_range": 153.33
           },
           {
             "sec": 29,
-            "mean_luma": 36.55,
-            "contrast_std": 47.5,
-            "dynamic_range": 156.27
+            "mean_luma": 36.05,
+            "contrast_std": 47.08,
+            "dynamic_range": 155.67
           },
           {
             "sec": 30,
-            "mean_luma": 38.11,
-            "contrast_std": 47.8,
-            "dynamic_range": 151.0
+            "mean_luma": 37.78,
+            "contrast_std": 47.41,
+            "dynamic_range": 150.13
           },
           {
             "sec": 31,
-            "mean_luma": 38.91,
-            "contrast_std": 47.31,
-            "dynamic_range": 147.0
+            "mean_luma": 38.82,
+            "contrast_std": 47.22,
+            "dynamic_range": 146.67
           },
           {
             "sec": 32,
-            "mean_luma": 40.08,
+            "mean_luma": 40.07,
             "contrast_std": 48.01,
-            "dynamic_range": 150.54
+            "dynamic_range": 150.73
           },
           {
             "sec": 33,
-            "mean_luma": 35.46,
-            "contrast_std": 44.13,
-            "dynamic_range": 142.8
+            "mean_luma": 35.38,
+            "contrast_std": 44.04,
+            "dynamic_range": 142.2
           },
           {
             "sec": 34,
-            "mean_luma": 35.78,
-            "contrast_std": 44.98,
-            "dynamic_range": 149.93
+            "mean_luma": 35.67,
+            "contrast_std": 44.85,
+            "dynamic_range": 149.47
           },
           {
             "sec": 35,
-            "mean_luma": 36.12,
-            "contrast_std": 44.94,
+            "mean_luma": 35.99,
+            "contrast_std": 44.81,
             "dynamic_range": 146.0
           },
           {
             "sec": 36,
-            "mean_luma": 36.05,
-            "contrast_std": 45.09,
-            "dynamic_range": 147.27
+            "mean_luma": 35.9,
+            "contrast_std": 44.88,
+            "dynamic_range": 147.13
           },
           {
             "sec": 37,
-            "mean_luma": 37.13,
-            "contrast_std": 48.27,
-            "dynamic_range": 155.87
+            "mean_luma": 36.94,
+            "contrast_std": 47.98,
+            "dynamic_range": 155.13
           },
           {
             "sec": 38,
-            "mean_luma": 36.6,
-            "contrast_std": 48.14,
-            "dynamic_range": 155.6
+            "mean_luma": 36.41,
+            "contrast_std": 47.85,
+            "dynamic_range": 155.4
           },
           {
             "sec": 39,
-            "mean_luma": 35.57,
-            "contrast_std": 46.81,
-            "dynamic_range": 151.67
+            "mean_luma": 35.49,
+            "contrast_std": 46.69,
+            "dynamic_range": 151.47
           },
           {
             "sec": 40,
-            "mean_luma": 36.05,
-            "contrast_std": 47.44,
-            "dynamic_range": 154.47
+            "mean_luma": 35.67,
+            "contrast_std": 47.08,
+            "dynamic_range": 153.47
           },
           {
             "sec": 41,
-            "mean_luma": 38.57,
-            "contrast_std": 49.12,
-            "dynamic_range": 154.14
+            "mean_luma": 38.16,
+            "contrast_std": 48.71,
+            "dynamic_range": 153.07
           },
           {
             "sec": 42,
-            "mean_luma": 38.58,
-            "contrast_std": 49.28,
-            "dynamic_range": 153.0
+            "mean_luma": 38.23,
+            "contrast_std": 48.86,
+            "dynamic_range": 152.33
           },
           {
             "sec": 43,
-            "mean_luma": 38.86,
-            "contrast_std": 49.27,
-            "dynamic_range": 153.0
+            "mean_luma": 38.75,
+            "contrast_std": 49.16,
+            "dynamic_range": 152.8
           },
           {
             "sec": 44,
-            "mean_luma": 39.39,
+            "mean_luma": 39.4,
             "contrast_std": 49.71,
             "dynamic_range": 153.46
           }
         ],
         "contrast_summary": {
-          "avg_luma": 36.91,
-          "avg_contrast_std": 44.82,
-          "peak_contrast_std": 53.45,
-          "min_contrast_std": 39.3
+          "avg_luma": 36.64,
+          "avg_contrast_std": 44.45,
+          "peak_contrast_std": 53.23,
+          "min_contrast_std": 38.81
         }
       },
       "motion_energy_curve": [
         {
           "sec": 0,
-          "motion_energy": 5.2,
-          "peak_delta": 12.76
+          "motion_energy": 5.04,
+          "peak_delta": 12.03
         },
         {
           "sec": 1,
-          "motion_energy": 4.12,
-          "peak_delta": 15.7
+          "motion_energy": 4.03,
+          "peak_delta": 15.68
         },
         {
           "sec": 2,
-          "motion_energy": 6.29,
-          "peak_delta": 32.36
+          "motion_energy": 6.21,
+          "peak_delta": 32.3
         },
         {
           "sec": 3,
-          "motion_energy": 6.24,
-          "peak_delta": 14.85
+          "motion_energy": 6.17,
+          "peak_delta": 14.84
         },
         {
           "sec": 4,
           "motion_energy": 2.73,
-          "peak_delta": 3.03
+          "peak_delta": 3.05
         },
         {
           "sec": 5,
-          "motion_energy": 6.9,
-          "peak_delta": 28.98
+          "motion_energy": 6.76,
+          "peak_delta": 28.94
         },
         {
           "sec": 6,
-          "motion_energy": 1.53,
-          "peak_delta": 4.37
+          "motion_energy": 1.19,
+          "peak_delta": 2.44
         },
         {
           "sec": 7,
-          "motion_energy": 6.74,
-          "peak_delta": 32.46
+          "motion_energy": 6.82,
+          "peak_delta": 33.0
         },
         {
           "sec": 8,
-          "motion_energy": 14.12,
-          "peak_delta": 95.44
+          "motion_energy": 14.25,
+          "peak_delta": 97.74
         },
         {
           "sec": 9,
           "motion_energy": 1.44,
-          "peak_delta": 3.5
+          "peak_delta": 3.48
         },
         {
           "sec": 10,
-          "motion_energy": 7.84,
-          "peak_delta": 24.26
+          "motion_energy": 7.77,
+          "peak_delta": 24.29
         },
         {
           "sec": 11,
-          "motion_energy": 4.34,
-          "peak_delta": 31.82
+          "motion_energy": 4.35,
+          "peak_delta": 31.78
         },
         {
           "sec": 12,
@@ -2008,18 +2008,18 @@
         },
         {
           "sec": 13,
-          "motion_energy": 4.67,
-          "peak_delta": 19.02
+          "motion_energy": 4.62,
+          "peak_delta": 19.03
         },
         {
           "sec": 14,
-          "motion_energy": 11.79,
-          "peak_delta": 77.46
+          "motion_energy": 11.78,
+          "peak_delta": 77.44
         },
         {
           "sec": 15,
           "motion_energy": 1.48,
-          "peak_delta": 2.48
+          "peak_delta": 2.49
         },
         {
           "sec": 16,
@@ -2028,38 +2028,38 @@
         },
         {
           "sec": 17,
-          "motion_energy": 3.91,
+          "motion_energy": 3.73,
           "peak_delta": 13.68
         },
         {
           "sec": 18,
           "motion_energy": 2.41,
-          "peak_delta": 15.18
+          "peak_delta": 15.19
         },
         {
           "sec": 19,
-          "motion_energy": 3.25,
-          "peak_delta": 20.42
+          "motion_energy": 3.28,
+          "peak_delta": 20.56
         },
         {
           "sec": 20,
-          "motion_energy": 2.12,
-          "peak_delta": 3.14
+          "motion_energy": 1.99,
+          "peak_delta": 2.94
         },
         {
           "sec": 21,
-          "motion_energy": 4.87,
-          "peak_delta": 25.43
+          "motion_energy": 4.88,
+          "peak_delta": 25.53
         },
         {
           "sec": 22,
-          "motion_energy": 12.85,
-          "peak_delta": 85.8
+          "motion_energy": 12.86,
+          "peak_delta": 85.89
         },
         {
           "sec": 23,
-          "motion_energy": 2.2,
-          "peak_delta": 4.11
+          "motion_energy": 2.18,
+          "peak_delta": 4.02
         },
         {
           "sec": 24,
@@ -2068,63 +2068,63 @@
         },
         {
           "sec": 25,
-          "motion_energy": 3.55,
-          "peak_delta": 11.31
+          "motion_energy": 3.49,
+          "peak_delta": 11.33
         },
         {
           "sec": 26,
-          "motion_energy": 1.71,
-          "peak_delta": 2.77
+          "motion_energy": 1.64,
+          "peak_delta": 2.53
         },
         {
           "sec": 27,
-          "motion_energy": 2.58,
-          "peak_delta": 15.4
+          "motion_energy": 2.54,
+          "peak_delta": 15.21
         },
         {
           "sec": 28,
-          "motion_energy": 5.85,
-          "peak_delta": 20.76
+          "motion_energy": 5.65,
+          "peak_delta": 20.77
         },
         {
           "sec": 29,
-          "motion_energy": 3.16,
-          "peak_delta": 4.7
+          "motion_energy": 3.03,
+          "peak_delta": 4.28
         },
         {
           "sec": 30,
-          "motion_energy": 4.11,
-          "peak_delta": 16.7
+          "motion_energy": 4.13,
+          "peak_delta": 16.72
         },
         {
           "sec": 31,
-          "motion_energy": 2.7,
-          "peak_delta": 4.16
+          "motion_energy": 2.64,
+          "peak_delta": 3.62
         },
         {
           "sec": 32,
           "motion_energy": 2.58,
-          "peak_delta": 3.48
+          "peak_delta": 3.47
         },
         {
           "sec": 33,
-          "motion_energy": 5.28,
+          "motion_energy": 5.25,
           "peak_delta": 15.65
         },
         {
           "sec": 34,
-          "motion_energy": 2.18,
+          "motion_energy": 2.19,
           "peak_delta": 3.07
         },
         {
           "sec": 35,
           "motion_energy": 2.34,
-          "peak_delta": 2.97
+          "peak_delta": 2.96
         },
         {
           "sec": 36,
-          "motion_energy": 5.73,
-          "peak_delta": 20.48
+          "motion_energy": 5.65,
+          "peak_delta": 20.49
         },
         {
           "sec": 37,
@@ -2133,45 +2133,45 @@
         },
         {
           "sec": 38,
-          "motion_energy": 2.41,
+          "motion_energy": 2.42,
           "peak_delta": 3.08
         },
         {
           "sec": 39,
-          "motion_energy": 2.92,
-          "peak_delta": 4.09
+          "motion_energy": 2.89,
+          "peak_delta": 3.79
         },
         {
           "sec": 40,
-          "motion_energy": 5.25,
+          "motion_energy": 5.05,
           "peak_delta": 13.12
         },
         {
           "sec": 41,
-          "motion_energy": 2.94,
-          "peak_delta": 4.7
+          "motion_energy": 2.7,
+          "peak_delta": 3.89
         },
         {
           "sec": 42,
-          "motion_energy": 3.68,
-          "peak_delta": 11.47
+          "motion_energy": 3.73,
+          "peak_delta": 10.54
         },
         {
           "sec": 43,
-          "motion_energy": 2.35,
-          "peak_delta": 3.28
+          "motion_energy": 2.25,
+          "peak_delta": 3.26
         },
         {
           "sec": 44,
-          "motion_energy": 3.27,
-          "peak_delta": 5.77
+          "motion_energy": 3.28,
+          "peak_delta": 5.78
         }
       ],
       "motion_summary": {
-        "avg_energy": 4.8,
+        "avg_energy": 4.75,
         "peak_energy": 14.64,
-        "min_energy": 1.44,
-        "energy_std": 3.51
+        "min_energy": 1.19,
+        "energy_std": 3.53
       },
       "sfx_timestamps": [
         0.175,
@@ -2243,25 +2243,25 @@
         "peaks": [
           {
             "sec": 0.175,
-            "strength": 0.447,
+            "strength": 0.446,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 0.713,
-            "strength": 0.618,
+            "strength": 0.617,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 1.525,
-            "strength": 0.31,
+            "strength": 0.323,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 3.675,
-            "strength": 0.866,
+            "strength": 0.865,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -2273,37 +2273,37 @@
           },
           {
             "sec": 4.85,
-            "strength": 0.322,
+            "strength": 0.296,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 5.575,
-            "strength": 0.562,
+            "strength": 0.56,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 6.062,
-            "strength": 0.346,
+            "strength": 0.345,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 7.487,
-            "strength": 0.604,
+            "strength": 0.606,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 7.963,
-            "strength": 0.526,
+            "strength": 0.54,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 8.463,
-            "strength": 0.477,
+            "strength": 0.475,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2315,7 +2315,7 @@
           },
           {
             "sec": 9.35,
-            "strength": 0.382,
+            "strength": 0.384,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -2333,37 +2333,37 @@
           },
           {
             "sec": 11.738,
-            "strength": 0.923,
+            "strength": 0.924,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 12.238,
-            "strength": 0.689,
+            "strength": 0.691,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 12.625,
-            "strength": 0.323,
+            "strength": 0.292,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 13.125,
-            "strength": 0.629,
+            "strength": 0.628,
             "band": "high",
             "suggested_sfx": "ui_pop"
           },
           {
             "sec": 13.525,
-            "strength": 0.575,
+            "strength": 0.576,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 14.375,
-            "strength": 0.727,
+            "strength": 0.726,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -2375,31 +2375,31 @@
           },
           {
             "sec": 16.3,
-            "strength": 0.627,
+            "strength": 0.626,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 17.137,
-            "strength": 0.684,
+            "strength": 0.683,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 17.688,
-            "strength": 0.506,
+            "strength": 0.508,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 18.212,
-            "strength": 0.616,
+            "strength": 0.615,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 18.587,
-            "strength": 0.75,
+            "strength": 0.754,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2411,7 +2411,7 @@
           },
           {
             "sec": 20.325,
-            "strength": 0.324,
+            "strength": 0.326,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2423,19 +2423,19 @@
           },
           {
             "sec": 21.738,
-            "strength": 0.478,
+            "strength": 0.474,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 22.637,
-            "strength": 0.496,
+            "strength": 0.494,
             "band": "high",
             "suggested_sfx": "ui_pop"
           },
           {
             "sec": 23.262,
-            "strength": 0.815,
+            "strength": 0.81,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2453,37 +2453,37 @@
           },
           {
             "sec": 25.325,
-            "strength": 0.679,
+            "strength": 0.677,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 25.863,
-            "strength": 0.57,
+            "strength": 0.568,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 27.163,
-            "strength": 0.278,
+            "strength": 0.28,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 28.438,
-            "strength": 0.727,
+            "strength": 0.726,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 29.4,
-            "strength": 0.581,
+            "strength": 0.591,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
           {
             "sec": 29.788,
-            "strength": 0.335,
+            "strength": 0.317,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2495,13 +2495,13 @@
           },
           {
             "sec": 31.212,
-            "strength": 0.389,
+            "strength": 0.388,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 32.475,
-            "strength": 0.584,
+            "strength": 0.583,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -2513,7 +2513,7 @@
           },
           {
             "sec": 34.0,
-            "strength": 0.576,
+            "strength": 0.583,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
@@ -2543,31 +2543,31 @@
           },
           {
             "sec": 37.138,
-            "strength": 0.634,
+            "strength": 0.635,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 38.513,
-            "strength": 0.353,
+            "strength": 0.352,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 39.3,
-            "strength": 0.306,
+            "strength": 0.304,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 39.737,
-            "strength": 0.441,
+            "strength": 0.442,
             "band": "low",
             "suggested_sfx": "impact_hit"
           },
           {
             "sec": 40.425,
-            "strength": 0.962,
+            "strength": 0.953,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           },
@@ -2591,13 +2591,13 @@
           },
           {
             "sec": 42.562,
-            "strength": 0.468,
+            "strength": 0.487,
             "band": "build",
             "suggested_sfx": "riser"
           },
           {
             "sec": 43.475,
-            "strength": 0.687,
+            "strength": 0.686,
             "band": "mid_wide",
             "suggested_sfx": "whoosh"
           }
@@ -2609,7 +2609,7 @@
         "target_cuts_per_min": 18.0,
         "target_shot_duration_sec": 3.33,
         "hard_cut_ratio": 0.75,
-        "hook_energy_0_2s": 4.66
+        "hook_energy_0_2s": 4.54
       },
       "extraction_method": "opencv_7aspect_v2",
       "landscape_16x9_projection": {
@@ -2620,7 +2620,7 @@
           1080
         ],
         "aspect_scale_factor": 3.16,
-        "text_zone_ratio_16x9": 0.1046,
+        "text_zone_ratio_16x9": 0.1026,
         "safe_zones_16x9": {
           "title_band": [
             0.06,
@@ -2647,26 +2647,26 @@
           "captionMarginX": 140,
           "captionMaxWidthPx": 1100
         },
-        "parallax_travel_scale": 1.527,
-        "scaled_parallax_score": 55.7,
+        "parallax_travel_scale": 1.523,
+        "scaled_parallax_score": 54.7,
         "style_tokens": {
           "hex_codes": [
             "#13141d",
             "#56545b",
-            "#323149",
-            "#4f182c",
-            "#e1e6ee"
+            "#333149",
+            "#e1e6ee",
+            "#686294"
           ],
-          "primary_hex": "#4f182c",
-          "secondary_hex": "#323149",
+          "primary_hex": "#686294",
+          "secondary_hex": "#333149",
           "background_hex": "#13141d",
           "contrast_summary": {
-            "avg_luma": 36.91,
-            "avg_contrast_std": 44.82,
-            "peak_contrast_std": 53.45,
-            "min_contrast_std": 39.3
+            "avg_luma": 36.64,
+            "avg_contrast_std": 44.45,
+            "peak_contrast_std": 53.23,
+            "min_contrast_std": 38.81
           },
-          "dominant_transition": "flash"
+          "dominant_transition": "hard_cut"
         }
       }
     },
@@ -2685,23 +2685,23 @@
         "avg_shot_duration_rendered": 4.08,
         "avg_shot_duration_ref": 4.03,
         "shot_duration_delta_sec": 0.05,
-        "motion_energy_rendered": 4.8,
+        "motion_energy_rendered": 4.75,
         "motion_energy_ref": 20.03,
-        "motion_energy_ratio": 0.24,
-        "edge_density_rendered": 0.06,
+        "motion_energy_ratio": 0.237,
+        "edge_density_rendered": 0.0583,
         "edge_density_ref": 0.1131,
-        "parallax_rendered": 36.5,
+        "parallax_rendered": 35.9,
         "parallax_ref": 62.0,
-        "text_zone_ratio_rendered": 0.1538,
+        "text_zone_ratio_rendered": 0.1509,
         "text_zone_ratio_ref": 0.2336,
-        "contrast_std_rendered": 44.82,
+        "contrast_std_rendered": 44.45,
         "contrast_std_ref": 52.75,
         "sfx_peaks_per_min_rendered": 81.54,
         "sfx_peaks_per_min_ref": 53.07,
         "transition_types_rendered": {
-          "hard_cut": 4,
+          "hard_cut": 5,
           "whip_slide": 0,
-          "scale_punch": 1,
+          "scale_punch": 0,
           "flash": 5
         },
         "transition_types_ref": {
@@ -2710,7 +2710,7 @@
           "scale_punch": 3,
           "flash": 0
         },
-        "palette_overlap_score": 86.7
+        "palette_overlap_score": 84.7
       },
       "viral": {
         "label": "viral",
@@ -2725,23 +2725,23 @@
         "avg_shot_duration_rendered": 4.08,
         "avg_shot_duration_ref": 0.0,
         "shot_duration_delta_sec": null,
-        "motion_energy_rendered": 4.8,
+        "motion_energy_rendered": 4.75,
         "motion_energy_ref": 0.0,
         "motion_energy_ratio": null,
-        "edge_density_rendered": 0.06,
+        "edge_density_rendered": 0.0583,
         "edge_density_ref": 0.0,
-        "parallax_rendered": 36.5,
+        "parallax_rendered": 35.9,
         "parallax_ref": 0.0,
-        "text_zone_ratio_rendered": 0.1538,
+        "text_zone_ratio_rendered": 0.1509,
         "text_zone_ratio_ref": 0.0,
-        "contrast_std_rendered": 44.82,
+        "contrast_std_rendered": 44.45,
         "contrast_std_ref": 0.0,
         "sfx_peaks_per_min_rendered": 81.54,
         "sfx_peaks_per_min_ref": 0.0,
         "transition_types_rendered": {
-          "hard_cut": 4,
+          "hard_cut": 5,
           "whip_slide": 0,
-          "scale_punch": 1,
+          "scale_punch": 0,
           "flash": 5
         },
         "transition_types_ref": {},
@@ -2758,17 +2758,17 @@
     "dualBenchmarks": {
       "driveReference": {
         "status": "scored",
-        "mode": "gemini_full_video_side_by_side",
+        "mode": "gemini_dense_keyframes_fallback",
         "source": "drive_refs(Screenrecording_20261221_163019.mp4)",
         "sliceSecMax": 20,
         "videoUploaded": true,
         "keyframesCount": 10,
-        "fallbackReason": "",
-        "score": 60.0,
+        "fallbackReason": "gemini_video_eval_failed:ServerError:503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': '",
+        "score": 55.0,
         "rubric": {
           "visualStyle": 92.0,
-          "framing": 95.0,
-          "depth3D": 90.0,
+          "framing": 90.0,
+          "depth3D": 88.0,
           "captionHierarchy": 94.0,
           "polish": 91.0
         },
@@ -2781,10 +2781,10 @@
           "blueprint_parity_fail_cap"
         ],
         "concreteFixes": [
-          "Ensure background depth elements have subtle ambient occlusion to separate 3D blocks more clearly from the dark gradient backdrop.",
-          "Refine caption word-highlight bounding box paddings on faster cuts to prevent text clipping."
+          "Refine the 3D parallax on the procedural city blocks to maintain high visual interest across all cuts.",
+          "Ensure caption highlights match the voiceover cadence tightly to avoid any micro-stutters during rapid transitions."
         ],
-        "critiqueSummary": "Exceptional execution of the AI-news short. The presenter avatar (`Presenter2D`) remains completely locked and pristine while the dynamic 3D stages, kinetic headline typography, and structured breakdown modules elevate production quality well above the reference standard. Audio sync is exceptionally tight, with precise beat transitions and clean ducking."
+        "critiqueSummary": "Exceptional adherence to the curated drive reference. The rendered short maintains a pristine 3D spatial aesthetic with dynamic camera angles, clear typography hierarchy, and a fully intact Presenter2D character anchored cleanly at the bottom without obstruction. Motion pacing is crisp and aligns well with the audio beats."
       },
       "liveViralCompetitor": {
         "status": "scored",
@@ -2803,12 +2803,12 @@
         "videoUploaded": false,
         "keyframesCount": 2,
         "fallbackReason": "",
-        "score": 92.5,
+        "score": 90.2,
         "rubric": {
-          "hookClarity2s": 95.0,
-          "pacingCutRhythm": 92.0,
-          "audioEnergy": 90.0,
-          "retentionFeel": 92.0
+          "hookClarity2s": 92.0,
+          "pacingCutRhythm": 90.0,
+          "audioEnergy": 88.0,
+          "retentionFeel": 90.0
         },
         "flags": {
           "flatStaticCardDetected": false,
@@ -2816,10 +2816,10 @@
         },
         "penalties": [],
         "concreteFixes": [
-          "Maintain high beat-sync density for subsequent iterations.",
-          "Ensure background ambient SFX remain subtly ducked under VO peak phrases."
+          "Increase transient punch on SFX hits during module transitions to match competitor kinetic energy",
+          "Add subtle camera zoom-ins on code snippets to further enhance visual engagement"
         ],
-        "critiqueSummary": "Exceptional retention design. The first-2s hook immediately grabs attention with crisp kinetic headline text and strong visual framing. Pacing is dynamic with zero dead holds, perfectly matching the 10.7 cuts/min tempo. Audio mix is clean, beat alignment is rock-solid, and identity anchors remain fully intact without obstruction."
+        "critiqueSummary": "Exceptional short-form execution with a clear 2-second hook, dynamic kinetic typography tightly synced to audio, and full retention of the locked presenter identity. Pacing and cut rhythm maintain steady momentum throughout the 44-second duration."
       }
     },
     "ourKeyframesCount": 10,
@@ -2827,10 +2827,10 @@
     "refKeyframeSource": "drive_refs(Screenrecording_20261221_163019.mp4)+competitor_youtube_frames",
     "frameMotionStats": {
       "frameCount": 10,
-      "meanAbsDiff": 28.49,
-      "histogramDiff": 0.453,
-      "avgContrastStd": 44.6,
-      "avgEdgeDensity": 14.4,
+      "meanAbsDiff": 28.21,
+      "histogramDiff": 0.454,
+      "avgContrastStd": 44.1,
+      "avgEdgeDensity": 14.0,
       "staticSlideshowDetected": false,
       "lowVisualVarietyDetected": false,
       "lowContrastDetected": false
@@ -2850,20 +2850,20 @@
       "blueprint_parity_fail: drive_low_motion_energy:4.8_vs_ref_20.0"
     ],
     "concreteFixes": [
-      "[drive] Ensure background depth elements have subtle ambient occlusion to separate 3D blocks more clearly from the dark gradient backdrop.",
-      "[drive] Refine caption word-highlight bounding box paddings on faster cuts to prevent text clipping.",
-      "[viral] Maintain high beat-sync density for subsequent iterations.",
-      "[viral] Ensure background ambient SFX remain subtly ducked under VO peak phrases.",
+      "[drive] Refine the 3D parallax on the procedural city blocks to maintain high visual interest across all cuts.",
+      "[drive] Ensure caption highlights match the voiceover cadence tightly to avoid any micro-stutters during rapid transitions.",
+      "[viral] Increase transient punch on SFX hits during module transitions to match competitor kinetic energy",
+      "[viral] Add subtle camera zoom-ins on code snippets to further enhance visual engagement",
       "Wire drive_blueprint.json and viral_blueprint.json into Remotion so hard cuts match measured reference cuts/min and motion energy."
     ],
-    "critiqueSummary": "Drive (gemini_full_video_side_by_side): Exceptional execution of the AI-news short. The presenter avatar (`Presenter2D`) remains completely locked and pristine while the dynamic 3D stages, kinetic headline typography, and structured breakdown modules elevate production quality well above the reference standard. Audio sync is exceptionally tight, with precise beat transitions and clean ducking. | Viral (gemini_full_video_vs_ref_keyframes): Exceptional retention design. The first-2s hook immediately grabs attention with crisp kinetic headline text and strong visual framing. Pacing is dynamic with zero dead holds, perfectly matching the 10.7 cuts/min tempo. Audio mix is clean, beat alignment is rock-solid, and identity anchors remain fully intact without obstruction."
+    "critiqueSummary": "Drive (gemini_dense_keyframes_fallback): Exceptional adherence to the curated drive reference. The rendered short maintains a pristine 3D spatial aesthetic with dynamic camera angles, clear typography hierarchy, and a fully intact Presenter2D character anchored cleanly at the bottom without obstruction. Motion pacing is crisp and aligns well with the audio beats. | Viral (gemini_full_video_vs_ref_keyframes): Exceptional short-form execution with a clear 2-second hook, dynamic kinetic typography tightly synced to audio, and full retention of the locked presenter identity. Pacing and cut rhythm maintain steady momentum throughout the 44-second duration."
   },
   "comparison": {
     "ourQuality": {
-      "hookClarity": 90.2,
+      "hookClarity": 88.4,
       "visualPacing": 40.0,
-      "captionReadability": 91.2,
-      "audioMix": 94.5,
+      "captionReadability": 92.2,
+      "audioMix": 93.4,
       "scriptTightness": 80.0,
       "overallScore": 60.0
     },
@@ -2876,14 +2876,15 @@
       "overallScore": 83.8
     },
     "deltas": {
-      "hookClarity": 7.4,
+      "hookClarity": 5.6,
       "visualPacing": -41.6,
-      "captionReadability": 6.4,
-      "audioMix": 7.3,
+      "captionReadability": 7.4,
+      "audioMix": 6.2,
       "scriptTightness": -4.2,
       "overallScore": -23.8
     },
     "weakDimensions": [
+      "hookClarity",
       "visualPacing",
       "scriptTightness"
     ],
@@ -2891,8 +2892,8 @@
     "minDimensionScore": 82.0,
     "minDriveScore": 88.0,
     "minViralScore": 88.0,
-    "driveBenchmarkScore": 60.0,
-    "viralBenchmarkScore": 92.5,
+    "driveBenchmarkScore": 55.0,
+    "viralBenchmarkScore": 90.2,
     "driveBenchmarkPassed": false,
     "viralBenchmarkPassed": true,
     "dualBenchmarksPassed": false,
