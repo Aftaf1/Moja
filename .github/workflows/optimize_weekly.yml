@@ -4,34 +4,108 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 2 * * *'
+  workflow_run:
+    workflows: ["Quality Bootcamp (Sequential Clean-Runner Short + Long)"]
+    types: [completed]
 
 permissions:
   contents: write
+  actions: read
+
+concurrency:
+  group: moja-optimize
+  cancel-in-progress: false
 
 jobs:
   optimize:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check failure-trigger cooldown (6h guard, prevents loops)
+        id: cooldown
+        run: |
+          python3 - <<'EOF'
+          from datetime import datetime, timezone
+          import json, os
+
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+          run_id = os.environ.get("FAILED_RUN_ID", "")
+          path = "state/optimize_cooldown.json"
+          now = datetime.now(timezone.utc)
+          cooldown_hours = 6.0
+
+          data = {}
+          if os.path.exists(path):
+              try:
+                  with open(path, "r", encoding="utf-8") as f:
+                      data = json.load(f) or {}
+              except Exception:
+                  data = {}
+
+          skip = False
+          reason = "scheduled_or_manual"
+          if event_name == "workflow_run":
+              last_iso = str(data.get("lastFailureTriggerAt") or "")
+              last_run = str(data.get("lastFailedRunId") or "")
+              if run_id and run_id == last_run:
+                  skip = True
+                  reason = f"duplicate_run_id:{run_id}"
+              elif last_iso:
+                  try:
+                      last_dt = datetime.fromisoformat(last_iso.replace("Z", "+00:00"))
+                      elapsed_h = (now - last_dt).total_seconds() / 3600.0
+                      if elapsed_h < cooldown_hours:
+                          skip = True
+                          reason = f"cooldown_active:{elapsed_h:.2f}h<{cooldown_hours:.1f}h"
+                  except Exception:
+                      pass
+              if not skip:
+                  reason = f"reacting_to_bootcamp_failure:{run_id or 'unknown'}"
+                  data["lastFailureTriggerAt"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+                  data["lastFailedRunId"] = run_id
+                  os.makedirs(os.path.dirname(path), exist_ok=True)
+                  with open(path, "w", encoding="utf-8") as f:
+                      json.dump(data, f, indent=2)
+                      f.write("\n")
+
+          gh_out = os.environ.get("GITHUB_OUTPUT")
+          if gh_out:
+              with open(gh_out, "a", encoding="utf-8") as f:
+                  f.write(f"skip={str(skip).lower()}\n")
+                  f.write(f"reason={reason}\n")
+          print(f"[optimize_cooldown] event={event_name} skip={skip} reason={reason}")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write(f"### Optimize Agent Trigger Check\n- **Event:** `{event_name}` | **Skip:** `{skip}` | **Reason:** `{reason}`\n\n")
+          EOF
+        env:
+          FAILED_RUN_ID: ${{ github.event.workflow_run.id }}
+
       - name: Set up Python
+        if: steps.cooldown.outputs.skip != 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
       - name: Install FFmpeg
+        if: steps.cooldown.outputs.skip != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
       - name: Install Python Agent Deps
+        if: steps.cooldown.outputs.skip != 'true'
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Run Agent 1 — YouTube Analytics v2 Retention Analyst
+        if: steps.cooldown.outputs.skip != 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -40,6 +114,7 @@ jobs:
           python scripts/retention_agent.py --out state/retention_report.json
 
       - name: Run Agent 2 — Daily Dual-Format Competitor Quality Agent
+        if: steps.cooldown.outputs.skip != 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -63,11 +138,14 @@ jobs:
             --min-drive-score 88 \
             --min-viral-score 88
 
-      - name: Commit updated rules, competitor cache & diagnostic audit back to main
+      - name: Commit updated config rules, cooldown & diagnostic audit back to main (never touches core code)
+        if: steps.cooldown.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/optimization_rules.json config/longform_rules.json data/competitor_refs.json data/pipeline_state.json state/quality_comparison.json reports/latest_audit.md state/retention_report.json
+          for f in config/optimization_rules.json config/longform_rules.json data/competitor_refs.json data/pipeline_state.json state/quality_comparison.json reports/latest_audit.md state/retention_report.json state/optimize_cooldown.json; do
+            [ -e "$f" ] && git add "$f"
+          done
           if ! git diff --cached --quiet; then
             git commit -m "chore(optimize): update daily Shorts & Long-Form rules + audit [skip ci]"
             git pull --rebase origin main || true
@@ -77,6 +155,7 @@ jobs:
           fi
 
       - name: Upload audit report artifact
+        if: steps.cooldown.outputs.skip != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mojawire-daily-audit
@@ -88,4 +167,5 @@ jobs:
             data/pipeline_state.json
             state/quality_comparison.json
             state/retention_report.json
+            state/optimize_cooldown.json
           retention-days: 14

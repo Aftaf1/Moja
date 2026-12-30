@@ -34,9 +34,13 @@ from generate_audio import (
 )
 from generate_sfx import ensure_sfx_library, make_ambient_bed_wav
 
-MAX_WORDS_PER_TTS_CHUNK = 150
+MAX_WORDS_PER_TTS_CHUNK = 220
+FALLBACK_SUBCHUNK_WORDS = 45
 CHAPTER_PAUSE_SEC = 0.35
 SUBCHUNK_PAUSE_SEC = 0.14
+INTER_CHAPTER_COOLDOWN_SEC = 1.2
+INTER_SUBCHUNK_COOLDOWN_SEC = 0.7
+RETRY_BACKOFF_SECS = (2.0, 4.0, 8.0, 14.0, 22.0, 30.0, 30.0)
 
 
 def format_mmss(sec: float) -> str:
@@ -78,18 +82,108 @@ def split_narration_chunks(text: str, max_words: int = MAX_WORDS_PER_TTS_CHUNK) 
     return chunks
 
 
-def synth_chapter_locked(text: str, out_mp3: str) -> list:
-    for attempt in range(1, 7):
-        try:
-            words = asyncio.run(
-                synthesize_full_script(text, out_mp3, LOCKED_VOICE_ID, LOCKED_VOICE_RATE, LOCKED_VOICE_PITCH)
+def _synth_single_attempt(text: str, out_mp3: str) -> list:
+    words = asyncio.run(
+        synthesize_full_script(text, out_mp3, LOCKED_VOICE_ID, LOCKED_VOICE_RATE, LOCKED_VOICE_PITCH)
+    )
+    if probe_duration(out_mp3) > 0.35 and words:
+        return words
+    raise RuntimeError("Empty or short TTS output returned")
+
+
+def _synth_via_small_subchunks(text: str, out_mp3: str, synth_attempt_fn=None) -> list:
+    """Fallback when a full chapter hits Edge-TTS 1006: synthesize <=45-word chunks and concat with ffmpeg."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg required for sub-chunk TTS fallback.")
+    attempt_fn = synth_attempt_fn or _synth_single_attempt
+    parts = split_narration_chunks(text, max_words=FALLBACK_SUBCHUNK_WORDS)
+    if len(parts) <= 1:
+        raise RuntimeError("Cannot subdivide single short chunk further.")
+
+    tmpdir = tempfile.mkdtemp(prefix="moja_tts_fb_")
+    try:
+        concat_wavs = []
+        merged_words = []
+        cursor = 0.0
+        pause_wav = os.path.join(tmpdir, "p.wav")
+        _make_silence_wav(ffmpeg, pause_wav, 0.12)
+        for p_idx, p_txt in enumerate(parts):
+            p_mp3 = os.path.join(tmpdir, f"p_{p_idx}.mp3")
+            p_wav = os.path.join(tmpdir, f"p_{p_idx}.wav")
+            w_raw = None
+            last_err = None
+            for sub_try in range(1, 5):
+                try:
+                    w_raw = attempt_fn(p_txt, p_mp3)
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    print(f"WARN: fallback subchunk {p_idx + 1}/{len(parts)} try {sub_try}/4 failed: {exc}")
+                    if sub_try < 4:
+                        _t.sleep(min(20.0, 2.5 * sub_try))
+            if not w_raw:
+                raise RuntimeError(f"Sub-chunk {p_idx + 1}/{len(parts)} failed with locked voice {LOCKED_VOICE_ID}: {last_err}")
+            subprocess.run(
+                [ffmpeg, "-y", "-i", p_mp3, "-ar", str(SAMPLE_RATE), "-ac", "1", "-c:a", "pcm_s16le", p_wav],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
-            if probe_duration(out_mp3) > 0.5 and words:
+            dur = probe_duration(p_wav)
+            if dur <= 0.1:
+                raise RuntimeError(f"Sub-chunk WAV empty: {p_idx + 1}")
+            for w in w_raw:
+                ws = min(max(0.0, float(w.get("start") or 0.0)), max(0.0, dur - 0.04))
+                we = min(max(ws + 0.04, float(w.get("end") or ws + 0.08)), dur)
+                merged_words.append({"word": w["word"], "start": round(cursor + ws, 3), "end": round(cursor + we, 3)})
+            concat_wavs.append(p_wav)
+            cursor += dur
+            if p_idx < len(parts) - 1:
+                concat_wavs.append(pause_wav)
+                cursor += 0.12
+                _t.sleep(INTER_SUBCHUNK_COOLDOWN_SEC)
+
+        list_txt = os.path.join(tmpdir, "list.txt")
+        with open(list_txt, "w", encoding="utf-8") as f:
+            for wp in concat_wavs:
+                f.write(f"file '{wp}'\n")
+        merged_wav = os.path.join(tmpdir, "merged.wav")
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", list_txt, "-c", "copy", merged_wav],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            [ffmpeg, "-y", "-i", merged_wav, "-ar", str(SAMPLE_RATE), "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", out_mp3],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        return merged_words
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def synth_chapter_locked(text: str, out_mp3: str, synth_attempt_fn=None, sleep_fn=None) -> list:
+    attempt_fn = synth_attempt_fn or _synth_single_attempt
+    sleeper = sleep_fn or _t.sleep
+    max_attempts = len(RETRY_BACKOFF_SECS) + 1
+    disconnect_hits = 0
+    for attempt in range(1, max_attempts + 1):
+        try:
+            words = attempt_fn(text, out_mp3)
+            if words:
                 return words
         except Exception as exc:
-            print(f"WARN: locked voice chapter attempt {attempt}/6 failed: {exc}")
-        if attempt < 6:
-            _t.sleep(min(6.0, 1.2 * attempt))
+            err_s = str(exc)
+            print(f"WARN: locked voice chapter attempt {attempt}/{max_attempts} failed: {err_s}")
+            if "1006" in err_s or "closed the connection" in err_s.lower() or "rate" in err_s.lower():
+                disconnect_hits += 1
+        # After 3 disconnects on a longer chapter, drop to small <=45-word sentence chunks with cooldowns
+        if disconnect_hits >= 3 and len(text.split()) > FALLBACK_SUBCHUNK_WORDS:
+            try:
+                print(f"  Switching chapter to <= {FALLBACK_SUBCHUNK_WORDS}-word sub-chunk fallback (locked voice {LOCKED_VOICE_ID})...")
+                return _synth_via_small_subchunks(text, out_mp3, synth_attempt_fn=attempt_fn)
+            except Exception as fb_exc:
+                print(f"WARN: sub-chunk fallback failed ({fb_exc}); continuing chapter backoff retries...")
+        if attempt < max_attempts:
+            sleeper(RETRY_BACKOFF_SECS[attempt - 1])
     raise RuntimeError(f"Failed to synthesize long-form chapter with locked voice {LOCKED_VOICE_ID}.")
 
 
@@ -205,6 +299,8 @@ def build_chunked_longform_audio(
                 f"  Synthesized {ch['label']} ({ch['timestamp']}, {cursor - ch_start:.1f}s, "
                 f"{len(sub_chunks)} chunk(s)) with {LOCKED_VOICE_ID}"
             )
+            if chunk_synth_fn is None and idx < len(chapters) - 1:
+                _t.sleep(INTER_CHAPTER_COOLDOWN_SEC)
 
         if not concat_wavs:
             raise RuntimeError("No chapter audio chunks produced.")

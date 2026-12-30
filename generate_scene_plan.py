@@ -64,6 +64,58 @@ CONSUMER_IMPACT_PROMPT_RULE = (
     "'UNTIL NOW NONE'."
 )
 
+PLAIN_ENGLISH_JARGON_RULE = (
+    "PLAIN-ENGLISH JARGON RULE: Never drop technical jargon without translating it right "
+    "away in everyday words a non-coder understands on the first listen (for example: "
+    "'vulnerability' -> 'security flaw, a weak spot attackers can abuse'; "
+    "'exploit' -> 'trick that abuses a flaw'; 'backdoor' -> 'secret hidden entry'; "
+    "'zero-day' -> 'brand-new flaw with no fix yet'; 'trojan' -> 'harmful app disguised as normal'; "
+    "'malware' -> 'harmful software'; 'inference' -> 'running the AI to answer'; "
+    "'latency' -> 'wait time before it replies'; 'open-weight' -> 'free to download and run yourself')."
+)
+
+JARGON_PLAIN_MAP = {
+    "vulnerability": "a weak spot in software attackers can abuse",
+    "trojan": "hidden harmful software disguised as a normal app",
+    "malware": "harmful software meant to steal data or break in",
+    "backdoor": "a secret hidden entry that skips security checks",
+    "zero-day": "a brand-new security flaw with no fix ready yet",
+    "exploit": "a trick that abuses a software flaw",
+    "rate limit": "a cap that blocks you after too many requests",
+    "open-weight": "free to download and run yourself",
+    "inference": "running the AI to get an answer",
+    "latency": "the wait time before an app responds",
+    "hallucination": "an AI making up a wrong answer confidently",
+    "benchmark": "a standardized speed or accuracy test",
+}
+
+
+def explain_unexplained_jargon(text: str, script_context: str = "") -> str:
+    """Append or substitute concise plain-English phrasing when jargon appears unexplained."""
+    if not text:
+        return text
+    ctx_low = (script_context or text).lower()
+    explainer_cues = (
+        "meaning ", "which means", "basically ", "in other words", "weak spot",
+        "harmful software", "hidden entry", "security flaw", "wait time",
+        "free to download", "standardized speed", "making up a wrong",
+        "trick that abuses", "cap that blocks", "no fix ready",
+    )
+    out = text
+    for term, plain in JARGON_PLAIN_MAP.items():
+        pat = re.compile(rf"\b({re.escape(term)})\b", re.I)
+        if not pat.search(out):
+            continue
+        gloss_words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("that", "with", "into", "from", "your", "this")]
+        already_explained = any(c in ctx_low for c in explainer_cues) or sum(1 for w in gloss_words if w in ctx_low) >= 2
+        if already_explained:
+            continue
+        # Only explain once per call so copy stays tight and natural
+        out = pat.sub(lambda m: f"{m.group(1)} ({plain})", out, count=1)
+        ctx_low += f" {plain}"
+    return out
+
+
 STATE_PATH = "state/last_render.json"
 
 DEFAULT_OPT_RULES = {
@@ -2572,6 +2624,18 @@ def build_storyboard(
     except Exception:
         pass
 
+    # Deterministic plain-English jargon check (explains terms like 'vulnerability' once so clarity never drops)
+    full_ctx = " ".join(str(b.get("narration") or "") for b in beats)
+    for b_idx, b in enumerate(beats):
+        raw_n = str(b.get("narration") or "")
+        fixed_n = explain_unexplained_jargon(raw_n, script_context=full_ctx)
+        if fixed_n != raw_n:
+            b["narration"] = fixed_n
+            if b_idx < len(segments):
+                segments[b_idx]["text"] = fixed_n
+            full_ctx += f" {fixed_n}"
+    all_words = " ".join(s["text"] for s in segments).split()
+
     plan = {
         "format": "short",
         "generatedAt": generated_at,
@@ -2582,6 +2646,7 @@ def build_storyboard(
         "groundingRule": GROUNDING_PROMPT_RULE,
         "cardDedupRule": CARD_DEDUP_PROMPT_RULE,
         "consumerImpactRule": CONSUMER_IMPACT_PROMPT_RULE,
+        "plainEnglishJargonRule": PLAIN_ENGLISH_JARGON_RULE,
         "hookStyle": hook_style,
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],

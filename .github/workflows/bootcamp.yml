@@ -18,7 +18,8 @@ on:
         default: false
         type: boolean
   schedule:
-    - cron: '*/30 * * * *'
+    # Once daily at 03:00 UTC (1h after Daily Self-Optimization Agent, 3h before Daily Run)
+    - cron: '0 3 * * *'
 
 permissions:
   contents: write
@@ -395,6 +396,36 @@ jobs:
             state/editor_chief_long_report.json
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Log bootcamp-long editor_chief & Vision Critic summary
+        if: always() && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true')
+        run: |
+          python3 - <<'EOF'
+          import json, os
+
+          ec = json.load(open("state/editor_chief_long_report.json")) if os.path.exists("state/editor_chief_long_report.json") else {}
+          vc = json.load(open("state/quality_comparison.json")) if os.path.exists("state/quality_comparison.json") else {}
+          sb = json.load(open("longform_storyboard.json")) if os.path.exists("longform_storyboard.json") else {}
+          mp4_ok = os.path.exists("output/bootcamp_long.mp4")
+          mp4_mb = round(os.path.getsize("output/bootcamp_long.mp4") / (1024 * 1024), 2) if mp4_ok else 0.0
+          comp = (vc.get("comparison") or {}) if isinstance(vc, dict) else {}
+          our_q = (comp.get("ourQuality") or {}) if isinstance(comp, dict) else {}
+          align = (ec.get("audioScriptAlignment") or {}) if isinstance(ec, dict) else {}
+          lines = [
+              "### bootcamp-long Diagnostic Summary (`MainLong.tsx`)",
+              f"- **Rendered MP4:** `{'OK' if mp4_ok else 'MISSING'}` (`{mp4_mb} MB`, storyboard duration=`{sb.get('durationSeconds', 'n/a')}s`, audioProbe=`{(sb.get('audioProbe') or {}).get('durationSec', 'n/a')}s`)",
+              f"- **Editor-in-Chief (`long`):** `{ec.get('overallScore', 'n/a')}/10` (journalismPassed=`{ec.get('journalismPassed', 'n/a')}`, hardFails=`{len(ec.get('hardFails') or [])}`)",
+              f"- **Audio/Script Alignment:** passed=`{align.get('passed', 'n/a')}` (`audio={align.get('audioDurationSec', 'n/a')}s`, `lastWord={align.get('lastWordEndSec', 'n/a')}s`)",
+              f"- **Vision Critic Snapshot:** overall=`{our_q.get('overallScore', 'n/a')}/100` (passedTarget=`{comp.get('passedTarget', 'n/a')}`)",
+          ]
+          for hf in ec.get("hardFails") or []:
+              lines.append(f"  - HARD FAIL: {hf}")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n\n")
+          print("\n".join(lines))
+          EOF
 
       - name: Commit approved ready_queue/long/ items (<=45MB only) & long report
         if: always() && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.finalized_long != 'true')

@@ -59,50 +59,69 @@ export const KineticHookSlam: React.FC<CommonBlockProps> = ({
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#facc15");
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#070b18");
   const slam = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
-  const scale = interpolate(slam, [0, 1], [1.14, 1.0]);
+  const scale = interpolate(slam, [0, 1], [1.14, 1.0]) + Math.sin(t * 2.8) * 0.025;
   const slashShift = interpolate(slam, [0, 1], [-180, 0]);
+  const sweepX = ((t * 58) % 140) - 20;
 
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(circle at 50% 34%, ${primary}cc 0%, ${bg} 56%, #02040a 100%)`,
+        background: `radial-gradient(circle at ${(50 + Math.sin(t * 2.2) * 20).toFixed(1)}% ${(34 + Math.cos(t * 1.9) * 14).toFixed(1)}%, ${primary}d8 0%, ${secondary}38 30%, ${bg} 62%, #02040a 100%)`,
         overflow: "hidden",
         transform: `scale(${scale.toFixed(4)})`,
       }}
     >
-      {/* Diagonal kinetic impact bands */}
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            top: -120 + i * 380,
-            left: -260 + slashShift * (i % 2 === 0 ? 1 : -1),
-            width: 1620,
-            height: i % 2 === 0 ? 110 : 62,
-            transform: `rotate(${i % 2 === 0 ? -14 : 11}deg)`,
-            background:
-              i % 2 === 0
-                ? `linear-gradient(90deg, transparent 0%, ${primary}55 48%, ${secondary}38 100%)`
-                : `linear-gradient(90deg, ${secondary}44 0%, transparent 72%)`,
-            opacity: 0.72,
-          }}
-        />
-      ))}
-      {/* Expanding shockwave ring on frame 0 of slam */}
+      {/* Diagonal kinetic impact bands with continuous parallax glide */}
+      {[0, 1, 2, 3, 4].map((i) => {
+        const dir = i % 2 === 0 ? 1 : -1;
+        const glide = (((t * 190 * dir) + i * 240) % 520) - 260;
+        return (
+          <div
+            key={i}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: -120 + i * 320,
+              left: -320 + slashShift * dir + glide,
+              width: 1780,
+              height: i % 2 === 0 ? 124 : 74,
+              transform: `rotate(${i % 2 === 0 ? -14 : 11}deg)`,
+              background:
+                i % 2 === 0
+                  ? `linear-gradient(90deg, transparent 0%, ${primary}72 46%, ${secondary}55 100%)`
+                  : `linear-gradient(90deg, ${secondary}60 0%, ${primary}28 52%, transparent 82%)`,
+              opacity: 0.78,
+            }}
+          />
+        );
+      })}
+      {/* Sweeping vertical accent light bar */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: -80,
+          bottom: -80,
+          left: `${sweepX.toFixed(1)}%`,
+          width: 180,
+          transform: "skewX(-18deg)",
+          background: `linear-gradient(90deg, transparent, ${secondary}44, transparent)`,
+          pointerEvents: "none",
+        }}
+      />
+      {/* Expanding shockwave ring pulsing smoothly across block */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           left: "50%",
           top: "33%",
-          width: 240 + Math.min(18, framesSinceCut) * 56,
-          height: 240 + Math.min(18, framesSinceCut) * 56,
+          width: 240 + ((framesSinceCut * 48) % 980),
+          height: 240 + ((framesSinceCut * 48) % 980),
           borderRadius: "50%",
           transform: "translate(-50%, -50%)",
           border: `5px solid ${secondary}`,
-          opacity: Math.max(0, 0.85 - framesSinceCut / 18),
+          opacity: Math.max(0, 0.85 - (((framesSinceCut * 48) % 980) / 1080)),
         }}
       />
       {/* Corner reticle lines for punchy editorial framing */}
@@ -111,9 +130,9 @@ export const KineticHookSlam: React.FC<CommonBlockProps> = ({
         style={{
           position: "absolute",
           inset: 34,
-          border: `2px solid ${primary}44`,
+          border: `2px solid ${primary}55`,
           borderRadius: 28,
-          boxShadow: `inset 0 0 ${60 + Math.sin(t * 6) * 18}px ${primary}33`,
+          boxShadow: `inset 0 0 ${68 + Math.sin(t * 6.5) * 26}px ${primary}44`,
         }}
       />
       {cutFlash > 0.02 && (
@@ -162,9 +181,9 @@ const GlbAssetMesh: React.FC<{ publicPath: string; timeSec: number }> = ({ publi
   return (
     <primitive
       object={sceneObj}
-      position={[0, -0.35, 0]}
-      rotation={[0.16, timeSec * 0.38, 0]}
-      scale={0.88}
+      position={[Math.sin(timeSec * 0.95) * 0.22, -0.35 + Math.sin(timeSec * 1.8) * 0.14, 0]}
+      rotation={[0.16 + Math.sin(timeSec * 0.7) * 0.08, timeSec * 0.85, 0]}
+      scale={0.9}
     />
   );
 };
@@ -184,7 +203,7 @@ const ProceduralIsoTowers: React.FC<{ primary: string; secondary: string; bg: st
   }, []);
 
   return (
-    <group rotation={[0.16, Math.sin(timeSec * 0.45) * 0.28 + timeSec * 0.08, 0]}>
+    <group rotation={[0.16, Math.sin(timeSec * 0.65) * 0.34 + timeSec * 0.18, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.9, 0]}>
         <planeGeometry args={[18, 18]} />
         <meshStandardMaterial color={bg} metalness={0.65} roughness={0.22} />
@@ -194,7 +213,7 @@ const ProceduralIsoTowers: React.FC<{ primary: string; secondary: string; bg: st
         <meshBasicMaterial color={primary} transparent opacity={0.85} />
       </mesh>
       {towers.map((tw) => {
-        const pulseH = tw.h + Math.sin(timeSec * 2.1 + tw.idx * 0.9) * 0.22;
+        const pulseH = tw.h + Math.sin(timeSec * 2.9 + tw.idx * 0.9) * 0.32;
         const capColor = tw.primary ? primary : secondary;
         return (
           <group key={tw.idx} position={[tw.x, -1.9 + pulseH / 2, tw.z]}>
@@ -237,17 +256,28 @@ export const Perspective3DStage: React.FC<CommonBlockProps> = ({
   const glbAssets = assets.filter((a) => a.kind === "glb");
   const glbAsset = glbAssets.length > 0 ? glbAssets[Math.abs(block.index) % glbAssets.length] : undefined;
   const punch = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
-  const camZoom = interpolate(punch, [0, 1], [1.08, 1.0]);
+  const camZoom = interpolate(punch, [0, 1], [1.08, 1.0]) + Math.sin(t * 2.0) * 0.024;
+  const lightAngle = 140 + Math.sin(t * 1.1) * 48;
   const loopFrames = Math.max(fps * 4, Math.round(fps * 8));
 
   return (
     <AbsoluteFill
       style={{
-        background: `linear-gradient(160deg, ${bg} 0%, #050a18 48%, ${primary}38 100%)`,
+        background: `linear-gradient(${lightAngle.toFixed(1)}deg, ${bg} 0%, ${secondary}38 34%, #050a18 58%, ${primary}55 100%)`,
         overflow: "hidden",
         transform: `scale(${camZoom.toFixed(4)})`,
       }}
     >
+      {/* Animated depth orb sweep behind 3D stage */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(circle 420px at ${(50 + Math.sin(t * 1.7) * 28).toFixed(1)}% ${(38 + Math.cos(t * 1.3) * 14).toFixed(1)}%, ${primary}58 0%, transparent 70%)`,
+          pointerEvents: "none",
+        }}
+      />
       {videoAsset ? (
         <Loop durationInFrames={loopFrames}>
           <OffthreadVideo
@@ -260,19 +290,19 @@ export const Perspective3DStage: React.FC<CommonBlockProps> = ({
         <ThreeCanvas
           width={width}
           height={height}
-          camera={{ position: [0, 2.2, 8.2], fov: 46 }}
+          camera={{ position: [Math.sin(t * 0.8) * 0.65, 2.2 + Math.cos(t * 0.7) * 0.25, 8.2], fov: 46 }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
           style={{ width: "100%", height: "100%" }}
         >
-          <ambientLight intensity={0.72} />
-          <pointLight position={[-4.5, 5, 5]} intensity={36} color={primary} />
-          <pointLight position={[4.5, 4, 3]} intensity={28} color={secondary} />
-          <directionalLight position={[0, 6, 4]} intensity={1.25} color="#f8fafc" />
+          <ambientLight intensity={0.78} />
+          <pointLight position={[-4.5, 5, 5]} intensity={40} color={primary} />
+          <pointLight position={[4.5, 4, 3]} intensity={32} color={secondary} />
+          <directionalLight position={[0, 6, 4]} intensity={1.3} color="#f8fafc" />
           {glbAsset ? (
             <>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.05, 0]}>
                 <ringGeometry args={[2.3, 2.48, 48]} />
-                <meshBasicMaterial color={primary} transparent opacity={0.75} />
+                <meshBasicMaterial color={primary} transparent opacity={0.8} />
               </mesh>
               <GlbAssetMesh key={glbAsset.publicPath} publicPath={glbAsset.publicPath} timeSec={t} />
             </>
@@ -308,6 +338,7 @@ export const DataSplitScene: React.FC<CommonBlockProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const t = frame / Math.max(1, fps);
   const dp = driveBlueprint?.dominant_palette;
   const primary = pickHex([block.accentHex, dp?.primary_hex, palette.primary], "#34d399");
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#38bdf8");
@@ -315,6 +346,8 @@ export const DataSplitScene: React.FC<CommonBlockProps> = ({
   const textRatio = Math.max(0.28, Math.min(0.62, 0.34 + (driveBlueprint?.typography_zones?.text_zone_ratio || 0.12)));
   const slide = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 8, config: { damping: 18, stiffness: 360, mass: 0.48 } });
   const splitX = Math.round((1 - textRatio) * 100);
+  const drift = Math.sin(t * 1.9 + block.index) * 14;
+  const ribbonX = ((t * 62) % 150) - 25;
   const bars = viralBlueprint?.motion_energy_curve?.slice(0, 8) || [];
 
   return (
@@ -325,10 +358,10 @@ export const DataSplitScene: React.FC<CommonBlockProps> = ({
           position: "absolute",
           top: 0,
           bottom: 0,
-          left: 0,
-          width: `${splitX}%`,
-          background: `linear-gradient(180deg, ${primary}78 0%, ${bg} 78%)`,
-          transform: `translateX(${interpolate(slide, [0, 1], [-80, 0]).toFixed(1)}px)`,
+          left: -18,
+          width: `calc(${splitX}% + 18px)`,
+          background: `linear-gradient(${(180 + Math.sin(t * 1.4) * 20).toFixed(1)}deg, ${primary}88 0%, ${bg} 78%)`,
+          transform: `translateX(${(interpolate(slide, [0, 1], [-80, 0]) + drift * 0.45).toFixed(1)}px)`,
         }}
       />
       {/* Right contrasting metric panel */}
@@ -337,40 +370,58 @@ export const DataSplitScene: React.FC<CommonBlockProps> = ({
           position: "absolute",
           top: 0,
           bottom: 0,
-          right: 0,
-          width: `${100 - splitX}%`,
-          background: `linear-gradient(200deg, ${secondary}66 0%, #050a14 82%)`,
-          borderLeft: `3px solid ${primary}aa`,
-          transform: `translateX(${interpolate(slide, [0, 1], [80, 0]).toFixed(1)}px)`,
+          right: -18,
+          width: `calc(${100 - splitX}% + 18px)`,
+          background: `linear-gradient(200deg, ${secondary}78 0%, #050a14 82%)`,
+          borderLeft: `3px solid ${primary}bb`,
+          transform: `translateX(${(interpolate(slide, [0, 1], [80, 0]) - drift * 0.45).toFixed(1)}px)`,
         }}
       />
-      {/* Motion energy bars pulled directly from blueprint */}
+      {/* Traveling diagonal accent light ribbon */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: -80,
+          bottom: -80,
+          left: `${ribbonX.toFixed(1)}%`,
+          width: 190,
+          transform: "skewX(-20deg)",
+          background: `linear-gradient(90deg, transparent, ${primary}3f, ${secondary}34, transparent)`,
+          pointerEvents: "none",
+        }}
+      />
+      {/* Live-animated motion energy bars pulled from blueprint */}
       <div
         style={{
           position: "absolute",
           left: 48,
           right: 48,
           bottom: 80,
-          height: 150,
+          height: 170,
           display: "flex",
           alignItems: "flex-end",
           gap: 14,
-          opacity: 0.34,
+          opacity: 0.48,
           pointerEvents: "none",
         }}
       >
         {(bars.length > 0 ? bars : Array.from({ length: 8 }, (_, i) => ({ motion_energy: 30 + ((i * 23) % 60) }))).map(
-          (b, i) => (
-            <div
-              key={i}
-              style={{
-                flex: 1,
-                height: `${Math.max(18, Math.min(100, Number(b.motion_energy) || 32))}%`,
-                borderRadius: 10,
-                background: i % 2 === 0 ? primary : secondary,
-              }}
-            />
-          )
+          (b, i) => {
+            const baseH = Math.max(22, Math.min(82, Number(b.motion_energy) || 40));
+            const liveH = Math.max(16, Math.min(100, baseH + Math.sin(t * 4.4 + i * 0.8) * 18));
+            return (
+              <div
+                key={i}
+                style={{
+                  flex: 1,
+                  height: `${liveH.toFixed(1)}%`,
+                  borderRadius: 10,
+                  background: i % 2 === 0 ? primary : secondary,
+                }}
+              />
+            );
+          }
         )}
       </div>
       {cutFlash > 0.02 && (
@@ -398,14 +449,17 @@ export const SpotlightCropScene: React.FC<CommonBlockProps> = ({
   const secondary = pickHex([dp?.secondary_hex, palette.secondary], "#fbbf24");
   const bg = pickHex([dp?.background_hex, palette.bgBot], "#09060e");
   const punch = spring({ frame: Math.max(0, framesSinceCut), fps, durationInFrames: 7, config: { damping: 18, stiffness: 360, mass: 0.48 } });
-  const zoom = interpolate(punch, [0, 1], [1.07, 1.0]) * interpolate(Math.min(45, framesSinceCut), [0, 45], [1.0, 1.06]);
-  const spotX = 50 + Math.sin(t * 1.6 + block.index) * 26;
-  const spotY = 30 + Math.cos(t * 1.2 + block.index) * 10;
+  const zoom = (interpolate(punch, [0, 1], [1.08, 1.0]) * interpolate(Math.min(45, framesSinceCut), [0, 45], [1.0, 1.07])) + Math.sin(t * 2.4) * 0.02;
+  const spotX = 50 + Math.sin(t * 2.1 + block.index) * 32;
+  const spotY = 30 + Math.cos(t * 1.6 + block.index) * 16;
+  const spot2X = 50 - Math.sin(t * 1.8 + block.index * 0.7) * 30;
+  const spot2Y = 66 + Math.sin(t * 1.4) * 14;
+  const ringDeg = (t * 42) % 360;
 
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(circle 480px at ${spotX.toFixed(1)}% ${spotY.toFixed(1)}%, ${primary}cc 0%, ${secondary}55 34%, ${bg} 78%)`,
+        background: `radial-gradient(circle 480px at ${spotX.toFixed(1)}% ${spotY.toFixed(1)}%, ${primary}d8 0%, ${secondary}58 34%, transparent 74%), radial-gradient(circle 420px at ${spot2X.toFixed(1)}% ${spot2Y.toFixed(1)}%, ${secondary}70 0%, ${primary}28 38%, ${bg} 82%)`,
         overflow: "hidden",
         transform: `scale(${zoom.toFixed(4)})`,
       }}
@@ -431,8 +485,8 @@ export const SpotlightCropScene: React.FC<CommonBlockProps> = ({
           width: 960,
           height: 960,
           borderRadius: "50%",
-          transform: "translate(-50%, -50%)",
-          border: `2px dashed ${secondary}44`,
+          transform: `translate(-50%, -50%) rotate(${ringDeg.toFixed(1)}deg)`,
+          border: `3px dashed ${secondary}58`,
         }}
       />
       {cutFlash > 0.02 && (

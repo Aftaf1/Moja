@@ -348,6 +348,37 @@ def apply_bootcamp_step(
     rules = _load_json(shorts_rules_path, {})
     drive_status = _load_json(drive_sync_status_path, {}) if drive_sync_status_path else {}
 
+    # Respect finalized=true: never overwrite optimization_rules.json or regress passing state.
+    if state.get("finalized") is True:
+        write_github_outputs(
+            {
+                "passed": "true",
+                "finalized": "true",
+                "skipped_finalized": "true",
+                "best_score": state.get("best_score", ""),
+                "new_best": "false",
+            }
+        )
+        append_step_summary(
+            [
+                "### Self-Coder Local Bootcamp Summary",
+                "- **Status:** **FINALIZED (`finalized=true`)** — preserved winning `config/optimization_rules.json` and `best_config` without overwriting or regressing.",
+                f"- **Best Score Preserved:** `{state.get('best_score')}` (iteration `#{state.get('best_iteration')}`)",
+            ]
+        )
+        return {
+            "iteration": int(state.get("iteration", 0)),
+            "passed": True,
+            "finalized": True,
+            "skippedBecauseFinalized": True,
+            "mode": state.get("mode", "daily"),
+            "ourScore": state.get("lastOverallScore"),
+            "best_score": state.get("best_score"),
+            "newBest": False,
+            "edits": [],
+            "weakDimensions": [],
+        }
+
     # Never allow callers or stale state files to lower locked quality floors.
     tgt = max(LOCKED_TARGET_SCORE, float(target_score if target_score is not None else state.get("targetQualityScore", LOCKED_TARGET_SCORE)))
     min_dim = max(LOCKED_MIN_DIM_SCORE, float(min_dim_score if min_dim_score is not None else state.get("minDimensionScore", LOCKED_MIN_DIM_SCORE)))
