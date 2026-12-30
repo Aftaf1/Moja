@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Never stitch raw verbatim quotes out of order; summarize the narrative arc clearly for a casual listener.",
-    "Ensure the call-to-action directly reflects the core issue of the story (unannounced censorship & account bans, not data privacy controls).",
     "Tell stories in chronological order: introduce the subject and action before delivering the punchline or account ban.",
     "Do not mix distinct narrative threads (e.g., the blog author's background vs. the startup case study) without clear transitions.",
     "Ensure visual card metadata reflects beat-specific facts rather than repeating generic placeholders across multiple cards.",
@@ -121,7 +119,9 @@
     "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
     "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies.",
     "Never read raw markdown filenames like CONTRIBUTING.md or SECURITY.md aloud as conversational narration.",
-    "Ensure the script accurately reflects the core subject of the article (Marlin-4B AI model) rather than hallucinating unrelated company updates (Mistral)."
+    "Ensure the script accurately reflects the core subject of the article (Marlin-4B AI model) rather than hallucinating unrelated company updates (Mistral).",
+    "Never read raw markdown file names like CONTRIBUTING.md or folder paths like eval_results/ aloud in a news script.",
+    "Ensure the script accurately reflects the core breakthrough of the source text rather than confusing baseline model names for the main subject."
   ],
-  "updatedAt": "2026-12-30T06:28:17Z"
+  "updatedAt": "2026-12-30T06:58:35Z"
 }

@@ -1,35 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:none",
+  "last_bottleneck_key": "editor_chief/scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T214027Z-10",
-      "timestamp": "2026-12-28T21:40:27Z",
-      "modelUsed": "gemini-3.5-flash-lite",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "scriptwriter",
-      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": 6,
-      "cooldownActive": false,
-      "diagnosis": "Scriptwriter produced sentences that cut off mid-clause ('into the apps and services built.', 'way and more.') and triggered editor_chief hard fails for card duplication and low overall score (5.8).",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Never trim narration sentences mid-clause; ensure every sentence forms a complete, grammatically sound thought."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "skipped_streak",
-      "scoreBefore": 67.0,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=5.8/10 (hardFails=1)"
-    },
     {
       "id": "sup-20261228T223918Z-11",
       "timestamp": "2026-12-28T22:39:18Z",
@@ -1062,6 +1035,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.82/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261230T065837Z-31",
+      "timestamp": "2026-12-30T06:58:37Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "editor_chief/scriptwriter",
+      "bottleneckKey": "editor_chief/scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 3,
+      "cooldownActive": false,
+      "diagnosis": "editor_chief blocked script (6.91/10): Unexplained technical jargon for non-coders: vulnerability.; Never read raw markdown file names like CONTRIBUTING.md or folder paths like eval_results/ aloud in a news script.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Unexplained technical jargon for non-coders: vulnerability."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 65.0,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.91/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1080,5 +1080,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-30T06:28:20Z"
+  "updatedAt": "2026-12-30T06:58:37Z"
 }
