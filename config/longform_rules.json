@@ -10,19 +10,19 @@
     60,
     90
   ],
-  "titleFormula": "{theme_hook} - {count} Critical Shifts ({year})",
+  "titleFormula": "{theme_hook}: {count} AI Shifts Explained ({year})",
   "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.55,
+  "splitRatio": 0.52,
   "hostPosition": "left",
   "chapterRhythm": {
-    "introHookSec": 24,
+    "introHookSec": 22,
     "chapterBeatSec": 75,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 24,
+    "durationSec": 22,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -34,27 +34,27 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#f7f4ec",
-    "accentPrimary": "#ff5c28",
+    "dominantBg": "#f4f1ea",
+    "accentPrimary": "#ff5722",
     "accentSecondary": "#111111",
     "highContrast": true,
     "contrastStd": 80.1,
     "textWordCountMax": 3,
-    "emotion": "skeptical",
-    "focalPoint": "The man touching his glasses and looking intently at the viewer, alongside the bright orange 'Dead' badge.",
+    "emotion": "Skeptical, inquisitive, and provocative",
+    "focalPoint": "The man adjusting his glasses and the bold orange 'Dead' text box",
     "layout": "split_right_text_left_host",
-    "badgeText": "DEAD (?)"
+    "badgeText": "DEAD?"
   },
   "visualStyle": {
     "layoutTemplate": "stacked_comparison",
-    "splitRatio": 0.55,
+    "splitRatio": 0.52,
     "hostPosition": "left",
     "backgroundPreset": "ambient_glow_mesh",
-    "dominantBg": "#f7f4ec",
-    "accentPrimary": "#ff5c28",
+    "dominantBg": "#f4f1ea",
+    "accentPrimary": "#ff5722",
     "accentSecondary": "#111111",
     "glowIntensity": 0.8,
-    "vignetteOpacity": 0.35,
+    "vignetteOpacity": 0.3,
     "maxMicroFrameHoldSec": 4.5,
     "visualChangeSec": 4.5,
     "cutRhythm": "punchy",
@@ -62,12 +62,12 @@
     "panDirection": "alternating",
     "cameraShakeOnImpact": true,
     "cardEntranceStyle": "spring_punch",
-    "transitionStyle": "whip_slide",
+    "transitionStyle": "blur_swap",
     "svgStrokeDraw": true,
     "particleBurstOnTransition": false,
     "fontStyle": "editorial_tight",
-    "captionAnimation": "pop_bounce",
-    "highlightColor": "#ff5c28",
+    "captionAnimation": "selection_snap",
+    "highlightColor": "#ff5722",
     "badgeStyle": "sharp_tag",
     "textWordCountMax": 4,
     "keywordPopScale": 1.15,
@@ -83,14 +83,14 @@
       "slate_architect",
       "amber_hardware"
     ],
-    "introHookSec": 24.5,
+    "introHookSec": 22.5,
     "chapterBeatSec": 75.0
   },
   "audioMix": {
-    "bgmMood": "minimal_focus",
-    "bgmVolumeDb": -22.5,
+    "bgmMood": "urgent_news",
+    "bgmVolumeDb": -22.0,
     "sfxDensity": "medium",
-    "sfxPack": "crisp_minimal",
+    "sfxPack": "cinematic_impact",
     "duckingDepthDb": -12.0
   },
   "constraints": {
@@ -136,7 +136,7 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-29T04:01:40Z",
+    "date": "2026-12-30T02:49:16Z",
     "discoverySource": "cache_hit_no_search_list",
     "query": "openai vs claude explained",
     "title": "Anthropic's Engineers Stopped Building AI Agents (Here's What They Build Instead)",
@@ -152,14 +152,14 @@
     "endingCutsPerMin": 9.0,
     "geminiUsed": true,
     "geminiMode": "thumbnail_plus_metadata_fallback",
-    "craftTakeaway": "AI agents are hitting reliability walls; top labs are abandoning runaway autonomy in favor of rigid, controllable workflows and harness architectures."
+    "craftTakeaway": "Anthropic's engineering team discovered that over-engineered multi-agent loops often fail; simpler primitives, workflows, and direct human-AI alignment deliver vastly superior real-world reliability."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-29T04:01:24Z",
+    "updatedAt": "2026-12-30T02:48:59Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-29T04:01:40Z"
+  "updatedAt": "2026-12-30T02:49:16Z"
 }
