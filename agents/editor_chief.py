@@ -785,12 +785,15 @@ def _append_summary(report: dict):
         return
     sc = report["rubricScores"]
     align = report.get("audioScriptAlignment") or {}
+    weakest_k = min(sc, key=lambda k: float(sc.get(k, 10.0))) if sc else ""
     lines = [
         "### Editor-in-Chief Journalism Critic",
         f"- **Score:** `{report['overallScore']}/10` (min `{report['minJournalismScore']}/10`) | **Model:** `{report['modelUsed']}` | **Tone:** `{report['tone']}`",
         f"- **Journalism:** `{'PASS' if report['journalismPassed'] else 'BLOCKED'}` | **Audio/Script Alignment:** `{'PASS' if align.get('passed', True) else 'BLOCKED'}` | **Visual Critic:** `{report['visualCriticStatus']}` | **Publish:** **{'APPROVED' if report['publishApproved'] else 'BLOCKED'}**",
-        f"- **Rubric:** context `{sc['contextDepth']}` | clarity `{sc['clarityForNonExperts']}` | no-rep `{sc['noRepetition']}` | metadata `{sc['cleanMetadata']}` | CTA `{sc['toneMatchedCta']}`",
+        f"- **Rubric Breakdown:** context `{sc['contextDepth']}` | clarity `{sc['clarityForNonExperts']}` | no-rep `{sc['noRepetition']}` | metadata `{sc['cleanMetadata']}` | CTA `{sc['toneMatchedCta']}` *(weakest: `{weakest_k}={sc.get(weakest_k)}`)*",
     ]
+    if report.get("verdictNote"):
+        lines.append(f"- **Verdict:** {report['verdictNote'][:320]}")
     for hf in report.get("hardFails") or []:
         lines.append(f"  - HARD FAIL: {hf}")
     try:
@@ -831,6 +834,15 @@ def main() -> int:
     _save_json(args.out, report)
     _append_summary(report)
 
+    sc = report.get("rubricScores") or {}
+    weakest_k = min(sc, key=lambda k: float(sc.get(k, 10.0))) if sc else ""
+    rubric_line = (
+        f"context={sc.get('contextDepth')} clarity={sc.get('clarityForNonExperts')} "
+        f"noRep={sc.get('noRepetition')} metadata={sc.get('cleanMetadata')} "
+        f"cta={sc.get('toneMatchedCta')} weakest={weakest_k}"
+    )
+    print(f"[editor_chief] rubric ({report['overallScore']}/10): {rubric_line}")
+
     # Track consecutive journalism rejections and alert at 5+ in a row.
     ec_state_path = os.path.join(os.path.dirname(os.path.abspath(args.out)), "editor_chief_state.json")
     ec_state = _load_json(ec_state_path, {"consecutiveRejects": 0})
@@ -841,6 +853,8 @@ def main() -> int:
         ec_state["consecutiveRejects"] = int(ec_state.get("consecutiveRejects") or 0) + 1
         ec_state["lastRejectedAt"] = report["generatedAt"]
         ec_state["lastRejectedScore"] = report["overallScore"]
+        ec_state["lastRubricScores"] = sc
+        ec_state["lastWeakestDimension"] = weakest_k
         if ec_state["consecutiveRejects"] >= 5:
             try:
                 import sys
@@ -852,8 +866,8 @@ def main() -> int:
                 send_alert(
                     f"editor_chief rejected {ec_state['consecutiveRejects']} stories in a row",
                     (
-                        f"Latest score={report['overallScore']}/10 "
-                        f"(hardFails={', '.join(report.get('hardFails') or [])[:180] or 'none'})."
+                        f"Latest score={report['overallScore']}/10 ({rubric_line}; "
+                        f"hardFails={', '.join(report.get('hardFails') or [])[:180] or 'none'})."
                     ),
                     level="warning",
                     context="Check RSS summary richness or editorial playbook drift.",
@@ -869,16 +883,20 @@ def main() -> int:
                 f.write(f"journalism_passed={str(report['journalismPassed']).lower()}\n")
                 f.write(f"publish_approved={str(report['publishApproved']).lower()}\n")
                 f.write(f"journalism_score={report['overallScore']}\n")
+                f.write(f"weakest_dimension={weakest_k}\n")
                 f.write(f"consecutive_rejects={ec_state['consecutiveRejects']}\n")
         except Exception:
             pass
 
     print(json.dumps({
         "overallScore": report["overallScore"],
+        "rubricScores": sc,
+        "weakestDimension": weakest_k,
         "journalismPassed": report["journalismPassed"],
         "visualCriticStatus": report["visualCriticStatus"],
         "publishApproved": report["publishApproved"],
         "hardFails": report["hardFails"],
+        "verdictNote": report.get("verdictNote", ""),
         "consecutiveRejects": ec_state["consecutiveRejects"],
         "modelUsed": report["modelUsed"],
     }, indent=2))

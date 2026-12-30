@@ -76,14 +76,29 @@ jobs:
             --update-playbook \
             --fail-on-reject
 
+      - name: Targeted rubric-aware rewrite pass (8.5-9.19 band only, keeps >= 9.2/10)
+        id: rewrite_short
+        if: steps.editor_pre.outputs.journalism_passed != 'true'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python scripts/targeted_rewrite.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --editor-report state/editor_chief_report.json \
+            --playbook data/editorial_playbook.json \
+            --skip-visual-check
+
       - name: Synthesize locked neural voiceover, synced SFX & ambient bed
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         run: |
           python generate_sfx.py --out-dir remotion/public/sfx
           python generate_audio.py --storyboard storyboard.json --voiceover voiceover.mp3 --output audio_mix.mp3 --sfx-dir remotion/public/sfx
 
       - name: Prepare audio & install Remotion
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         run: |
           mkdir -p remotion/public
           cp audio_mix.mp3 remotion/public/audio_mix.mp3
@@ -92,19 +107,19 @@ jobs:
           npm install
 
       - name: Render 9:16 Animated Short with Remotion
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         run: |
           cd remotion
           node render.mjs --composition=MainShort --props=../storyboard.json --output=../video.mp4 --gl=angle
 
       - name: Verify final video & synced audio with ffprobe
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,codec_type,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 video.mp4
 
       - name: Editor-in-Chief + Visual Critic Final Publish Gate
         id: editor_gate
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -148,7 +163,7 @@ jobs:
           fi
 
       - name: Upload rendered Short artifact
-        if: steps.editor_pre.outputs.journalism_passed == 'true'
+        if: steps.editor_pre.outputs.journalism_passed == 'true' || steps.rewrite_short.outputs.journalism_passed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mojawire-daily-short

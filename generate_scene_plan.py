@@ -116,6 +116,17 @@ def explain_unexplained_jargon(text: str, script_context: str = "") -> str:
     return out
 
 
+RUBRIC_SELF_CHECK_RULE = (
+    "RUBRIC SELF-CHECK (>= 9.2/10 TARGET): Verify all 5 axes before finalizing — "
+    "(1) contextDepth: cite concrete facts from the full article body (never headline/comments only); "
+    "(2) clarityForNonExperts: short sentences (<=18 words) and translate every jargon term immediately; "
+    "(3) noRepetition: zero echoed headlines across beats or duplicated card labels; "
+    "(4) cleanMetadata: zero raw counts ('187 replies', '267 comments'), bare domains, markdown filenames "
+    "(CONTRIBUTING.md, SECURITY.md), or repo paths (eval_results/); "
+    "(5) toneMatchedCta: end with a story-matched question (never 'TRY IT vs WAIT' on security/outage stories)."
+)
+
+
 STATE_PATH = "state/last_render.json"
 
 DEFAULT_OPT_RULES = {
@@ -926,6 +937,20 @@ def extract_facts(lead: dict) -> dict:
         if ent not in entities and re.search(rf"\b{re.escape(ent)}\b", summary, re.I):
             entities.append(ent)
 
+    # Prefer a leading product/model name (e.g. 'Marlin-4B, ... beating Mistral 24B')
+    # over competitor/baseline names that appear only after comparison cues.
+    m_lead_model = re.match(
+        r"^\s*([A-Z][A-Za-z0-9._-]*(?:-\d[A-Za-z0-9._-]*|\d[A-Za-z0-9._-]*))(?:\s*[,:;]|\s+(?:is|beats?|beating|vs\.?|versus|hits?|cuts?|runs?))",
+        headline,
+    )
+    if m_lead_model:
+        lead_tok = m_lead_model.group(1).strip(".,;:")
+        if lead_tok.lower() not in STOPWORDS and lead_tok.lower() not in {e.lower() for e in entities}:
+            first_ent_pos = found_h[0][0] if found_h else len(headline)
+            prefix_before_first = headline[:first_ent_pos].lower()
+            if not found_h or re.search(r"\b(?:beat|beats|beating|vs\.?|versus|against|outperforms?|replaces?|faster than|better than)\b", prefix_before_first):
+                entities.insert(0, lead_tok)
+
     if not entities:
         m_cap = re.search(r"\b([A-Z][A-Za-z0-9-]{2,})\b", headline)
         if m_cap and m_cap.group(1).lower() not in STOPWORDS:
@@ -940,9 +965,18 @@ def extract_facts(lead: dict) -> dict:
     points = int(lead.get("points", 0) or 0)
     comments = int(lead.get("comments", 0) or 0)
 
+    repo_meta_noise = (
+        "contributing.md", "security.md", "code of conduct", "license.md",
+        "changelog.md", "readme.md", "vulnerability disclosure", "eval_results/",
+        ".github/workflows", "pull request", "issue template", "dockerfile",
+    )
     raw_sent_list = [s for s in (lead.get("summarySentences") or []) if isinstance(s, str) and len(s.strip()) >= 22]
     if summary and len(re.split(r"(?<=[.!?])\s+", summary)) > len(raw_sent_list):
         raw_sent_list = [s.strip() for s in re.split(r"(?<=[.!?])\s+", summary) if len(s.strip()) >= 22]
+    raw_sent_list = [
+        s for s in raw_sent_list
+        if not any(rm in s.lower() for rm in repo_meta_noise)
+    ]
     sents = [eli10_simplify_text(s) for s in raw_sent_list]
     sents = [s for s in sents if len(s.split()) >= 5]
 
@@ -2647,6 +2681,7 @@ def build_storyboard(
         "cardDedupRule": CARD_DEDUP_PROMPT_RULE,
         "consumerImpactRule": CONSUMER_IMPACT_PROMPT_RULE,
         "plainEnglishJargonRule": PLAIN_ENGLISH_JARGON_RULE,
+        "rubricSelfCheckRule": RUBRIC_SELF_CHECK_RULE,
         "hookStyle": hook_style,
         "hookScore": hook_audit,
         "hookKeywords": story["keywords"],

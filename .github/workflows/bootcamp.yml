@@ -96,6 +96,26 @@ jobs:
         run: |
           python generate_scene_plan.py --input news_data.json --output storyboard.json --state /tmp/bootcamp_last_render.json --rules config/optimization_rules.json
 
+      - name: Pre-render Editor-in-Chief rubric check & targeted rewrite (8.5-9.19 band)
+        if: steps.gate.outputs.finalized != 'true'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          python agents/editor_chief.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --playbook data/editorial_playbook.json \
+            --skip-visual-check \
+            --out /tmp/editor_pre_short.json || true
+          python scripts/targeted_rewrite.py \
+            --storyboard storyboard.json \
+            --news news_data.json \
+            --editor-report /tmp/editor_pre_short.json \
+            --playbook data/editorial_playbook.json \
+            --skip-visual-check || true
+
       - name: Synthesize voiceover, SFX & ambient mix
         if: steps.gate.outputs.finalized != 'true'
         run: |

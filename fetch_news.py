@@ -415,6 +415,9 @@ def extract_article_body(raw_html: str, url: str = "") -> dict:
         "bluesky", "mastodon", "rss feed", "email me", "terms of service",
         "image credits", "most popular", "creating an account on github",
         "skip to content", "copyright ©",
+        "contributing.md", "security.md", "code of conduct", "license.md",
+        "changelog.md", "readme.md", "vulnerability disclosure", "eval_results/",
+        ".github/workflows", "pull request", "issue template", "dockerfile",
     )
 
     pieces = []
@@ -433,6 +436,8 @@ def extract_article_body(raw_html: str, url: str = "") -> dict:
             continue
         pl = p.lower()
         if any(b in pl for b in bio_noise):
+            continue
+        if re.search(r"\b[a-z0-9_-]+/[a-z0-9_.-]+\b", p) and re.search(r"\.(?:md|json|ya?ml|py|sh)\b", pl):
             continue
         if any(cmd in pl for cmd in ("curl -", "export path=", "npm install", "pip install", "cargo add", "git clone ")):
             continue
@@ -1218,15 +1223,21 @@ def select_story_with_context_gate(ranked_stories, min_words: int = MIN_ARTICLE_
             else:
                 best_body = rss_body
                 cand["contextSource"] = "rss_full_text"
-            cand["articleBody"] = best_body
-            cand["articleWordCount"] = len(best_body.split()) if best_body else 0
+            repo_meta_toks = (
+                "contributing.md", "security.md", "code of conduct", "license.md",
+                "changelog.md", "readme.md", "vulnerability disclosure", "eval_results/",
+                ".github/workflows", "pull request", "issue template", "dockerfile",
+            )
             sents = [
                 s.strip(" .;-–|")
                 for s in re.split(r"(?<=[.!?])\s+", best_body)
-                if len(s.strip()) >= 22
+                if len(s.strip()) >= 22 and not any(rt in s.lower() for rt in repo_meta_toks)
             ]
+            clean_best_body = " ".join((s if s[-1] in ".!?" else s + ".") for s in sents).strip()
+            cand["articleBody"] = clean_best_body
+            cand["articleWordCount"] = len(clean_best_body.split()) if clean_best_body else 0
             cand["summarySentences"] = sents[:10]
-            cand["summary"] = " ".join(sents[:8])[:1600] if sents else best_body[:1600]
+            cand["summary"] = " ".join(sents[:8])[:1600] if sents else clean_best_body[:1600]
             extra_nums = re.findall(
                 r"(?:\$\s?\d+(?:\.\d+)?(?:\s?(?:/mo|mo|m|b|k|million|billion))?|\b\d{1,3}(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|\b\d{2,}(?:,\d{3})*\b)",
                 f"{cand.get('title', '')} {best_body}",
