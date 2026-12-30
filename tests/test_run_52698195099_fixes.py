@@ -45,17 +45,84 @@ class TestRun52698195099Fixes(unittest.TestCase):
         opt_path = ROOT / ".github" / "workflows" / "optimize_weekly.yml"
         data = _load_yaml_via_ruby(opt_path)
         on_block = data.get("on") or data.get("true") or {}
+        self.assertEqual(on_block["schedule"][0]["cron"], "0 2 * * *")
         wf_run = on_block["workflow_run"]
-        self.assertEqual(wf_run["workflows"], ["Quality Bootcamp (Sequential Clean-Runner Short + Long)"])
+        self.assertEqual(
+            wf_run["workflows"],
+            [
+                "Quality Bootcamp (Sequential Clean-Runner Short + Long)",
+                "Daily Run",
+                "Weekly Long-Form Roundup (8-10 min)",
+            ],
+        )
         self.assertEqual(wf_run["types"], ["completed"])
-        self.assertEqual(data["concurrency"]["group"], "moja-optimize")
+        self.assertEqual(data["concurrency"]["group"], "self-optimizer")
+        self.assertFalse(data["concurrency"]["cancel-in-progress"])
+        self.assertEqual(data["permissions"]["issues"], "write")
+        self.assertEqual(data["jobs"]["optimize"]["timeout-minutes"], 15)
         job_if = data["jobs"]["optimize"]["if"]
         self.assertIn("workflow_run.conclusion == 'failure'", job_if)
         self.assertIn("head_branch == 'main'", job_if)
         raw = opt_path.read_text(encoding="utf-8")
-        self.assertIn("optimize_cooldown.json", raw)
-        self.assertIn("cooldown_hours = 6.0", raw)
+        self.assertIn("scripts/optimize_guard.py check", raw)
+        self.assertIn("scripts/optimize_guard.py report-crash --open-issue", raw)
+        self.assertIn("--max-fixes-24h 2", raw)
         self.assertIn("actions/checkout@v7", raw)
+
+    def test_optimize_guard_enforces_dedup_cooldown_and_24h_cap(self):
+        from datetime import datetime, timedelta, timezone
+        from scripts import optimize_guard
+
+        with tempfile.TemporaryDirectory() as td:
+            st_path = str(Path(td) / "optimize_cooldown.json")
+            t0 = datetime(2026, 12, 30, 8, 0, tzinfo=timezone.utc)
+
+            # 1. First failure trigger allowed
+            r1 = optimize_guard.evaluate_trigger_guard(
+                event_name="workflow_run", workflow_name="Daily Run", run_id="101", conclusion="failure",
+                state_path=st_path, cooldown_hours=6.0, max_fixes_24h=2, now_utc=t0,
+            )
+            self.assertFalse(r1["skip"])
+            self.assertEqual(r1["fixesInLast24h"], 1)
+
+            # 2. Duplicate run_id skipped
+            r_dup = optimize_guard.evaluate_trigger_guard(
+                event_name="workflow_run", workflow_name="Daily Run", run_id="101", conclusion="failure",
+                state_path=st_path, cooldown_hours=6.0, max_fixes_24h=2, now_utc=t0 + timedelta(hours=8),
+            )
+            self.assertTrue(r_dup["skip"])
+            self.assertIn("duplicate_run_id", r_dup["reason"])
+
+            # 3. Cooldown active within 6h skipped
+            r_cd = optimize_guard.evaluate_trigger_guard(
+                event_name="workflow_run", workflow_name="Quality Bootcamp", run_id="102", conclusion="failure",
+                state_path=st_path, cooldown_hours=6.0, max_fixes_24h=2, now_utc=t0 + timedelta(hours=2),
+            )
+            self.assertTrue(r_cd["skip"])
+            self.assertIn("cooldown_active", r_cd["reason"])
+
+            # 4. Second failure trigger after 6h allowed (hits 2/2)
+            r2 = optimize_guard.evaluate_trigger_guard(
+                event_name="workflow_run", workflow_name="Quality Bootcamp", run_id="102", conclusion="failure",
+                state_path=st_path, cooldown_hours=6.0, max_fixes_24h=2, now_utc=t0 + timedelta(hours=7),
+            )
+            self.assertFalse(r2["skip"])
+            self.assertEqual(r2["fixesInLast24h"], 2)
+
+            # 5. Third failure trigger inside rolling 24h capped even after 6h cooldown!
+            r_cap = optimize_guard.evaluate_trigger_guard(
+                event_name="workflow_run", workflow_name="Daily Run", run_id="103", conclusion="failure",
+                state_path=st_path, cooldown_hours=6.0, max_fixes_24h=2, now_utc=t0 + timedelta(hours=14),
+            )
+            self.assertTrue(r_cap["skip"])
+            self.assertIn("max_auto_fix_cap_reached", r_cap["reason"])
+
+            # 6. Hard-crash classifier flags exit code / Edge-TTS 1006 cleanly
+            is_hard, detail = optimize_guard.classify_hard_crash(
+                "Quality Bootcamp", ["bootcamp-long :: Synthesize locked-voice long-form audio (exit code 1)"]
+            )
+            self.assertTrue(is_hard)
+            self.assertIn("Quality Bootcamp", detail)
 
     def test_self_coder_preserves_finalized_true_without_overwriting_rules(self):
         with tempfile.TemporaryDirectory() as td:

@@ -5,86 +5,53 @@ on:
   schedule:
     - cron: '0 2 * * *'
   workflow_run:
-    workflows: ["Quality Bootcamp (Sequential Clean-Runner Short + Long)"]
+    workflows:
+      - "Quality Bootcamp (Sequential Clean-Runner Short + Long)"
+      - "Daily Run"
+      - "Weekly Long-Form Roundup (8-10 min)"
     types: [completed]
 
 permissions:
   contents: write
   actions: read
+  issues: write
 
 concurrency:
-  group: moja-optimize
+  group: self-optimizer
   cancel-in-progress: false
 
 jobs:
   optimize:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check failure-trigger cooldown (6h guard, prevents loops)
+      - name: Check cooldown & 24h max-auto-fix cap (anti-loop guard)
         id: cooldown
-        run: |
-          python3 - <<'EOF'
-          from datetime import datetime, timezone
-          import json, os
-
-          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
-          run_id = os.environ.get("FAILED_RUN_ID", "")
-          path = "state/optimize_cooldown.json"
-          now = datetime.now(timezone.utc)
-          cooldown_hours = 6.0
-
-          data = {}
-          if os.path.exists(path):
-              try:
-                  with open(path, "r", encoding="utf-8") as f:
-                      data = json.load(f) or {}
-              except Exception:
-                  data = {}
-
-          skip = False
-          reason = "scheduled_or_manual"
-          if event_name == "workflow_run":
-              last_iso = str(data.get("lastFailureTriggerAt") or "")
-              last_run = str(data.get("lastFailedRunId") or "")
-              if run_id and run_id == last_run:
-                  skip = True
-                  reason = f"duplicate_run_id:{run_id}"
-              elif last_iso:
-                  try:
-                      last_dt = datetime.fromisoformat(last_iso.replace("Z", "+00:00"))
-                      elapsed_h = (now - last_dt).total_seconds() / 3600.0
-                      if elapsed_h < cooldown_hours:
-                          skip = True
-                          reason = f"cooldown_active:{elapsed_h:.2f}h<{cooldown_hours:.1f}h"
-                  except Exception:
-                      pass
-              if not skip:
-                  reason = f"reacting_to_bootcamp_failure:{run_id or 'unknown'}"
-                  data["lastFailureTriggerAt"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-                  data["lastFailedRunId"] = run_id
-                  os.makedirs(os.path.dirname(path), exist_ok=True)
-                  with open(path, "w", encoding="utf-8") as f:
-                      json.dump(data, f, indent=2)
-                      f.write("\n")
-
-          gh_out = os.environ.get("GITHUB_OUTPUT")
-          if gh_out:
-              with open(gh_out, "a", encoding="utf-8") as f:
-                  f.write(f"skip={str(skip).lower()}\n")
-                  f.write(f"reason={reason}\n")
-          print(f"[optimize_cooldown] event={event_name} skip={skip} reason={reason}")
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary:
-              with open(summary, "a", encoding="utf-8") as f:
-                  f.write(f"### Optimize Agent Trigger Check\n- **Event:** `{event_name}` | **Skip:** `{skip}` | **Reason:** `{reason}`\n\n")
-          EOF
         env:
+          FAILED_WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
           FAILED_RUN_ID: ${{ github.event.workflow_run.id }}
+          FAILED_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          python3 scripts/optimize_guard.py check \
+            --state state/optimize_cooldown.json \
+            --cooldown-hours 6 \
+            --max-fixes-24h 2
+
+      - name: Triage failed workflow & post deduplicated hard-crash issue note
+        if: github.event_name == 'workflow_run' && steps.cooldown.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED_WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          FAILED_RUN_ID: ${{ github.event.workflow_run.id }}
+          FAILED_RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          python3 scripts/optimize_guard.py report-crash --open-issue
 
       - name: Set up Python
         if: steps.cooldown.outputs.skip != 'true'
