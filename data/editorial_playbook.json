@@ -102,8 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Avoid repeating the core hook premise in the very next sentence; use Beat 2 to expand rather than reiterate.",
-    "Maintain connective logic when reordering sentences (e.g., do not follow a sentence about 'late notifications' with 'Instead, it refers to...').",
     "Ensure UI metadata and burned-in visual captions dynamically reflect spoken narration rather than static stock phrases or duplicate labels across subframes.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Never stitch raw verbatim quotes out of order; summarize the narrative arc clearly for a casual listener.",
@@ -121,7 +119,9 @@
     "Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
     "Align the hook and call-to-action (CTA) with the core theme of the story (startup defensibility) rather than a fake financial poll.",
     "Never hallucinate the core topic (e.g., claiming a model release is about 'Mistral user changes').",
-    "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script."
+    "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script.",
+    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
+    "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies."
   ],
-  "updatedAt": "2026-12-30T01:45:18Z"
+  "updatedAt": "2026-12-30T02:34:47Z"
 }

@@ -1,35 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "scriptwriter:none",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T182500Z-6",
-      "timestamp": "2026-12-28T18:25:00Z",
-      "modelUsed": "gemini-3.5-flash",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "fetcher",
-      "bottleneckKey": "fetcher:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 2,
-      "runsSinceLastEdit": 2,
-      "cooldownActive": true,
-      "diagnosis": "editor_chief blocked script (3.32/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.83); Beat 1 repeats Beat 3 (sim=0.82); Beat 2 repeats Beat 3 (sim=1.00)",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Fetch full article text or substantive HN comment excerpts before scripting."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "skipped_cooldown",
-      "scoreBefore": 53.4,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=3.32/10 (hardFails=4)"
-    },
     {
       "id": "sup-20261228T184555Z-7",
       "timestamp": "2026-12-28T18:45:55Z",
@@ -935,6 +908,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=5.32/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20261230T023451Z-31",
+      "timestamp": "2026-12-30T02:34:51Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "RED",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 4,
+      "cooldownActive": false,
+      "diagnosis": "The scriptwriter failed to properly contextualize the technical source material, resulting in the generation reading raw repository markdown filenames and boilerplate (like CONTRIBUTING.md or SECURITY.md) as spoken narration instead of translating the actual AI model breakthrough for a general audience.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never read raw markdown filenames, repository instructions, or technical file paths as narration; always extract and explain the core real-world breakthrough for non-technical viewers."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 61.7,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.31/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -953,5 +953,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-30T01:45:21Z"
+  "updatedAt": "2026-12-30T02:34:51Z"
 }
