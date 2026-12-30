@@ -103,6 +103,7 @@ jobs:
         run: |
           python agents/editor_chief.py \
             --storyboard longform_storyboard.json \
+            --video video_longform.mp4 \
             --playbook data/editorial_playbook.json \
             --visual-critic-report state/quality_comparison.json \
             --out state/editor_chief_long_report.json \

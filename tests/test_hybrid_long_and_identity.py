@@ -153,8 +153,32 @@ class TestLandscapeProjectionAndHybridLongform(unittest.TestCase):
                 "cuts_per_min": 10.0,
                 "avg_shot_duration_sec": 6.0,
             }), encoding="utf-8")
+            def _rich_body(idx: int) -> str:
+                sentences = [
+                    f"Release update {idx} introduces lower latency inference for small engineering teams running mobile and desktop applications.",
+                    f"Engineers documented exact benchmark results comparing memory footprint, energy draw, and response speed across consumer hardware.",
+                    f"Privacy teams reviewed default telemetry settings so customers can inspect which requests leave local devices before opting in.",
+                    f"Independent testers confirmed the documentation covers rollback steps, migration warnings, and clear budget limits for production workloads.",
+                    f"Smaller startups said predictable monthly billing matters more than headline model size when shipping reliable tools for everyday users.",
+                    f"Security reviewers recommended keeping a secondary provider configured in case sudden quota caps interrupt live customer support flows.",
+                    f"Product managers highlighted simpler onboarding guides aimed at students, solo builders, and designers without deep systems backgrounds.",
+                    f"Early adopters shared practical lessons about prompt caching, offline fallbacks, and clean error messages during peak traffic hours.",
+                    f"Analysts noted that competitive pressure keeps pushing hosting prices lower while improving audit logs and compliance guarantees.",
+                    f"Teams planning upgrades next quarter are running side by side trials to compare accuracy, cost, and long term maintenance effort.",
+                ]
+                return " ".join(sentences * 2)
+
             weekly_path.write_text(json.dumps([
-                {"date": "2026-12-28", "headline": f"AI shift {i}", "summary": f"Concrete update {i} for everyday builders.", "subject": "OpenAI", "sourceName": "The Verge", "sourceDomain": "theverge.com"}
+                {
+                    "date": "2026-12-28",
+                    "headline": f"OpenAI ships major developer reliability update number {i}",
+                    "summary": f"Concrete update {i} cuts latency and adds clear privacy controls for everyday builders.",
+                    "articleBody": _rich_body(i),
+                    "subject": "OpenAI",
+                    "sourceName": "The Verge",
+                    "sourceDomain": "theverge.com",
+                    "url": f"https://theverge.com/2026/12/28/openai-update-{i}",
+                }
                 for i in range(1, 7)
             ]), encoding="utf-8")
             plan = generate_longform_plan.build_longform_storyboard(

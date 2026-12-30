@@ -50,22 +50,132 @@ def load_longform_rules(path: str = "config/longform_rules.json") -> dict:
     }
 
 
-def collect_weekly_stories(weekly_state_path: str = "state/weekly_stories.json", target_count: int = 7) -> list:
+def _is_repo_meta_noise(text: str) -> bool:
+    low = (text or "").lower()
+    return any(tok in low for tok in ("contributing.md", "security.md", "code of conduct", "license.md", "eval_results/", "readme.md"))
+
+
+def _has_article_path(url: str) -> bool:
+    from urllib.parse import urlparse
+
+    if not url or not re.match(r"^https?://", url.strip(), re.I):
+        return False
+    parsed = urlparse(url.strip())
+    return bool((parsed.path or "").strip("/"))
+
+
+def enrich_and_validate_story(raw: dict, min_words: int = fetch_news.MIN_ARTICLE_WORDS, fetch_fn=None, hn_comments_fn=None) -> tuple[dict | None, str]:
+    """Fetch full article body text when needed and reject hollow/social/paywalled/short stories."""
+    item = dict(raw or {})
+    hl = gsp.strip_raw_hn_and_rss(item.get("headline") or item.get("title") or "")
+    if not hl or len(hl) < 16:
+        return None, "headline_too_short"
+    url = str(item.get("url") or "").strip()
+    domain = fetch_news.extract_domain(url) if url else str(item.get("sourceDomain") or "").strip().lower()
+    if fetch_news._domain_matches(domain, fetch_news.BLOCKED_SOCIAL_DOMAINS):
+        return None, f"social_or_bare_domain:{domain}"
+
+    # Strip repo-meta noise from pre-existing weekly_stories summaries
+    existing_body = fetch_news.strip_raw_metadata(str(item.get("articleBody") or item.get("summary") or ""))
+    if _is_repo_meta_noise(existing_body):
+        existing_body = ""
+    item["articleBody"] = existing_body
+    item["title"] = hl
+    item["headline"] = hl
+    item["sourceDomain"] = domain
+
+    # Check if caller already provided a full verified body (>= min_words)
+    ok, reason = fetch_news.evaluate_story_context_gate(item, min_words=min_words)
+    if not ok and _has_article_path(url):
+        fetcher = fetch_fn or fetch_news.fetch_full_article
+        extracted = fetcher(url)
+        if isinstance(extracted, dict):
+            item["paywalled"] = bool(extracted.get("paywalled"))
+            item["loginGated"] = bool(extracted.get("loginGated"))
+            item["botBlocked"] = bool(extracted.get("botBlocked"))
+            body = fetch_news.strip_raw_metadata(str(extracted.get("articleBody") or ""))
+            if not _is_repo_meta_noise(body):
+                item["articleBody"] = body
+                item["summary"] = fetch_news.strip_raw_metadata(str(extracted.get("summary") or "")) or item.get("summary", "")
+                if extracted.get("summarySentences"):
+                    item["summarySentences"] = [
+                        fetch_news.strip_raw_metadata(s)
+                        for s in extracted["summarySentences"]
+                        if s and not _is_repo_meta_noise(s)
+                    ]
+        # Supplement with top substantive HN comments if available
+        hn_id = str(item.get("hnId") or "").strip()
+        if not hn_id and str(item.get("id") or "").startswith("hn:"):
+            hn_id = str(item["id"]).split("hn:", 1)[1]
+        if hn_id and not item.get("commentsText"):
+            c_fetcher = hn_comments_fn or fetch_news.fetch_hn_top_comments
+            try:
+                cmts = c_fetcher(hn_id, max_comments=3)
+            except TypeError:
+                cmts = c_fetcher(hn_id)
+            if cmts:
+                item["commentsText"] = fetch_news.strip_raw_metadata(" ".join(str(c) for c in cmts if c))
+        ok, reason = fetch_news.evaluate_story_context_gate(item, min_words=min_words)
+
+    if not ok:
+        return None, reason
+
+    # Ensure summarySentences & summary are cleanly populated from the full verified articleBody
+    clean_body = fetch_news.strip_raw_metadata(str(item.get("articleBody") or ""))
+    sents = [
+        fetch_news.strip_raw_metadata(s)
+        for s in (item.get("summarySentences") or re.split(r"(?<=[.!?])\s+", clean_body))
+        if len(str(s).strip()) >= 24 and not _is_repo_meta_noise(str(s))
+    ]
+    item["articleBody"] = clean_body
+    item["summarySentences"] = sents[:12]
+    clean_summary = fetch_news.strip_raw_metadata(str(item.get("summary") or ""))
+    if not clean_summary or _is_repo_meta_noise(clean_summary) or len(clean_summary.split()) < 25:
+        item["summary"] = " ".join((s if s[-1] in ".!?" else s + ".") for s in sents[:6])[:1600]
+    else:
+        item["summary"] = clean_summary[:1600]
+    return item, "ok"
+
+
+def collect_weekly_stories(
+    weekly_state_path: str = "state/weekly_stories.json",
+    target_count: int = 7,
+    *,
+    require_full_context: bool = True,
+    min_words: int = fetch_news.MIN_ARTICLE_WORDS,
+    min_required: int = 1,
+    fetch_fn=None,
+    hn_comments_fn=None,
+) -> list:
     stories = []
     seen = set()
+    rejected = 0
 
     def add_story(raw: dict):
+        nonlocal rejected
         hl = gsp.strip_raw_hn_and_rss(raw.get("headline") or raw.get("title") or "")
         if not hl or len(hl) < 16:
             return
         key = re.sub(r"[^a-z0-9]", "", hl.lower())[:44]
         if key in seen:
             return
+        if require_full_context:
+            validated, reason = enrich_and_validate_story(
+                raw, min_words=min_words, fetch_fn=fetch_fn, hn_comments_fn=hn_comments_fn
+            )
+            if not validated:
+                rejected += 1
+                print(f"[LongformContextGate] REJECTED '{hl[:70]}' ({reason}) — falling back to next candidate.")
+                return
+            raw = validated
         seen.add(key)
         facts = gsp.extract_facts(
             {
-                "headline": hl,
+                "headline": raw.get("headline") or hl,
                 "summary": raw.get("summary", ""),
+                "articleBody": raw.get("articleBody", ""),
+                "summarySentences": raw.get("summarySentences") or [],
+                "commentsText": raw.get("commentsText", ""),
                 "sourceName": raw.get("sourceName", "Tech News"),
                 "sourceDomain": raw.get("sourceDomain", ""),
                 "url": raw.get("url", ""),
@@ -82,6 +192,8 @@ def collect_weekly_stories(weekly_state_path: str = "state/weekly_stories.json",
             with open(weekly_state_path, "r", encoding="utf-8") as f:
                 for item in reversed(json.load(f) or []):
                     add_story(item)
+                    if len(stories) >= target_count:
+                        break
         except Exception:
             pass
 
@@ -102,7 +214,16 @@ def collect_weekly_stories(weekly_state_path: str = "state/weekly_stories.json",
         except Exception:
             pass
 
-    # Deterministic evergreen tech fallbacks if RSS is offline and weekly_stories is empty
+    if require_full_context:
+        if len(stories) < max(1, int(min_required)):
+            raise RuntimeError(
+                f"Long-form context gate rejected {rejected} candidate(s); found only {len(stories)} verified "
+                f"full-body story/stories (minimum required={min_required}). Refusing to write a hollow 16:9 script."
+            )
+        print(f"[LongformContextGate] ACCEPTED {len(stories)} verified full-body story/stories (rejected={rejected}).")
+        return stories[:target_count]
+
+    # Legacy offline fallback ONLY when caller explicitly sets require_full_context=False
     curated_backup = [
         {"headline": "Open-weight AI models cut running costs by 3x for small teams", "summary": "New lightweight reasoning models let developers run fast AI locally without paying huge cloud bills.", "sourceName": "TechCrunch", "sourceDomain": "techcrunch.com", "url": "https://techcrunch.com", "stars": 18400, "comments": 215},
         {"headline": "AI coding helpers move straight onto phones and mobile editors", "summary": "Developers can assign bug fixes and approve live app updates away from their laptops.", "sourceName": "The Verge", "sourceDomain": "theverge.com", "url": "https://theverge.com", "points": 312, "comments": 94},
@@ -131,7 +252,7 @@ def pick_weekly_theme(stories: list) -> tuple:
     return "This Week's AI Reset", "THIS WEEK IN AI"
 
 
-def build_chapter_deep_dive(idx: int, item: dict, bg_id: str) -> dict:
+def build_chapter_deep_dive(idx: int, item: dict, bg_id: str, total_stories: int = 7) -> dict:
     facts = item["facts"]
     raw = item["raw"]
     theme = item["theme"]
@@ -141,45 +262,45 @@ def build_chapter_deep_dive(idx: int, item: dict, bg_id: str) -> dict:
     pct = facts["pcts"][0] if facts["pcts"] else ""
     mult = facts["mults"][0] if facts["mults"] else ""
     stars_c = facts["stars_compact"]
-    cmts = facts["comments"]
 
     base = gsp.build_eli10_story(facts, theme, "stake_shock")
-    # Expand well beyond a Short (target ~155-185 words per chapter -> ~65-78s at +10% pace!)
-    what_next = (
-        raw.get("whatHappenedNext")
-        or (
-            f"Right after the news broke, over {cmts} builders jumped into public threads debating whether to move fast or wait for safer updates."
-            if cmts > 0
-            else f"Over the last few days, rival teams and cloud hosts started reacting fast, testing how {subj} holds up on real everyday jobs."
-        )
+    # Pull concrete article details directly from verified summarySentences (sanitized)
+    article_sents = [
+        gsp.ensure_complete_sentence(fetch_news.strip_raw_metadata(s))
+        for s in (raw.get("summarySentences") or [])
+        if s and len(str(s).split()) >= 8 and not _is_repo_meta_noise(str(s))
+    ]
+    extra_detail = article_sents[1] if len(article_sents) >= 2 else ""
+    what_next = fetch_news.strip_raw_metadata(str(raw.get("whatHappenedNext") or "")) or (
+        f"Right after the announcement, teams across the industry started testing how {subj} performs on real everyday workloads."
     )
     why_bigger = (
-        f"Zoom out for a second. Stories about {subj} are really about one bigger question: "
-        f"how fast can regular people and small teams use powerful AI without getting locked into huge monthly bills or sudden outages? "
-        f"Every time a tool gets easier, cheaper, or more reliable, the gap between a solo builder and a giant tech company shrinks a little more."
+        f"Here is why this matters for regular users. Stories about {subj} affect whether small teams can build reliable apps "
+        f"without getting trapped by surprise price hikes or sudden lockouts. "
+        f"When tools get easier and safer to run, everyday builders gain the same leverage big tech companies enjoy."
     )
     practical_step = (
-        f"So here is the smart move for you this week. First, spend ten minutes checking whether {subj} solves a problem you already hit every day. "
-        f"Second, never tie your whole project to just one company's switch without a simple backup plan ready to go. "
-        f"And third, watch how real users respond over the next two weeks before moving important work over."
+        f"Here is the smart move this week. First, check whether {subj} actually solves a problem you face today. "
+        f"Second, keep a simple backup plan ready so one vendor change cannot break your work. "
+        f"Third, watch how real users respond before moving critical projects over."
     )
     bridge_teaser = (
-        f"Keep that trade-off in mind as we jump into chapter {idx + 1}, because the next shift shows exactly how fast the rest of the market is moving."
-        if idx < 6
-        else f"Now let's pull all of these threads together and look at the single smartest move going into next week."
+        f"Keep that trade-off in mind as we jump into chapter {idx + 1}, where the next shift reveals how fast the market is changing."
+        if idx < total_stories
+        else "Now let's connect every story from this week and look at your smartest move next."
     )
 
-    narration = " ".join(
-        [
-            f"Let's break down chapter {idx}: {gsp.eli10_simplify_text(facts['headline']).rstrip('.')}.",
-            base["b2"],
-            base["b3"],
-            what_next,
-            why_bigger,
-            practical_step,
-            bridge_teaser,
-        ]
-    )
+    parts = [
+        gsp.ensure_complete_sentence(f"Let's break down chapter {idx}: {gsp.eli10_simplify_text(facts['headline']).rstrip('.')}"),
+        gsp.ensure_complete_sentence(fetch_news.strip_raw_metadata(base["b2"])),
+        gsp.ensure_complete_sentence(extra_detail) if extra_detail else "",
+        gsp.ensure_complete_sentence(fetch_news.strip_raw_metadata(base["b3"])),
+        gsp.ensure_complete_sentence(what_next),
+        gsp.ensure_complete_sentence(why_bigger),
+        gsp.ensure_complete_sentence(practical_step),
+        gsp.ensure_complete_sentence(bridge_teaser),
+    ]
+    narration = " ".join(p for p in parts if p)
 
     stat_val = val or pct or (f"{mult.upper()} LESS" if mult else (f"{stars_c} ★" if stars_c else subj.upper()[:12]))
     stat_lbl = "PRICE TAG" if val else ("TEST SCORE" if pct else ("COST DROP" if mult else ("GITHUB STARS" if stars_c else gsp.THEMES[theme]["label"])))
@@ -188,7 +309,7 @@ def build_chapter_deep_dive(idx: int, item: dict, bg_id: str) -> dict:
         "index": idx,
         "id": f"chapter_{idx}",
         "label": f"CHAPTER {idx}",
-        "title": gsp.crisp_label(facts["headline"], 3, 7),
+        "title": fetch_news.strip_raw_metadata(gsp.crisp_label(facts["headline"], 3, 7)),
         "narration": narration,
         "concept": bg_id,
         "palette": pal,
@@ -196,12 +317,12 @@ def build_chapter_deep_dive(idx: int, item: dict, bg_id: str) -> dict:
         "statLabel": stat_lbl,
         "domain": dom,
         "points": [
-            gsp.crisp_label(base["b2"], 3, 8),
-            gsp.crisp_label(base["b3"], 3, 8),
-            gsp.crisp_label(practical_step.replace("So here is the smart move for you this week. First, ", ""), 3, 8),
+            fetch_news.strip_raw_metadata(gsp.crisp_label(base["b2"], 3, 8)),
+            fetch_news.strip_raw_metadata(gsp.crisp_label(base["b3"], 3, 8)),
+            fetch_news.strip_raw_metadata(gsp.crisp_label(practical_step.replace("Here is the smart move this week. First, ", ""), 3, 8)),
         ],
-        "whatHappenedNext": gsp.crisp_label(what_next, 4, 11),
-        "takeaway": gsp.crisp_label(base["b5"], 4, 10),
+        "whatHappenedNext": fetch_news.strip_raw_metadata(gsp.crisp_label(what_next, 4, 11)),
+        "takeaway": fetch_news.strip_raw_metadata(gsp.crisp_label(base["b5"], 4, 10)),
         "pose": "explaining" if idx % 2 == 1 else "pointing_up",
         "sourceDomain": dom,
         "sourceUrl": raw.get("url", ""),
@@ -219,9 +340,23 @@ def build_longform_storyboard(
     story_count: int = 7,
     drive_blueprint_path: str = "",
     viral_long_blueprint_path: str = "",
+    *,
+    require_full_context: bool = True,
+    min_words: int = fetch_news.MIN_ARTICLE_WORDS,
+    min_required: int = 1,
+    fetch_fn=None,
+    hn_comments_fn=None,
 ) -> dict:
     rules = load_longform_rules(rules_path)
-    stories = collect_weekly_stories(weekly_state_path, target_count=max(6, min(8, story_count)))
+    stories = collect_weekly_stories(
+        weekly_state_path,
+        target_count=max(1, min(8, story_count)),
+        require_full_context=require_full_context,
+        min_words=min_words,
+        min_required=min_required,
+        fetch_fn=fetch_fn,
+        hn_comments_fn=hn_comments_fn,
+    )
     theme_hook, theme_title = pick_weekly_theme(stories)
     year = datetime.now(timezone.utc).year
     week_label = datetime.now(timezone.utc).strftime("WEEK OF %b %d, %Y").upper()
@@ -281,7 +416,7 @@ def build_longform_storyboard(
         if preferred == prev_bg:
             preferred = next(b for b in gsp.BG_IDS if b != prev_bg)
         prev_bg = preferred
-        chapters.append(build_chapter_deep_dive(idx, item, preferred))
+        chapters.append(build_chapter_deep_dive(idx, item, preferred, total_stories=len(stories)))
 
     # Outro (~40s)
     outro_bg = next(b for b in gsp.BG_IDS if b != prev_bg)
@@ -513,6 +648,42 @@ def build_longform_storyboard(
     except Exception:
         pass
 
+    lead_story = stories[0]
+    lead_raw = lead_story["raw"]
+    lead_facts = lead_story["facts"]
+    combined_sents = []
+    for s in stories:
+        for sent in (s["raw"].get("summarySentences") or [])[:2]:
+            if sent and sent not in combined_sents:
+                combined_sents.append(sent)
+    combined_comments = " ".join(
+        str(s["raw"].get("commentsText") or "").strip()
+        for s in stories
+        if str(s["raw"].get("commentsText") or "").strip()
+    )[:2000]
+    lead_obj = {
+        "headline": title,
+        "storyHeadline": lead_facts["headline"],
+        "url": lead_raw.get("url", ""),
+        "sourceName": lead_raw.get("sourceName", "Tech News"),
+        "sourceDomain": lead_raw.get("sourceDomain", lead_facts["domain"]),
+        "summary": str(lead_raw.get("summary") or "")[:1600],
+        "articleBody": str(lead_raw.get("articleBody") or "")[:6500],
+        "summarySentences": combined_sents[:12],
+        "commentsText": combined_comments,
+        "verifiedStoryCount": len(stories),
+        "verifiedSources": [
+            {
+                "headline": s["facts"]["headline"],
+                "url": s["raw"].get("url", ""),
+                "sourceDomain": s["raw"].get("sourceDomain", ""),
+                "bodyWordCount": len(str(s["raw"].get("articleBody") or "").split()),
+            }
+            for s in stories
+        ],
+    }
+    full_script = " ".join(str(c.get("narration") or "").strip() for c in chapters if str(c.get("narration") or "").strip())
+
     return {
         "format": "long",
         "legacyFormat": "longform",
@@ -521,6 +692,8 @@ def build_longform_storyboard(
         "titleFormula": formula,
         "themeTitle": theme_title,
         "weekLabel": week_label,
+        "lead": lead_obj,
+        "fullScript": full_script,
         "voice": gsp.LOCKED_VOICE_ID,
         "voiceLocked": True,
         "voiceRate": gsp.LOCKED_VOICE_RATE,
@@ -567,6 +740,7 @@ def main():
     parser.add_argument("--metadata-output", default="longform_metadata.json")
     parser.add_argument("--thumbnail-spec", default="thumbnail_spec.json")
     parser.add_argument("--stories", type=int, default=7)
+    parser.add_argument("--min-stories", type=int, default=3)
     args = parser.parse_args()
 
     plan = build_longform_storyboard(
@@ -575,6 +749,8 @@ def main():
         story_count=args.stories,
         drive_blueprint_path=args.drive_blueprint,
         viral_long_blueprint_path=args.viral_long_blueprint,
+        require_full_context=True,
+        min_required=max(1, min(args.min_stories, args.stories)),
     )
     meta = plan.pop("_metadata")
 

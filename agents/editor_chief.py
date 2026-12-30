@@ -296,17 +296,55 @@ def _classify_story_tone(blob: str, playbook: dict) -> str:
     return "positive_launch"
 
 
+def _get_script_segments(storyboard: dict) -> list:
+    """Return spoken beats for Shorts or chapters for Long-Form storyboards."""
+    beats = storyboard.get("beats") or []
+    if beats:
+        return beats
+    return storyboard.get("chapters") or []
+
+
+def _probe_media_audio(video_path: str) -> dict | None:
+    """Run ffprobe on a rendered video/audio file to measure real audio duration."""
+    if not video_path or not os.path.exists(video_path):
+        return None
+    import shutil
+    import subprocess
+
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.check_output(
+            [
+                ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type",
+                "-of", "json", video_path,
+            ],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=20,
+        )
+        data = json.loads(out or "{}")
+        streams = data.get("streams") or []
+        has_audio = any(s.get("codec_type") == "audio" for s in streams if isinstance(s, dict))
+        dur = float((data.get("format") or {}).get("duration") or 0.0)
+        return {"videoPresent": True, "hasAudio": has_audio, "durationSec": round(dur, 2), "source": os.path.basename(video_path)}
+    except Exception:
+        return None
+
+
 def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
     """Deterministic 0-10 journalism rubric & hard-fail gates (always enforced)."""
     lead = (news or {}).get("lead") or storyboard.get("lead") or {}
     headline = str(lead.get("headline") or "").strip()
-    raw_summary = str(lead.get("summary") or "").strip()
+    raw_summary = str(lead.get("summary") or lead.get("articleBody") or "").strip()
     comments_text = str(lead.get("commentsText") or lead.get("hnComments") or "").strip()
     sents = [s for s in (lead.get("summarySentences") or []) if isinstance(s, str) and len(s.strip()) >= 18]
     if not sents and raw_summary:
         sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_summary) if len(s.strip()) >= 18]
 
-    beats = storyboard.get("beats") or []
+    is_long = str(storyboard.get("format") or "").strip().lower() in ("long", "longform", "long_form")
+    beats = _get_script_segments(storyboard)
     beat_narrations = [str(b.get("narration") or "").strip() for b in beats if str(b.get("narration") or "").strip()]
     full_script = str(storyboard.get("fullScript") or " ".join(beat_narrations)).strip()
     card_texts = _extract_card_texts(storyboard)
@@ -357,9 +395,9 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
         issues.append(f"Unexplained technical jargon for non-coders: {', '.join(unexplained_jargon)}.")
         if len(unexplained_jargon) >= 1 and any(t in ("trojan", "malware", "backdoor", "zero-day", "exploit") for t in unexplained_jargon):
             clarity_score = min(clarity_score, 4.5)
-    if avg_sw > 18:
+    if avg_sw > (22 if is_long else 18):
         clarity_score -= 1.8
-        issues.append(f"Sentences too dense for spoken Shorts (avg {avg_sw:.1f} words/sentence).")
+        issues.append(f"Sentences too dense for spoken delivery (avg {avg_sw:.1f} words/sentence).")
     if len(full_script.split()) < 35:
         clarity_score -= 2.0
         issues.append("Script is too sparse to explain what happened clearly.")
@@ -471,7 +509,7 @@ def deterministic_grade(storyboard: dict, news: dict, playbook: dict) -> dict:
 
 def check_audio_script_alignment(storyboard: dict, audio_probe: dict = None) -> dict:
     """Verify rendered voiceover/captions match the approved script without truncation or duplicated card text."""
-    beats = storyboard.get("beats") or []
+    beats = _get_script_segments(storyboard)
     beat_narrations = [str(b.get("narration") or "").strip() for b in beats if str(b.get("narration") or "").strip()]
     approved_script = str(storyboard.get("fullScript") or " ".join(beat_narrations)).strip()
     expected_tokens = _norm_text(approved_script).split()
@@ -602,13 +640,28 @@ def evaluate_script(
     require_visual_critic: bool = True,
     update_playbook: bool = False,
     audio_probe: dict = None,
+    video_path: str = "",
 ) -> dict:
     playbook = load_playbook(playbook_path)
     min_score = max(MIN_JOURNALISM_FLOOR, float(playbook.get("minJournalismScore", MIN_JOURNALISM_FLOOR)))
     det = deterministic_grade(storyboard, news or {}, playbook)
 
+    is_long = str(storyboard.get("format") or "").strip().lower() in ("long", "longform", "long_form")
     vc = _load_json(visual_critic_path, {}) if (visual_critic_path and os.path.exists(visual_critic_path)) else {}
-    effective_probe = audio_probe if isinstance(audio_probe, dict) else ((vc.get("ourDetails") or {}).get("audioProbe") if isinstance(vc, dict) else None)
+    live_probe = _probe_media_audio(video_path) if video_path else None
+    sb_probe = storyboard.get("audioProbe") if isinstance(storyboard.get("audioProbe"), dict) else None
+    vc_probe = ((vc.get("ourDetails") or {}).get("audioProbe") if isinstance(vc, dict) else None)
+    # Never let a 9:16 Short's audioProbe (~35s) override a 16:9 Long-Form render (~508s)!
+    if isinstance(audio_probe, dict):
+        effective_probe = audio_probe
+    elif isinstance(live_probe, dict):
+        effective_probe = live_probe
+    elif isinstance(sb_probe, dict):
+        effective_probe = sb_probe
+    elif not is_long:
+        effective_probe = vc_probe
+    else:
+        effective_probe = None
     alignment = check_audio_script_alignment(storyboard, audio_probe=effective_probe)
     for hf in alignment["hardFails"]:
         if hf not in det["hardFails"]:
@@ -643,13 +696,16 @@ def evaluate_script(
         pass
 
     # Layer strongest Gemini model critique when API key is configured
+    segments_for_prompt = _get_script_segments(storyboard)
+    seg_label = "Storyboard Chapters" if (is_long and not (storyboard.get("beats") or [])) else "Storyboard Beats"
+    fmt_label = "Long-Form 16:9 YouTube deep dive" if is_long else "YouTube Short"
     prompt = (
         f"Role: {playbook.get('persona', '')}\n"
-        "Grade this YouTube Short tech/AI news script on a strict 0-10 Journalism Rubric.\n"
+        f"Grade this {fmt_label} tech/AI news script on a strict 0-10 Journalism Rubric.\n"
         "Penalize harshly if context is hollow (headline+comments only), jargon is unexplained, "
         "headlines repeat across beats/cards, cards show raw counts/domains, or CTA mismatches story tone.\n"
         f"Story Lead: {json.dumps((news or {}).get('lead') or storyboard.get('lead') or {})}\n"
-        f"Storyboard Beats: {json.dumps(storyboard.get('beats') or [])}\n"
+        f"{seg_label}: {json.dumps(segments_for_prompt)}\n"
         f"Full Script: {json.dumps(storyboard.get('fullScript') or '')}\n"
         f"Deterministic Pre-Audit: {json.dumps(det)}\n"
         f"Audio/Script Alignment: {json.dumps(alignment)}\n"
@@ -750,6 +806,7 @@ def main() -> int:
     parser.add_argument("--news", default="news_data.json")
     parser.add_argument("--playbook", default=DEFAULT_PLAYBOOK_PATH)
     parser.add_argument("--visual-critic-report", default=DEFAULT_VISUAL_CRITIC_PATH)
+    parser.add_argument("--video", default="", help="Optional rendered video path for live ffprobe audio duration check.")
     parser.add_argument("--skip-visual-check", action="store_true", help="Pre-render script-only check.")
     parser.add_argument("--update-playbook", action="store_true")
     parser.add_argument("--out", default=DEFAULT_OUT_PATH)
@@ -769,6 +826,7 @@ def main() -> int:
         visual_critic_path=args.visual_critic_report,
         require_visual_critic=not args.skip_visual_check,
         update_playbook=args.update_playbook,
+        video_path=args.video,
     )
     _save_json(args.out, report)
     _append_summary(report)
