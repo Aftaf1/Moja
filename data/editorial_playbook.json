@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Unexplained technical jargon for non-coders: vulnerability.",
-    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments like 'CONTRIBUTING.md' or 'eval_results/'.",
-    "Translate raw benchmark names like 'HumanEval' and 'GSM8K' into conversational concepts like 'coding tests' and 'math problem solving'.",
     "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts.",
     "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) aloud in a tech explainer script.",
     "Translate raw technical specs (like model weights and parameter counts) into everyday impacts that non-coders can easily understand.",
@@ -121,7 +118,10 @@
     "Ensure the script accurately reflects the core breakthrough of the source text rather than confusing baseline model names for the main subject.",
     "Fetch full article text or substantive HN comment excerpts before scripting.",
     "Always state the fundamental 'What is this?' in beat 1 before dropping technical specs \u2014 non-coders need to know Ladybird is a web browser engine competing with Chrome.",
-    "Translate raw developer terms into everyday benefits (e.g., 'Direct3D and GPU decoding' = 'uses your graphics card for smooth video rendering')."
+    "Translate raw developer terms into everyday benefits (e.g., 'Direct3D and GPU decoding' = 'uses your graphics card for smooth video rendering').",
+    "Never treat adjectives or abstract technical concepts ('Cryptographic') as corporate entities in CTAs or subheaders.",
+    "Translate high-level cryptography jargon (RSA, ECC, ML-KEM) into plain-English concepts like 'digital locks' or 'quantum-proof security'.",
+    "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences."
   ],
-  "updatedAt": "2026-12-31T03:52:12Z"
+  "updatedAt": "2026-12-31T07:00:14Z"
 }

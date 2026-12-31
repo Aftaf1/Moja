@@ -1,43 +1,40 @@
 {
-  "generatedAt": "2026-12-31T03:52:12Z",
+  "generatedAt": "2026-12-31T07:00:14Z",
   "agent": "editor_chief",
   "modelUsed": "gemini-3.5-flash",
   "geminiError": "",
   "tone": "positive_launch",
   "minJournalismScore": 9.2,
-  "overallScore": 5.08,
+  "overallScore": 6.09,
   "rubricScores": {
-    "contextDepth": 2.0,
-    "clarityForNonExperts": 6.5,
-    "noRepetition": 6.5,
-    "cleanMetadata": 6.0,
+    "contextDepth": 6.2,
+    "clarityForNonExperts": 6.0,
+    "noRepetition": 7.0,
+    "cleanMetadata": 5.7,
     "toneMatchedCta": 5.4
   },
-  "hardFails": [
-    "context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context."
-  ],
+  "hardFails": [],
   "issues": [
-    "Fetch full article text or substantive HN comment excerpts before scripting.",
-    "Always state the fundamental 'What is this?' in beat 1 before dropping technical specs \u2014 non-coders need to know Ladybird is a web browser engine competing with Chrome.",
-    "Translate raw developer terms into everyday benefits (e.g., 'Direct3D and GPU decoding' = 'uses your graphics card for smooth video rendering').",
-    "Ensure script metadata, headers, and CTAs match the actual topic \u2014 do not confuse a Windows release with Linux."
+    "Never treat adjectives or abstract technical concepts ('Cryptographic') as corporate entities in CTAs or subheaders.",
+    "Translate high-level cryptography jargon (RSA, ECC, ML-KEM) into plain-English concepts like 'digital locks' or 'quantum-proof security'.",
+    "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences."
   ],
   "diagnostics": {
-    "novelContextWords": 152,
-    "summaryMirrorsHeadline": true,
+    "novelContextWords": 172,
+    "summaryMirrorsHeadline": false,
     "unexplainedJargon": [],
-    "avgSentenceWords": 12.2,
+    "avgSentenceWords": 14.2,
     "cardStepsChecked": 9
   },
   "audioScriptAlignment": {
     "passed": true,
-    "expectedWords": 72,
-    "wordTimingsCoverage": 1.0,
-    "wordTimingsTailOk": true,
-    "captionsCoverage": 1.0,
-    "captionsTailOk": true,
+    "expectedWords": 90,
+    "wordTimingsCoverage": null,
+    "wordTimingsTailOk": null,
+    "captionsCoverage": null,
+    "captionsTailOk": null,
     "audioDurationSec": 20.95,
-    "lastWordEndSec": 20.36,
+    "lastWordEndSec": null,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
@@ -82,11 +79,11 @@
       "maxMicroFrameHoldSec"
     ]
   },
-  "verdictNote": "CRITICAL FAIL: The script completely forgets to explain what Ladybird actually is (an independent, non-Google web browser engine built from scratch), throws out unexplained tech jargon ('Direct3D', 'sandbox'), and severely hallucinates metadata and the final CTA by asking viewers if they would 'try Linux' on a news story specifically announcing a Windows release.",
-  "suggestedRewrite": "Wait \u2014 there's a brand-new web browser in town, and it isn't powered by Google Chrome. It\u2019s called Ladybird, an independent browser built completely from scratch, and it just officially launched its early preview for Windows. Right now, almost every browser you use \u2014 like Edge, Brave, or Chrome \u2014 runs on the exact same engine under the hood. Ladybird is trying to break that monopoly without any ad tracking or crypto nonsense built in. Because it's an early test version, the developers warn it still has security bugs and performance quirks. But it uses your PC's graphics card to stream video smoothly and keep web pages safely isolated. Are you ready to ditch Chrome for a truly independent browser, or are you holding out until it's fully finished?",
+  "verdictNote": "Failed critical editorial checks. The script treats 'Cryptographic' as if it were a company name in the CTA ('Should Cryptographic face tighter oversight...'), features a grammatically broken lead-in ('frontier SI labs that affect...'), drops unexplained acronyms like ML-KEM (FIPS 203) without defining them, and completely misses the actual breaking news: NIST setting firm 2027\u20132032 deadlines to replace current web encryption before quantum computers break it.",
+  "suggestedRewrite": "The US government just issued a major warning: the encryption keeping your bank accounts and passwords safe is about to become obsolete. NIST is officially accelerating its timeline to phase out classic security standards like RSA. Why the rush? Recent breakthroughs from AI labs mean quantum computers could break traditional digital locks much sooner than expected. Agencies and tech giants now have hard deadlines to switch to brand-new, quantum-proof encryption code. Is your stack ready for post-quantum security, or are you waiting until the 2027 deadline?",
   "journalismPassed": false,
-  "requireVisualCritic": true,
-  "visualCriticStatus": "passed",
+  "requireVisualCritic": false,
+  "visualCriticStatus": "skipped",
   "visualCriticPassed": true,
   "publishApproved": false
 }

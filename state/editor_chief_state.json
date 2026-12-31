@@ -1,14 +1,14 @@
 {
-  "consecutiveRejects": 13,
-  "lastRejectedAt": "2026-12-31T03:52:12Z",
-  "lastRejectedScore": 5.08,
+  "consecutiveRejects": 14,
+  "lastRejectedAt": "2026-12-31T07:00:14Z",
+  "lastRejectedScore": 6.09,
   "lastPassedAt": "2026-12-29T17:44:55Z",
   "lastRubricScores": {
-    "contextDepth": 2.0,
-    "clarityForNonExperts": 6.5,
-    "noRepetition": 6.5,
-    "cleanMetadata": 6.0,
+    "contextDepth": 6.2,
+    "clarityForNonExperts": 6.0,
+    "noRepetition": 7.0,
+    "cleanMetadata": 5.7,
     "toneMatchedCta": 5.4
   },
-  "lastWeakestDimension": "contextDepth"
+  "lastWeakestDimension": "toneMatchedCta"
 }

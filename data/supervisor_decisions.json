@@ -1,35 +1,8 @@
 {
   "version": 1,
-  "last_bottleneck_key": "fetcher:data/editorial_playbook.json",
+  "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
   "consecutive_bottleneck_count": 1,
   "decisions": [
-    {
-      "id": "sup-20261228T233708Z-12",
-      "timestamp": "2026-12-28T23:37:08Z",
-      "modelUsed": "gemini-3.5-flash",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "scriptwriter",
-      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": 8,
-      "cooldownActive": false,
-      "diagnosis": "Scriptwriter produced a script scoring 3.28/10 with raw metadata counts, duplicated visual card text, tone-mismatched CTA, and unexplained technical jargon ('trojan').",
-      "targetFile": "data/editorial_playbook.json",
-      "proposedPatch": {
-        "appendLesson": "Unexplained technical jargon for non-coders: trojan."
-      },
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "skipped_streak",
-      "scoreBefore": 50.8,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=3.28/10 (hardFails=3)"
-    },
     {
       "id": "sup-20261229T011505Z-13",
       "timestamp": "2026-12-29T01:15:05Z",
@@ -1064,6 +1037,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=5.08/10 (hardFails=1)"
+    },
+    {
+      "id": "sup-20261231T070017Z-31",
+      "timestamp": "2026-12-31T07:00:17Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 1,
+      "runsSinceLastEdit": 5,
+      "cooldownActive": false,
+      "diagnosis": "Scriptwriter generated a low-scoring hook (50) treating abstract adjectives ('Cryptographic') as corporate entities in the CTA and using unexplained technical jargon, causing editor_chief to reject the report with a 6.09 score.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never treat adjectives or abstract technical concepts ('Cryptographic') as corporate entities in CTAs or subheaders."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_streak",
+      "scoreBefore": 74.3,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.09/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1082,5 +1082,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-31T03:52:16Z"
+  "updatedAt": "2026-12-31T07:00:17Z"
 }
