@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 39,
+  "iteration": 40,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,43 +57,13 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 60.0,
-  "lastCompetitorScore": 87.0,
-  "lastQualityGap": -27.0,
-  "lastRunAt": "2026-12-30T06:28:18Z",
+  "lastOverallScore": 90.7,
+  "lastCompetitorScore": 86.9,
+  "lastQualityGap": 3.8,
+  "lastRunAt": "2026-12-31T03:52:13Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
-  "lastEdits": [
-    {
-      "key": "maxMicroFrameHoldSec",
-      "before": 1.7,
-      "after": 1.5
-    },
-    {
-      "key": "endingStyle",
-      "before": "comment_bait_split",
-      "after": "hybrid_loop_split"
-    }
-  ],
+  "lastEdits": [],
   "history": [
-    {
-      "iteration": 15,
-      "timestamp": "2026-12-29T03:29:58Z",
-      "runType": "local_bootcamp",
-      "ourScore": 78.0,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 86.6,
-      "visualPassed": false,
-      "journalismScore": 4.63,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 1,
-      "weakDimensions": [
-        "visualPacing",
-        "captionReadability"
-      ]
-    },
     {
       "iteration": 16,
       "timestamp": "2026-12-29T05:31:58Z",
@@ -596,11 +566,29 @@
         "visualPacing",
         "scriptTightness"
       ]
+    },
+    {
+      "iteration": 40,
+      "timestamp": "2026-12-31T03:52:13Z",
+      "runType": "local_bootcamp",
+      "ourScore": 90.7,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.9,
+      "driveBenchmarkScore": 92.6,
+      "viralBenchmarkScore": 90.4,
+      "visualPassed": true,
+      "journalismScore": 5.08,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": []
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 6.82,
+  "lastJournalismScore": 5.08,
   "lastJournalismPassed": false,
-  "lastDriveBenchmarkScore": 60.0,
-  "lastViralBenchmarkScore": 90.2
+  "lastDriveBenchmarkScore": 92.6,
+  "lastViralBenchmarkScore": 90.4
 }

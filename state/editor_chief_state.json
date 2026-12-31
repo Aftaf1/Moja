@@ -1,6 +1,14 @@
 {
-  "consecutiveRejects": 12,
-  "lastRejectedAt": "2026-12-30T06:58:35Z",
-  "lastRejectedScore": 6.91,
-  "lastPassedAt": "2026-12-29T17:44:55Z"
+  "consecutiveRejects": 13,
+  "lastRejectedAt": "2026-12-31T03:52:12Z",
+  "lastRejectedScore": 5.08,
+  "lastPassedAt": "2026-12-29T17:44:55Z",
+  "lastRubricScores": {
+    "contextDepth": 2.0,
+    "clarityForNonExperts": 6.5,
+    "noRepetition": 6.5,
+    "cleanMetadata": 6.0,
+    "toneMatchedCta": 5.4
+  },
+  "lastWeakestDimension": "contextDepth"
 }
