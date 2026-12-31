@@ -46,5 +46,21 @@
     "points": 497,
     "comments": 126,
     "stars": 277
+  },
+  {
+    "date": "2026-12-31",
+    "headline": "Cryptographic Algorithm Transitions",
+    "summary": "NIST will update this page as it assesses new research results and risks.",
+    "whyMatters": "frontier SI labs that affect traditional public-key algorithms, has made the migration to post-quantum security locks (PQC) more urgent.",
+    "consequence": "NIST has assessed the recent research and remains confident in the security of its PQC standards.",
+    "question": "Should Cryptographic face tighter oversight here, or wait for more proof?",
+    "theme": "safety_policy",
+    "subject": "Cryptographic",
+    "sourceName": "Hacker News",
+    "sourceDomain": "csrc.nist.gov",
+    "url": "https://csrc.nist.gov/projects/crypto-transitions",
+    "points": 490,
+    "comments": 319,
+    "stars": 0
   }
 ]
