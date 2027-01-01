@@ -62,5 +62,21 @@
     "points": 490,
     "comments": 319,
     "stars": 0
+  },
+  {
+    "date": "2027-01-01",
+    "headline": "River-1-Base: 2.66T-parameter open-weight model",
+    "summary": "Create free AI models that compete with frontier closed models.",
+    "whyMatters": "MFU \u00d7 goodput at high sparsity Public free to download MoEs sit between 10\u00d7 and 35\u00d7 sparsity.",
+    "consequence": "Sparsity Across Public Autoregressive free to download MoE Models Primary-source specifications from released config.json files and technical reports.",
+    "question": "What stands out more here: River-1-Base, or the $7.5M number?",
+    "theme": "hardware_infra",
+    "subject": "River-1-Base",
+    "sourceName": "Hacker News",
+    "sourceDomain": "river.ai",
+    "url": "https://river.ai/river-1-base",
+    "points": 774,
+    "comments": 186,
+    "stars": 0
   }
 ]

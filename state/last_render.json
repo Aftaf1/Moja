@@ -1,10 +1,10 @@
 {
-  "last_background_id": "slate_architect",
+  "last_background_id": "cobalt_cyber",
   "recent_background_ids": [
-    "crimson_alert",
     "amber_hardware",
-    "slate_architect"
+    "slate_architect",
+    "cobalt_cyber"
   ],
-  "last_hook_style": "conflict_first",
-  "last_theme": "safety_policy"
+  "last_hook_style": "builder_alert",
+  "last_theme": "hardware_infra"
 }
