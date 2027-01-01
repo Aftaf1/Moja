@@ -1,41 +1,40 @@
 {
-  "generatedAt": "2027-01-01T03:55:17Z",
+  "generatedAt": "2027-01-01T07:02:25Z",
   "agent": "editor_chief",
   "modelUsed": "gemini-3.5-flash-lite",
   "geminiError": "",
-  "tone": "funding_business",
+  "tone": "positive_launch",
   "minJournalismScore": 9.2,
-  "overallScore": 5.82,
+  "overallScore": 7.51,
   "rubricScores": {
-    "contextDepth": 5.4,
-    "clarityForNonExperts": 6.5,
-    "noRepetition": 5.9,
-    "cleanMetadata": 5.4,
-    "toneMatchedCta": 5.9
+    "contextDepth": 7.9,
+    "clarityForNonExperts": 7.1,
+    "noRepetition": 8.1,
+    "cleanMetadata": 6.5,
+    "toneMatchedCta": 7.6
   },
   "hardFails": [],
   "issues": [
-    "Never mismatch the script hook and headline: if the story is about AI startup shutdowns, do not invent an unrelated narrative about ChatGPT on iPhone.",
-    "Ensure complete sentence structure: fragments like 'chatbot platform filed for bankruptcy' missing the company name leave the audience completely confused.",
-    "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust.",
-    "Align the closing CTA with the actual reporting: asking users whether they'd use ChatGPT on an iPhone completely misses the point of an 'AI graveyard' business feature."
+    "Never paste raw markdown headings or technical documentation titles (like 'config.json files' or 'All-Layer Latent MoE') directly into a script meant for general audiences.",
+    "Ensure UI stat badges match actual semantic data rather than generating random fallback metrics like a '$7.5M listed price'.",
+    "Explain architectural jargon upfront using relatable analogies (e.g., describing sparsity like a restaurant kitchen where only the chefs needed for a specific dish are called up, rather than using raw mathematical terms)."
   ],
   "diagnostics": {
-    "novelContextWords": 90,
+    "novelContextWords": 189,
     "summaryMirrorsHeadline": false,
     "unexplainedJargon": [],
-    "avgSentenceWords": 14.0,
+    "avgSentenceWords": 13.3,
     "cardStepsChecked": 13
   },
   "audioScriptAlignment": {
     "passed": true,
-    "expectedWords": 100,
-    "wordTimingsCoverage": 1.0,
-    "wordTimingsTailOk": true,
-    "captionsCoverage": 1.0,
-    "captionsTailOk": true,
+    "expectedWords": 90,
+    "wordTimingsCoverage": null,
+    "wordTimingsTailOk": null,
+    "captionsCoverage": null,
+    "captionsTailOk": null,
     "audioDurationSec": 34.18,
-    "lastWordEndSec": 33.6,
+    "lastWordEndSec": null,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
@@ -80,11 +79,11 @@
       "maxMicroFrameHoldSec"
     ]
   },
-  "verdictNote": "Severe context-to-script mismatch. The underlying article is about an 'AI graveyard' of failed startups and dead projects (Mem, Rocket, Anything, Sitch, Google's Opal, etc.). However, the script's hook completely hallucinates an unrelated story ('ChatGPT is now on iPhone') and subsequent beats reference broken fragments of sentences ('chatbot platform filed for bankruptcy' with the name missing; 'cities, and reported having more than 35,000 users' out of context). Additionally, the stat badge displays a random funding number ($11M) repeatedly across cards where it doesn't belong, and the closing CTA asks about using ChatGPT on an iPhone\u2014which has nothing to do with AI startups shutting down.",
-  "suggestedRewrite": "Wait \u2014 why are so many AI startups quietly dying? TechCrunch just dropped a running list of the biggest AI casualties, from venture-backed note-taking apps to AI dating platforms. Even tech giants like Google and OpenAI are shutting down experimental tools that didn't catch on. According to a recent report, over 40% of corporate AI projects never even make it to production due to high costs and weak demand. The gold rush is cooling off, and the 'AI graveyard' is growing. Would you keep paying for standalone AI apps, or should everything just live inside ChatGPT? Drop a comment below.",
+  "verdictNote": "This script relies heavily on raw technical copy-pasting from documentation ('MFU \u00d7 goodput at high sparsity', 'config.json files', 'All-Layer Latent MoE with Loss-Free Routing') which completely alienates non-coding audiences. Furthermore, it suffers from a hallucinated data bug where it inserts a '$7.5M listed price' tag into the first card that has nothing to do with the source text's mention of training costs. It fails the core Vox/MKBHD standard of translating complex systems into everyday human terms.",
+  "suggestedRewrite": "A tiny team of just four people built a massive, open-access AI model that rivals industry giants\u2014and they did it in only 60 days. It's called River-1-Base. Instead of running every single part of its 2.66 trillion parameters all at once, it uses an ultra-smart 'sparse' design that only activates a fraction of its brain for any given task. That means it runs way faster and cheaper, costing around 7.5 million dollars to train instead of the hundreds of millions tech heavyweights usually spend. Best of all? The weights are completely open for anyone to download and use. What matters more: small teams building billion-dollar tech, or the massive drop in training costs? Let me know below.",
   "journalismPassed": false,
-  "requireVisualCritic": true,
-  "visualCriticStatus": "failed",
-  "visualCriticPassed": false,
+  "requireVisualCritic": false,
+  "visualCriticStatus": "skipped",
+  "visualCriticPassed": true,
   "publishApproved": false
 }

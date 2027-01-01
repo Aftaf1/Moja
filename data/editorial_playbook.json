@@ -102,10 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding.",
-    "Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
-    "Align the hook and call-to-action (CTA) with the core theme of the story (startup defensibility) rather than a fake financial poll.",
-    "Never hallucinate the core topic (e.g., claiming a model release is about 'Mistral user changes').",
     "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script.",
     "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
     "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies.",
@@ -121,7 +117,11 @@
     "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences.",
     "Never mismatch the script hook and headline: if the story is about AI startup shutdowns, do not invent an unrelated narrative about ChatGPT on iPhone.",
     "Ensure complete sentence structure: fragments like 'chatbot platform filed for bankruptcy' missing the company name leave the audience completely confused.",
-    "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust."
+    "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust.",
+    "Never paste raw markdown headings or technical documentation titles (like 'config.json files' or 'All-Layer Latent MoE') directly into a script meant for general audiences.",
+    "Ensure UI stat badges match actual semantic data rather than generating random fallback metrics like a '$7.5M listed price'.",
+    "Explain architectural jargon upfront using relatable analogies (e.g., describing sparsity like a restaurant kitchen where only the chefs needed for a specific dish are called up, rather than using raw mathematical terms).",
+    "Never paste raw markdown headings or technical documentation titles directly into a script meant for general audiences."
   ],
-  "updatedAt": "2027-01-01T03:55:17Z"
+  "updatedAt": "2027-01-01T07:02:35Z"
 }
