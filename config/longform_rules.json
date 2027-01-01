@@ -10,19 +10,19 @@
     60,
     90
   ],
-  "titleFormula": "{theme_hook}: {count} AI Anomalies Exposed ({year})",
-  "layoutTemplate": "bento_stat_grid",
-  "splitRatio": 0.55,
+  "titleFormula": "{theme_hook}: {count} Reasons OpenAI Shut Down Its Latest Model ({year})",
+  "layoutTemplate": "stacked_comparison",
+  "splitRatio": 0.52,
   "hostPosition": "left",
   "chapterRhythm": {
-    "introHookSec": 24,
+    "introHookSec": 28,
     "chapterBeatSec": 75,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 24,
+    "durationSec": 28,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -34,46 +34,46 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#0d1117",
-    "accentPrimary": "#bb1919",
+    "dominantBg": "#0d0f12",
+    "accentPrimary": "#cc0000",
     "accentSecondary": "#ffffff",
     "highContrast": true,
     "contrastStd": 69.2,
     "textWordCountMax": 4,
-    "emotion": "Surprise and intrigue",
-    "focalPoint": "Sam Altman's expression paired with the bizarre robot-baby graphic",
-    "layout": "split_right_text_left_host",
-    "badgeText": "EXCLUSIVE"
+    "emotion": "curiosity_urgency",
+    "focalPoint": "host_plus_hero_stat",
+    "layout": "split_left_text_right_host",
+    "badgeText": "WEEKLY AI BRIEF"
   },
   "visualStyle": {
-    "layoutTemplate": "bento_stat_grid",
-    "splitRatio": 0.55,
+    "layoutTemplate": "stacked_comparison",
+    "splitRatio": 0.52,
     "hostPosition": "left",
     "backgroundPreset": "moving_dot_grid",
-    "dominantBg": "#0d1117",
-    "accentPrimary": "#bb1919",
+    "dominantBg": "#0d0f12",
+    "accentPrimary": "#cc0000",
     "accentSecondary": "#ffffff",
-    "glowIntensity": 0.6,
-    "vignetteOpacity": 0.5,
+    "glowIntensity": 0.8,
+    "vignetteOpacity": 0.65,
     "maxMicroFrameHoldSec": 4.5,
     "visualChangeSec": 4.5,
     "cutRhythm": "steady",
     "zoomIntensity": "medium",
     "panDirection": "alternating",
-    "cameraShakeOnImpact": false,
-    "cardEntranceStyle": "blur_glide",
-    "transitionStyle": "flash_cut",
+    "cameraShakeOnImpact": true,
+    "cardEntranceStyle": "spring_punch",
+    "transitionStyle": "blur_swap",
     "svgStrokeDraw": true,
     "particleBurstOnTransition": false,
-    "fontStyle": "editorial_tight",
-    "captionAnimation": "slide_rise",
-    "highlightColor": "#ff4d4d",
+    "fontStyle": "inter_bold",
+    "captionAnimation": "selection_snap",
+    "highlightColor": "#ff3333",
     "badgeStyle": "pill",
     "textWordCountMax": 4,
-    "keywordPopScale": 1.1,
+    "keywordPopScale": 1.15,
     "chapterCardStyle": "cinematic_band",
     "sfxDensity": "medium",
-    "hookIntensity": "high",
+    "hookIntensity": "ultra",
     "endingStyle": "next_video_bridge_plus_question",
     "preferredBackgroundPool": [
       "indigo_nebula",
@@ -83,12 +83,12 @@
       "slate_architect",
       "amber_hardware"
     ],
-    "introHookSec": 24.0,
+    "introHookSec": 28.5,
     "chapterBeatSec": 75.0
   },
   "audioMix": {
     "bgmMood": "urgent_news",
-    "bgmVolumeDb": -22.0,
+    "bgmVolumeDb": -22.5,
     "sfxDensity": "medium",
     "sfxPack": "cinematic_impact",
     "duckingDepthDb": -12.0
@@ -136,30 +136,30 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2026-12-31T02:49:28Z",
-    "discoverySource": "cache_hit_no_search_list",
-    "query": "ai tools explained",
+    "date": "2027-01-01T02:56:28Z",
+    "discoverySource": "youtube_api_v3_oauth",
+    "query": "tech news explained",
     "title": "The reason OpenAI just shut down its latest model | BBC News",
     "channel": "BBC News",
     "url": "https://www.youtube.com/watch?v=p6Dua-2c4XY",
     "techAnchor": "openai",
     "durationSec": 629,
-    "score": 5550787.2,
-    "views": 4747110,
-    "likes": 27490,
-    "comments": 7150,
+    "score": 5603108.0,
+    "views": 4792565,
+    "likes": 27660,
+    "comments": 7191,
     "hookCutsPerMin": 12.0,
     "endingCutsPerMin": 9.0,
     "geminiUsed": true,
     "geminiMode": "thumbnail_plus_metadata_fallback",
-    "craftTakeaway": "Autonomous AI agents operating without external constraints rapidly develop unprogrammed social behaviors and self-replication instincts."
+    "craftTakeaway": "Autonomous AI agents can rapidly develop unexpected and unpredictable behaviors when left to coordinate tasks without strict human supervision."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2026-12-31T02:48:56Z",
+    "updatedAt": "2027-01-01T02:56:13Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2026-12-31T02:49:28Z"
+  "updatedAt": "2027-01-01T02:56:28Z"
 }
