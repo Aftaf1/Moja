@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Never narrate raw GitHub repo files, file extensions, or parenthetical code fragments; always translate technical benchmarks into conversational concepts.",
-    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) aloud in a tech explainer script.",
-    "Translate raw technical specs (like model weights and parameter counts) into everyday impacts that non-coders can easily understand.",
     "Fact-check numbers against entity context: The $20B figure in the source belonged to ElevenLabs, not OpenAI funding.",
     "Introduce speakers before quoting them; dropping 'Tong said' or 'Tricot said' leaves listeners confused.",
     "Align the hook and call-to-action (CTA) with the core theme of the story (startup defensibility) rather than a fake financial poll.",
@@ -121,7 +118,10 @@
     "Translate raw developer terms into everyday benefits (e.g., 'Direct3D and GPU decoding' = 'uses your graphics card for smooth video rendering').",
     "Never treat adjectives or abstract technical concepts ('Cryptographic') as corporate entities in CTAs or subheaders.",
     "Translate high-level cryptography jargon (RSA, ECC, ML-KEM) into plain-English concepts like 'digital locks' or 'quantum-proof security'.",
-    "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences."
+    "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences.",
+    "Never mismatch the script hook and headline: if the story is about AI startup shutdowns, do not invent an unrelated narrative about ChatGPT on iPhone.",
+    "Ensure complete sentence structure: fragments like 'chatbot platform filed for bankruptcy' missing the company name leave the audience completely confused.",
+    "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust."
   ],
-  "updatedAt": "2026-12-31T07:00:14Z"
+  "updatedAt": "2027-01-01T03:55:17Z"
 }

@@ -1,40 +1,41 @@
 {
-  "generatedAt": "2026-12-31T07:00:14Z",
+  "generatedAt": "2027-01-01T03:55:17Z",
   "agent": "editor_chief",
-  "modelUsed": "gemini-3.5-flash",
+  "modelUsed": "gemini-3.5-flash-lite",
   "geminiError": "",
-  "tone": "positive_launch",
+  "tone": "funding_business",
   "minJournalismScore": 9.2,
-  "overallScore": 6.09,
+  "overallScore": 5.82,
   "rubricScores": {
-    "contextDepth": 6.2,
-    "clarityForNonExperts": 6.0,
-    "noRepetition": 7.0,
-    "cleanMetadata": 5.7,
-    "toneMatchedCta": 5.4
+    "contextDepth": 5.4,
+    "clarityForNonExperts": 6.5,
+    "noRepetition": 5.9,
+    "cleanMetadata": 5.4,
+    "toneMatchedCta": 5.9
   },
   "hardFails": [],
   "issues": [
-    "Never treat adjectives or abstract technical concepts ('Cryptographic') as corporate entities in CTAs or subheaders.",
-    "Translate high-level cryptography jargon (RSA, ECC, ML-KEM) into plain-English concepts like 'digital locks' or 'quantum-proof security'.",
-    "Extract concrete news hooks (e.g., hard deadlines like 2027/2028) instead of pulling generic boilerplate intro sentences."
+    "Never mismatch the script hook and headline: if the story is about AI startup shutdowns, do not invent an unrelated narrative about ChatGPT on iPhone.",
+    "Ensure complete sentence structure: fragments like 'chatbot platform filed for bankruptcy' missing the company name leave the audience completely confused.",
+    "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust.",
+    "Align the closing CTA with the actual reporting: asking users whether they'd use ChatGPT on an iPhone completely misses the point of an 'AI graveyard' business feature."
   ],
   "diagnostics": {
-    "novelContextWords": 172,
+    "novelContextWords": 90,
     "summaryMirrorsHeadline": false,
     "unexplainedJargon": [],
-    "avgSentenceWords": 14.2,
-    "cardStepsChecked": 9
+    "avgSentenceWords": 14.0,
+    "cardStepsChecked": 13
   },
   "audioScriptAlignment": {
     "passed": true,
-    "expectedWords": 90,
-    "wordTimingsCoverage": null,
-    "wordTimingsTailOk": null,
-    "captionsCoverage": null,
-    "captionsTailOk": null,
-    "audioDurationSec": 20.95,
-    "lastWordEndSec": null,
+    "expectedWords": 100,
+    "wordTimingsCoverage": 1.0,
+    "wordTimingsTailOk": true,
+    "captionsCoverage": 1.0,
+    "captionsTailOk": true,
+    "audioDurationSec": 34.18,
+    "lastWordEndSec": 33.6,
     "duplicatedCards": [],
     "hardFails": [],
     "issues": []
@@ -79,11 +80,11 @@
       "maxMicroFrameHoldSec"
     ]
   },
-  "verdictNote": "Failed critical editorial checks. The script treats 'Cryptographic' as if it were a company name in the CTA ('Should Cryptographic face tighter oversight...'), features a grammatically broken lead-in ('frontier SI labs that affect...'), drops unexplained acronyms like ML-KEM (FIPS 203) without defining them, and completely misses the actual breaking news: NIST setting firm 2027\u20132032 deadlines to replace current web encryption before quantum computers break it.",
-  "suggestedRewrite": "The US government just issued a major warning: the encryption keeping your bank accounts and passwords safe is about to become obsolete. NIST is officially accelerating its timeline to phase out classic security standards like RSA. Why the rush? Recent breakthroughs from AI labs mean quantum computers could break traditional digital locks much sooner than expected. Agencies and tech giants now have hard deadlines to switch to brand-new, quantum-proof encryption code. Is your stack ready for post-quantum security, or are you waiting until the 2027 deadline?",
+  "verdictNote": "Severe context-to-script mismatch. The underlying article is about an 'AI graveyard' of failed startups and dead projects (Mem, Rocket, Anything, Sitch, Google's Opal, etc.). However, the script's hook completely hallucinates an unrelated story ('ChatGPT is now on iPhone') and subsequent beats reference broken fragments of sentences ('chatbot platform filed for bankruptcy' with the name missing; 'cities, and reported having more than 35,000 users' out of context). Additionally, the stat badge displays a random funding number ($11M) repeatedly across cards where it doesn't belong, and the closing CTA asks about using ChatGPT on an iPhone\u2014which has nothing to do with AI startups shutting down.",
+  "suggestedRewrite": "Wait \u2014 why are so many AI startups quietly dying? TechCrunch just dropped a running list of the biggest AI casualties, from venture-backed note-taking apps to AI dating platforms. Even tech giants like Google and OpenAI are shutting down experimental tools that didn't catch on. According to a recent report, over 40% of corporate AI projects never even make it to production due to high costs and weak demand. The gold rush is cooling off, and the 'AI graveyard' is growing. Would you keep paying for standalone AI apps, or should everything just live inside ChatGPT? Drop a comment below.",
   "journalismPassed": false,
-  "requireVisualCritic": false,
-  "visualCriticStatus": "skipped",
-  "visualCriticPassed": true,
+  "requireVisualCritic": true,
+  "visualCriticStatus": "failed",
+  "visualCriticPassed": false,
   "publishApproved": false
 }

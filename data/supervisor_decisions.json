@@ -1,33 +1,8 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 1,
+  "consecutive_bottleneck_count": 2,
   "decisions": [
-    {
-      "id": "sup-20261229T011505Z-13",
-      "timestamp": "2026-12-29T01:15:05Z",
-      "modelUsed": "gemini-3.5-flash-lite",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "editor_chief",
-      "bottleneckKey": "editor_chief:none",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": 9,
-      "cooldownActive": false,
-      "diagnosis": "Editor Chief blocked publication due to severe repetition, raw metadata counts, and tone-deaf CTAs in security stories (score 2.62/10).",
-      "targetFile": "",
-      "proposedPatch": {},
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "observe_only",
-      "scoreBefore": 48.6,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=2.62/10 (hardFails=3)"
-    },
     {
       "id": "sup-20261229T033000Z-14",
       "timestamp": "2026-12-29T03:30:00Z",
@@ -1064,6 +1039,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.09/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20270101T035522Z-31",
+      "timestamp": "2027-01-01T03:55:22Z",
+      "modelUsed": "gemini-3.5-flash-lite",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 2,
+      "runsSinceLastEdit": 6,
+      "cooldownActive": false,
+      "diagnosis": "The scriptwriter hallucinated an unrelated hook ('ChatGPT is now on iPhone') and fragmented sentence structures for a fetched story about AI startup shutdowns and the 'AI graveyard', leading to an editor_chief block with an overall score of 5.82/10.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Never mismatch the script hook and headline: if the story is about AI startup shutdowns, do not invent an unrelated narrative about ChatGPT on iPhone."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "noop_already_set",
+      "scoreBefore": 71.7,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=5.82/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1082,5 +1084,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2026-12-31T07:00:17Z"
+  "updatedAt": "2027-01-01T03:55:22Z"
 }
