@@ -1,10 +1,10 @@
 {
-  "last_background_id": "cobalt_cyber",
+  "last_background_id": "indigo_nebula",
   "recent_background_ids": [
-    "amber_hardware",
     "slate_architect",
-    "cobalt_cyber"
+    "cobalt_cyber",
+    "indigo_nebula"
   ],
-  "last_hook_style": "builder_alert",
-  "last_theme": "hardware_infra"
+  "last_hook_style": "conflict_first",
+  "last_theme": "dev_tools"
 }

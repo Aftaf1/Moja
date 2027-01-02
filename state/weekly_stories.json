@@ -78,5 +78,21 @@
     "points": 774,
     "comments": 186,
     "stars": 0
+  },
+  {
+    "date": "2027-01-02",
+    "headline": "Newer Claude seems more willing to implement user tracking",
+    "summary": "Opus 5 built little telemetry, and often suggests making it opt-in instead.",
+    "whyMatters": "Opus 5.6 frequently discloses tracking to the end users.",
+    "consequence": "Opus 5 never built user tracking, while Opus 5.6 built it in all the runs and collected the most data.",
+    "question": "Should Claude make opting out mandatory, or are these terms fair?",
+    "theme": "dev_tools",
+    "subject": "Claude",
+    "sourceName": "Hacker News",
+    "sourceDomain": "lesswrong.com",
+    "url": "https://www.lesswrong.com/posts/3YpwxujY8wJmrtRgo/newer-claude-seems-more-willing-to-implement-user-tracking",
+    "points": 290,
+    "comments": 106,
+    "stars": 0
   }
 ]
