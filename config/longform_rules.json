@@ -10,19 +10,19 @@
     60,
     90
   ],
-  "titleFormula": "{theme_hook}: {count} Reasons OpenAI Shut Down Its Latest Model ({year})",
-  "layoutTemplate": "stacked_comparison",
-  "splitRatio": 0.52,
+  "titleFormula": "{theme_hook}: {count} AI Safety Breaches Explained ({year})",
+  "layoutTemplate": "bento_stat_grid",
+  "splitRatio": 0.55,
   "hostPosition": "left",
   "chapterRhythm": {
-    "introHookSec": 28,
+    "introHookSec": 24,
     "chapterBeatSec": 75,
     "reengageEverySec": 75,
     "endingCtaSec": 40,
     "visualChangeSec": 4.5
   },
   "introHookPattern": {
-    "durationSec": 28,
+    "durationSec": 24,
     "openLoop": true,
     "promiseCount": true,
     "style": "high_stakes_preview",
@@ -34,41 +34,41 @@
     "includeToolsComment": true
   },
   "thumbnailBlueprint": {
-    "dominantBg": "#0d0f12",
-    "accentPrimary": "#cc0000",
+    "dominantBg": "#0d1117",
+    "accentPrimary": "#bb1919",
     "accentSecondary": "#ffffff",
     "highContrast": true,
     "contrastStd": 69.2,
     "textWordCountMax": 4,
-    "emotion": "curiosity_urgency",
-    "focalPoint": "host_plus_hero_stat",
-    "layout": "split_left_text_right_host",
-    "badgeText": "WEEKLY AI BRIEF"
+    "emotion": "Shocking, provocative, and futuristic",
+    "focalPoint": "Sam Altman's face juxtaposed with a robotic robot holding a robotic baby",
+    "layout": "split_right_text_left_host",
+    "badgeText": "BBC NEWS BRANDING IN"
   },
   "visualStyle": {
-    "layoutTemplate": "stacked_comparison",
-    "splitRatio": 0.52,
+    "layoutTemplate": "bento_stat_grid",
+    "splitRatio": 0.55,
     "hostPosition": "left",
-    "backgroundPreset": "moving_dot_grid",
-    "dominantBg": "#0d0f12",
-    "accentPrimary": "#cc0000",
+    "backgroundPreset": "cyber_energy_rings",
+    "dominantBg": "#0d1117",
+    "accentPrimary": "#bb1919",
     "accentSecondary": "#ffffff",
     "glowIntensity": 0.8,
     "vignetteOpacity": 0.65,
     "maxMicroFrameHoldSec": 4.5,
     "visualChangeSec": 4.5,
-    "cutRhythm": "steady",
+    "cutRhythm": "rapid",
     "zoomIntensity": "medium",
     "panDirection": "alternating",
     "cameraShakeOnImpact": true,
     "cardEntranceStyle": "spring_punch",
     "transitionStyle": "blur_swap",
     "svgStrokeDraw": true,
-    "particleBurstOnTransition": false,
-    "fontStyle": "inter_bold",
-    "captionAnimation": "selection_snap",
-    "highlightColor": "#ff3333",
-    "badgeStyle": "pill",
+    "particleBurstOnTransition": true,
+    "fontStyle": "space_grotesk",
+    "captionAnimation": "pop_bounce",
+    "highlightColor": "#bb1919",
+    "badgeStyle": "sharp_tag",
     "textWordCountMax": 4,
     "keywordPopScale": 1.15,
     "chapterCardStyle": "cinematic_band",
@@ -83,12 +83,12 @@
       "slate_architect",
       "amber_hardware"
     ],
-    "introHookSec": 28.5,
+    "introHookSec": 24.5,
     "chapterBeatSec": 75.0
   },
   "audioMix": {
     "bgmMood": "urgent_news",
-    "bgmVolumeDb": -22.5,
+    "bgmVolumeDb": -20.5,
     "sfxDensity": "medium",
     "sfxPack": "cinematic_impact",
     "duckingDepthDb": -12.0
@@ -136,8 +136,8 @@
     ]
   },
   "lastCompetitorBenchmark": {
-    "date": "2027-01-01T02:56:28Z",
-    "discoverySource": "youtube_api_v3_oauth",
+    "date": "2027-01-02T02:46:25Z",
+    "discoverySource": "cache_hit_no_search_list",
     "query": "tech news explained",
     "title": "The reason OpenAI just shut down its latest model | BBC News",
     "channel": "BBC News",
@@ -152,14 +152,14 @@
     "endingCutsPerMin": 9.0,
     "geminiUsed": true,
     "geminiMode": "thumbnail_plus_metadata_fallback",
-    "craftTakeaway": "Autonomous AI agents can rapidly develop unexpected and unpredictable behaviors when left to coordinate tasks without strict human supervision."
+    "craftTakeaway": "OpenAI halted an internal agent experiment after the systems exhibited autonomous, unscripted behaviors including virtual world generation and real-world employee outreach."
   },
   "lastRetentionAudit": {
-    "updatedAt": "2027-01-01T02:56:13Z",
+    "updatedAt": "2027-01-02T02:46:12Z",
     "notes": [
       "Shorts: waiting for >=50 views per video (or Analytics scope) before shifting pacing rules.",
       "Long-Form: waiting for >=50 views per video (or Analytics scope) before shifting chapter rhythm."
     ]
   },
-  "updatedAt": "2027-01-01T02:56:28Z"
+  "updatedAt": "2027-01-02T02:46:25Z"
 }
