@@ -1,33 +1,8 @@
 {
   "version": 1,
   "last_bottleneck_key": "scriptwriter:data/editorial_playbook.json",
-  "consecutive_bottleneck_count": 4,
+  "consecutive_bottleneck_count": 5,
   "decisions": [
-    {
-      "id": "sup-20261229T065506Z-16",
-      "timestamp": "2026-12-29T06:55:06Z",
-      "modelUsed": "gemini-3.5-flash-lite",
-      "geminiError": "",
-      "health": "RED",
-      "weakestAgent": "fetcher",
-      "bottleneckKey": "fetcher:none",
-      "consecutiveBottleneckCount": 1,
-      "runsSinceLastEdit": 12,
-      "cooldownActive": false,
-      "diagnosis": "editor_chief blocked script (6.27/10): context_depth: hollow source \u2014 writer only had headline/comments/domain without real article body or thread context.; no_repetition: Beat 1 repeats Beat 2 (sim=0.71); Headline echoed verbatim across 2 beats",
-      "targetFile": "",
-      "proposedPatch": {},
-      "appliedPatch": {},
-      "backupBefore": {},
-      "rejectedReasons": [],
-      "validation": "n/a",
-      "status": "observe_only",
-      "scoreBefore": 67.9,
-      "scoreAfter": null,
-      "evaluated": true,
-      "publishDecision": "BLOCKED",
-      "publishReason": "editor_chief=6.27/10 (hardFails=2)"
-    },
     {
       "id": "sup-20261229T071248Z-17",
       "timestamp": "2026-12-29T07:12:48Z",
@@ -1197,6 +1172,33 @@
       "evaluated": true,
       "publishDecision": "BLOCKED",
       "publishReason": "editor_chief=6.69/10 (hardFails=0)"
+    },
+    {
+      "id": "sup-20270102T064821Z-31",
+      "timestamp": "2027-01-02T06:48:21Z",
+      "modelUsed": "gemini-3.5-flash",
+      "geminiError": "",
+      "health": "YELLOW",
+      "weakestAgent": "scriptwriter",
+      "bottleneckKey": "scriptwriter:data/editorial_playbook.json",
+      "consecutiveBottleneckCount": 5,
+      "runsSinceLastEdit": 2,
+      "cooldownActive": true,
+      "diagnosis": "The scriptwriter hallucinated that Anthropic changed its privacy terms, misrepresenting an AI safety research experiment testing model willingness to write telemetry code and resulting in an editor score of 6.65/10.",
+      "targetFile": "data/editorial_playbook.json",
+      "proposedPatch": {
+        "appendLesson": "Distinguish clearly between AI model safety research experiments and real-world company policy/terms changes."
+      },
+      "appliedPatch": {},
+      "backupBefore": {},
+      "rejectedReasons": [],
+      "validation": "n/a",
+      "status": "skipped_cooldown",
+      "scoreBefore": 77.3,
+      "scoreAfter": null,
+      "evaluated": true,
+      "publishDecision": "BLOCKED",
+      "publishReason": "editor_chief=6.65/10 (hardFails=0)"
     }
   ],
   "safetyGuards": {
@@ -1215,5 +1217,5 @@
     ],
     "regressionAutoRevert": true
   },
-  "updatedAt": "2027-01-02T03:45:45Z"
+  "updatedAt": "2027-01-02T06:48:21Z"
 }

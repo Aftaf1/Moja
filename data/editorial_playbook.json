@@ -102,9 +102,6 @@
     "reddit.com"
   ],
   "learnedLessons": [
-    "Never hallucinate the core topic (e.g., claiming a model release is about 'Mistral user changes').",
-    "Never read raw filenames, directory paths, or code instructions like 'CONTRIBUTING.md' in a human script.",
-    "Never read raw markdown filenames (like CONTRIBUTING.md or SECURITY.md) or technical file paths as narration in a human-explainer video.",
     "Always translate technical breakthroughs (like recurrent KV memory or model quantization) into clear, non-coder analogies.",
     "Never read raw markdown filenames like CONTRIBUTING.md or SECURITY.md aloud as conversational narration.",
     "Ensure the script accurately reflects the core subject of the article (Marlin-4B AI model) rather than hallucinating unrelated company updates (Mistral).",
@@ -121,7 +118,10 @@
     "Match metadata and stats to the actual text: displaying a random '$11M' badge on a story about bankruptcies and shutdowns erodes editorial trust.",
     "Never paste raw markdown headings or technical documentation titles (like 'config.json files' or 'All-Layer Latent MoE') directly into a script meant for general audiences.",
     "Ensure UI stat badges match actual semantic data rather than generating random fallback metrics like a '$7.5M listed price'.",
-    "Explain architectural jargon upfront using relatable analogies (e.g., describing sparsity like a restaurant kitchen where only the chefs needed for a specific dish are called up, rather than using raw mathematical terms)."
+    "Explain architectural jargon upfront using relatable analogies (e.g., describing sparsity like a restaurant kitchen where only the chefs needed for a specific dish are called up, rather than using raw mathematical terms).",
+    "Distinguish clearly between AI model safety research experiments and real-world company policy/terms changes.",
+    "Explain technical concept words like 'distillation' (copying an AI model) or 'telemetry' (background data tracking) in simple terms.",
+    "Ensure the final Call to Action asks about the actual subject of the story rather than a hallucinated setup."
   ],
-  "updatedAt": "2027-01-01T07:02:25Z"
+  "updatedAt": "2027-01-02T06:48:19Z"
 }
