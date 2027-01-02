@@ -2,7 +2,7 @@
   "version": 2,
   "finalized": false,
   "mode": "bootcamp",
-  "iteration": 41,
+  "iteration": 42,
   "consecutivePasses": 0,
   "requiredConsecutivePasses": 1,
   "targetQualityScore": 90.0,
@@ -57,102 +57,13 @@
   },
   "drive_refs_synced": 8,
   "last_run_type": "local_bootcamp",
-  "lastOverallScore": 88.1,
-  "lastCompetitorScore": 85.8,
-  "lastQualityGap": 2.3,
-  "lastRunAt": "2027-01-01T03:55:18Z",
+  "lastOverallScore": 90.5,
+  "lastCompetitorScore": 86.6,
+  "lastQualityGap": 3.9,
+  "lastRunAt": "2027-01-02T03:45:43Z",
   "finalizedAt": "2026-12-27T14:36:20Z",
-  "lastEdits": [
-    {
-      "key": "introHookSec",
-      "before": 2.5,
-      "after": 1.85
-    },
-    {
-      "key": "zoomIntensity",
-      "before": "medium",
-      "after": "high"
-    },
-    {
-      "key": "maxMicroFrameHoldSec",
-      "before": 2.1,
-      "after": 1.9
-    },
-    {
-      "key": "cutRhythm",
-      "before": "punchy",
-      "after": "rapid"
-    },
-    {
-      "key": "transitionStyle",
-      "before": "flash_cut",
-      "after": "whip_slide"
-    },
-    {
-      "key": "chapterBeatSec",
-      "before": 4.5,
-      "after": 3.8
-    },
-    {
-      "key": "endingStyle",
-      "before": "comment_bait_split",
-      "after": "hybrid_loop_split"
-    },
-    {
-      "key": "textWordCountMax",
-      "before": 4,
-      "after": 3
-    },
-    {
-      "key": "sfxPack",
-      "before": "cinematic_impact",
-      "after": "cyber_glitch"
-    },
-    {
-      "key": "bgmMood",
-      "before": "urgent_news",
-      "after": "cyber_drive"
-    },
-    {
-      "key": "keywordPopScale",
-      "before": 1.15,
-      "after": 1.2
-    },
-    {
-      "key": "glowIntensity",
-      "before": 1.2,
-      "after": 1.5
-    },
-    {
-      "key": "vignetteOpacity",
-      "before": 0.65,
-      "after": 0.75
-    }
-  ],
+  "lastEdits": [],
   "history": [
-    {
-      "iteration": 17,
-      "timestamp": "2026-12-29T06:55:02Z",
-      "runType": "local_bootcamp",
-      "ourScore": 74.2,
-      "bestScore": 94.6,
-      "newBest": false,
-      "competitorScore": 86.6,
-      "driveBenchmarkScore": 78.0,
-      "viralBenchmarkScore": 57.2,
-      "visualPassed": false,
-      "journalismScore": 6.27,
-      "journalismPassed": false,
-      "passed": false,
-      "finalized": false,
-      "editCount": 7,
-      "weakDimensions": [
-        "hookClarity",
-        "visualPacing",
-        "captionReadability",
-        "audioMix"
-      ]
-    },
     {
       "iteration": 18,
       "timestamp": "2026-12-29T08:13:12Z",
@@ -652,11 +563,29 @@
         "visualPacing",
         "scriptTightness"
       ]
+    },
+    {
+      "iteration": 42,
+      "timestamp": "2027-01-02T03:45:43Z",
+      "runType": "local_bootcamp",
+      "ourScore": 90.5,
+      "bestScore": 94.6,
+      "newBest": false,
+      "competitorScore": 86.6,
+      "driveBenchmarkScore": 92.8,
+      "viralBenchmarkScore": 90.4,
+      "visualPassed": true,
+      "journalismScore": 6.69,
+      "journalismPassed": false,
+      "passed": false,
+      "finalized": false,
+      "editCount": 0,
+      "weakDimensions": []
     }
   ],
   "minJournalismScore": 9.2,
-  "lastJournalismScore": 5.82,
+  "lastJournalismScore": 6.69,
   "lastJournalismPassed": false,
-  "lastDriveBenchmarkScore": 92.5,
+  "lastDriveBenchmarkScore": 92.8,
   "lastViralBenchmarkScore": 90.4
 }
